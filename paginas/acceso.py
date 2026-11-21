@@ -71,8 +71,15 @@ section[data-testid="stSidebar"] {
 
 .block-container {
     max-width: 820px;
-    padding-top: 28px;
-    padding-bottom: 28px;
+    
+    min-height: calc(100vh - 55px);
+    
+    padding-top: 0px;
+    padding-bottom: 0px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 }
 
 
