@@ -72,20 +72,16 @@ section[data-testid="stSidebar"] {
 .block-container {
     max-width: 820px;
     padding-top: 28px;
-    padding-bottom: 30px;
+    padding-bottom: 28px;
 }
 
 
 /* TARJETA PRINCIPAL */
 .st-key-login_card {
     background: #FFFFFF;
-
     border: 1px solid #E4E7EC;
-
     border-radius: 22px;
-
     padding: 30px 38px 28px 38px;
-
     box-shadow:
         0 18px 45px rgba(16, 24, 40, 0.08);
 }
@@ -94,13 +90,10 @@ section[data-testid="stSidebar"] {
 /* CABECERA */
 .nu-header {
     display: flex;
-
     align-items: center;
-
     gap: 24px;
 
-    padding-bottom: 24px;
-
+    padding-bottom: 22px;
     margin-bottom: 22px;
 
     border-bottom: 1px solid #EAECF0;
@@ -151,10 +144,12 @@ section[data-testid="stSidebar"] {
     font-size: 14px;
 
     line-height: 1.6;
+
+    max-width: 480px;
 }
 
 
-/* TITULO DE CADA ESTADO */
+/* TÍTULOS */
 .nu-section-title {
     color: #101828;
 
@@ -179,9 +174,7 @@ section[data-testid="stSidebar"] {
 /* FORMULARIO */
 .st-key-login_card div[data-testid="stForm"] {
     border: none;
-
     padding: 0;
-
     background: transparent;
 }
 
@@ -224,7 +217,7 @@ section[data-testid="stSidebar"] {
 
     background: #12263F !important;
 
-    color: white !important;
+    color: #FFFFFF !important;
 
     font-weight: 700 !important;
 
@@ -233,10 +226,12 @@ section[data-testid="stSidebar"] {
 
 .st-key-login_card div[data-testid="stFormSubmitButton"] button:hover {
     background: #1A385C !important;
+
+    color: #FFFFFF !important;
 }
 
 
-/* ENLACES */
+/* BOTONES SECUNDARIOS */
 .st-key-login_card div[data-testid="stButton"] button {
     background: transparent !important;
 
@@ -264,9 +259,9 @@ section[data-testid="stSidebar"] {
 
 /* AVISO INFERIOR */
 .nu-security {
-    margin-top: 20px;
+    margin-top: 18px;
 
-    padding-top: 16px;
+    padding-top: 15px;
 
     border-top: 1px solid #EAECF0;
 
@@ -275,6 +270,12 @@ section[data-testid="stSidebar"] {
     font-size: 12px;
 
     line-height: 1.6;
+}
+
+
+/* ALERTAS */
+.st-key-login_card div[data-testid="stAlert"] {
+    border-radius: 10px;
 }
 
 
@@ -311,37 +312,37 @@ section[data-testid="stSidebar"] {
 
 
 # ============================================================
-# TARJETA
+# TARJETA PRINCIPAL
 # ============================================================
 with st.container(key="login_card"):
 
     logo = logo_base64()
 
     if logo:
-    encabezado = (
-        '<div class="nu-header">'
-        f'<img src="{logo}" class="nu-logo" alt="Logo NU Abogados">'
-        '<div class="nu-header-text">'
-        '<div class="nu-private">PLATAFORMA PRIVADA</div>'
-        '<div class="nu-title">NU Abogados</div>'
-        '<div class="nu-subtitle">'
-        'Gestión segura de clientes, causas, agenda y seguimiento del estudio.'
-        '</div>'
-        '</div>'
-        '</div>'
-    )
-else:
-    encabezado = (
-        '<div class="nu-header">'
-        '<div class="nu-header-text">'
-        '<div class="nu-private">PLATAFORMA PRIVADA</div>'
-        '<div class="nu-title">NU Abogados</div>'
-        '<div class="nu-subtitle">'
-        'Gestión segura de clientes, causas, agenda y seguimiento del estudio.'
-        '</div>'
-        '</div>'
-        '</div>'
-    )
+        encabezado = (
+            '<div class="nu-header">'
+            f'<img src="{logo}" class="nu-logo" alt="Logo NU Abogados">'
+            '<div class="nu-header-text">'
+            '<div class="nu-private">PLATAFORMA PRIVADA</div>'
+            '<div class="nu-title">NU Abogados</div>'
+            '<div class="nu-subtitle">'
+            'Gestión segura de clientes, causas, agenda y seguimiento del estudio.'
+            '</div>'
+            '</div>'
+            '</div>'
+        )
+    else:
+        encabezado = (
+            '<div class="nu-header">'
+            '<div class="nu-header-text">'
+            '<div class="nu-private">PLATAFORMA PRIVADA</div>'
+            '<div class="nu-title">NU Abogados</div>'
+            '<div class="nu-subtitle">'
+            'Gestión segura de clientes, causas, agenda y seguimiento del estudio.'
+            '</div>'
+            '</div>'
+            '</div>'
+        )
 
     st.markdown(
         encabezado,
@@ -355,18 +356,16 @@ else:
     if st.session_state.modo_acceso == "login":
 
         st.markdown(
-            """
-            <div class="nu-section-title">
-                Acceso abogados
-            </div>
-
-            <div class="nu-section-text">
-                Ingrese sus credenciales para acceder al panel privado.
-            </div>
-            """,
+            (
+                '<div class="nu-section-title">'
+                'Acceso abogados'
+                '</div>'
+                '<div class="nu-section-text">'
+                'Ingrese sus credenciales para acceder al panel privado.'
+                '</div>'
+            ),
             unsafe_allow_html=True
         )
-
 
         if st.session_state.mensaje_acceso:
 
@@ -448,21 +447,20 @@ else:
 
 
     # ========================================================
-    # RECUPERAR
+    # RECUPERAR CONTRASEÑA
     # ========================================================
     elif st.session_state.modo_acceso == "recuperar":
 
         st.markdown(
-            """
-            <div class="nu-section-title">
-                Recuperar contraseña
-            </div>
-
-            <div class="nu-section-text">
-                Ingrese el correo asociado a su cuenta.
-                Le enviaremos un código de recuperación.
-            </div>
-            """,
+            (
+                '<div class="nu-section-title">'
+                'Recuperar contraseña'
+                '</div>'
+                '<div class="nu-section-text">'
+                'Ingrese el correo asociado a su cuenta. '
+                'Le enviaremos un código de recuperación.'
+                '</div>'
+            ),
             unsafe_allow_html=True
         )
 
@@ -527,15 +525,14 @@ else:
     elif st.session_state.modo_acceso == "codigo":
 
         st.markdown(
-            """
-            <div class="nu-section-title">
-                Verificar código
-            </div>
-
-            <div class="nu-section-text">
-                Ingrese el código que recibió en su correo.
-            </div>
-            """,
+            (
+                '<div class="nu-section-title">'
+                'Verificar código'
+                '</div>'
+                '<div class="nu-section-text">'
+                'Ingrese el código recibido en su correo.'
+                '</div>'
+            ),
             unsafe_allow_html=True
         )
 
@@ -550,7 +547,7 @@ else:
 
             codigo = st.text_input(
                 "Código de recuperación",
-                placeholder="Ingrese el código"
+                placeholder="Ingrese el código recibido"
             )
 
             verificar = st.form_submit_button(
@@ -604,15 +601,14 @@ else:
     elif st.session_state.modo_acceso == "nueva_clave":
 
         st.markdown(
-            """
-            <div class="nu-section-title">
-                Nueva contraseña
-            </div>
-
-            <div class="nu-section-text">
-                Defina una nueva contraseña segura para su cuenta.
-            </div>
-            """,
+            (
+                '<div class="nu-section-title">'
+                'Nueva contraseña'
+                '</div>'
+                '<div class="nu-section-text">'
+                'Defina una nueva contraseña segura para su cuenta.'
+                '</div>'
+            ),
             unsafe_allow_html=True
         )
 
@@ -628,7 +624,7 @@ else:
             confirmar = st.text_input(
                 "Confirmar contraseña",
                 type="password",
-                placeholder="Repita la contraseña"
+                placeholder="Repita su nueva contraseña"
             )
 
             guardar = st.form_submit_button(
@@ -676,12 +672,15 @@ else:
                     st.rerun()
 
 
+    # ========================================================
+    # PIE
+    # ========================================================
     st.markdown(
-        """
-        <div class="nu-security">
-            🔒 Acceso exclusivo para usuarios autorizados.
-            La información de clientes y causas es confidencial.
-        </div>
-        """,
+        (
+            '<div class="nu-security">'
+            '🔒 Acceso exclusivo para usuarios autorizados. '
+            'La información de clientes y causas es confidencial.'
+            '</div>'
+        ),
         unsafe_allow_html=True
     )
