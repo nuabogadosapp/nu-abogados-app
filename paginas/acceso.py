@@ -69,38 +69,50 @@ section[data-testid="stSidebar"] {
     display: none;
 }
 
+/* BAJA EL CUADRO Y LO DEJA CENTRADO */
 .block-container {
     max-width: 820px;
-    
-    min-height: calc(100vh - 55px);
-    
-    padding-top: 0px;
-    padding-bottom: 0px;
-
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+    padding-top: 105px;
+    padding-bottom: 40px;
+    padding-left: 18px;
+    padding-right: 18px;
 }
 
 
-/* TARJETA PRINCIPAL */
+/* =========================================================
+   TARJETA PRINCIPAL
+   ========================================================= */
+
 .st-key-login_card {
     background: #FFFFFF;
+
     border: 1px solid #E4E7EC;
+
     border-radius: 22px;
+
     padding: 30px 38px 28px 38px;
+
     box-shadow:
         0 18px 45px rgba(16, 24, 40, 0.08);
+
+    margin-left: auto;
+    margin-right: auto;
 }
 
 
-/* CABECERA */
+/* =========================================================
+   CABECERA
+   ========================================================= */
+
 .nu-header {
     display: flex;
+
     align-items: center;
+
     gap: 24px;
 
     padding-bottom: 22px;
+
     margin-bottom: 22px;
 
     border-bottom: 1px solid #EAECF0;
@@ -156,7 +168,10 @@ section[data-testid="stSidebar"] {
 }
 
 
-/* TÍTULOS */
+/* =========================================================
+   TITULOS
+   ========================================================= */
+
 .nu-section-title {
     color: #101828;
 
@@ -178,10 +193,15 @@ section[data-testid="stSidebar"] {
 }
 
 
-/* FORMULARIO */
+/* =========================================================
+   FORMULARIO
+   ========================================================= */
+
 .st-key-login_card div[data-testid="stForm"] {
     border: none;
+
     padding: 0;
+
     background: transparent;
 }
 
@@ -212,7 +232,10 @@ section[data-testid="stSidebar"] {
 }
 
 
-/* BOTÓN PRINCIPAL */
+/* =========================================================
+   BOTÓN PRINCIPAL
+   ========================================================= */
+
 .st-key-login_card div[data-testid="stFormSubmitButton"] button {
     width: 100%;
 
@@ -238,7 +261,10 @@ section[data-testid="stSidebar"] {
 }
 
 
-/* BOTONES SECUNDARIOS */
+/* =========================================================
+   BOTONES SECUNDARIOS
+   ========================================================= */
+
 .st-key-login_card div[data-testid="stButton"] button {
     background: transparent !important;
 
@@ -264,7 +290,10 @@ section[data-testid="stSidebar"] {
 }
 
 
-/* AVISO INFERIOR */
+/* =========================================================
+   PIE
+   ========================================================= */
+
 .nu-security {
     margin-top: 18px;
 
@@ -280,19 +309,26 @@ section[data-testid="stSidebar"] {
 }
 
 
-/* ALERTAS */
+/* =========================================================
+   ALERTAS
+   ========================================================= */
+
 .st-key-login_card div[data-testid="stAlert"] {
     border-radius: 10px;
 }
 
 
-/* RESPONSIVE */
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
 @media (max-width: 650px) {
 
     .block-container {
         padding-left: 14px;
         padding-right: 14px;
-        padding-top: 15px;
+        padding-top: 25px;
+        padding-bottom: 25px;
     }
 
     .st-key-login_card {
@@ -310,6 +346,10 @@ section[data-testid="stSidebar"] {
 
     .nu-title {
         font-size: 23px;
+    }
+
+    .nu-section-title {
+        font-size: 21px;
     }
 }
 </style>
@@ -375,7 +415,6 @@ with st.container(key="login_card"):
         )
 
         if st.session_state.mensaje_acceso:
-
             st.success(
                 st.session_state.mensaje_acceso
             )
