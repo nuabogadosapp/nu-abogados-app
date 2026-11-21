@@ -318,45 +318,30 @@ with st.container(key="login_card"):
     logo = logo_base64()
 
     if logo:
-        encabezado = f"""
-        <div class="nu-header">
-            <img src="{logo}" class="nu-logo">
-
-            <div class="nu-header-text">
-                <div class="nu-private">
-                    PLATAFORMA PRIVADA
-                </div>
-
-                <div class="nu-title">
-                    NU Abogados
-                </div>
-
-                <div class="nu-subtitle">
-                    Gestión segura de clientes, causas,
-                    agenda y seguimiento del estudio.
-                </div>
-            </div>
-        </div>
-        """
-    else:
-        encabezado = """
-        <div class="nu-header">
-            <div class="nu-header-text">
-                <div class="nu-private">
-                    PLATAFORMA PRIVADA
-                </div>
-
-                <div class="nu-title">
-                    NU Abogados
-                </div>
-
-                <div class="nu-subtitle">
-                    Gestión segura de clientes, causas,
-                    agenda y seguimiento del estudio.
-                </div>
-            </div>
-        </div>
-        """
+    encabezado = (
+        '<div class="nu-header">'
+        f'<img src="{logo}" class="nu-logo" alt="Logo NU Abogados">'
+        '<div class="nu-header-text">'
+        '<div class="nu-private">PLATAFORMA PRIVADA</div>'
+        '<div class="nu-title">NU Abogados</div>'
+        '<div class="nu-subtitle">'
+        'Gestión segura de clientes, causas, agenda y seguimiento del estudio.'
+        '</div>'
+        '</div>'
+        '</div>'
+    )
+else:
+    encabezado = (
+        '<div class="nu-header">'
+        '<div class="nu-header-text">'
+        '<div class="nu-private">PLATAFORMA PRIVADA</div>'
+        '<div class="nu-title">NU Abogados</div>'
+        '<div class="nu-subtitle">'
+        'Gestión segura de clientes, causas, agenda y seguimiento del estudio.'
+        '</div>'
+        '</div>'
+        '</div>'
+    )
 
     st.markdown(
         encabezado,
