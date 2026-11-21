@@ -44,7 +44,37 @@ def iniciar_sesion(email: str, clave: str) -> str | None:
     }
     return None
 
+def enviar_codigo_recuperacion(email: str) -> str | None:
+    """Envía al correo el código OTP para recuperar la contraseña."""
+    try:
+        sb().auth.reset_password_for_email(email.strip())
+        return None
+    except Exception:
+        return "No se pudo enviar el código. Revise el correo e intente nuevamente."
 
+
+def verificar_codigo_recuperacion(email: str, codigo: str) -> str | None:
+    """Verifica el código recibido por correo y abre una sesión de recuperación."""
+    try:
+        sb().auth.verify_otp({
+            "email": email.strip(),
+            "token": codigo.strip(),
+            "type": "recovery",
+        })
+        return None
+    except Exception:
+        return "El código es incorrecto o ya venció."
+
+
+def cambiar_contrasena(nueva_clave: str) -> str | None:
+    """Cambia la contraseña después de validar el código de recuperación."""
+    try:
+        sb().auth.update_user({"password": nueva_clave})
+        sb().auth.sign_out()
+        return None
+    except Exception:
+        return "No se pudo cambiar la contraseña. Intente nuevamente."
+        
 def cerrar_sesion():
     try:
         sb().auth.sign_out()
