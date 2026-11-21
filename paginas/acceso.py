@@ -1,3 +1,4 @@
+import base64
 from pathlib import Path
 
 import streamlit as st
@@ -19,12 +20,41 @@ if "mensaje_acceso" not in st.session_state:
 
 
 # ============================================================
+# LOGO
+# ============================================================
+def logo_base64():
+    rutas = [
+        "assets/logo_estudio.jpg",
+        "assets/logo_estudio.jpeg",
+        "assets/logo_estudio.png",
+    ]
+
+    for ruta in rutas:
+        archivo = Path(ruta)
+
+        if archivo.exists():
+            extension = archivo.suffix.lower()
+
+            if extension == ".png":
+                mime = "image/png"
+            else:
+                mime = "image/jpeg"
+
+            contenido = base64.b64encode(
+                archivo.read_bytes()
+            ).decode("utf-8")
+
+            return f"data:{mime};base64,{contenido}"
+
+    return None
+
+
+# ============================================================
 # ESTILOS
 # ============================================================
 st.markdown(
     """
 <style>
-
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
 html, body, [class*="css"] {
@@ -32,7 +62,7 @@ html, body, [class*="css"] {
 }
 
 .stApp {
-    background: #F5F7FA;
+    background: #F4F6F9;
 }
 
 section[data-testid="stSidebar"] {
@@ -40,222 +70,240 @@ section[data-testid="stSidebar"] {
 }
 
 .block-container {
-    max-width: 1180px;
-    padding-top: 70px;
-    padding-bottom: 50px;
-    padding-left: 30px;
-    padding-right: 30px;
+    max-width: 820px;
+    padding-top: 28px;
+    padding-bottom: 30px;
 }
 
 
-/* =========================================================
-   COLUMNAS
-   ========================================================= */
-
-div[data-testid="stHorizontalBlock"] {
-    gap: 70px;
-}
-
-
-/* =========================================================
-   IZQUIERDA
-   ========================================================= */
-
-.st-key-login_left {
-    padding-top: 30px;
-}
-
-.nu-eyebrow {
-    color: #52677C;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 1.2px;
-    margin-top: 30px;
-    margin-bottom: 13px;
-}
-
-.nu-main-title {
-    color: #12263F;
-    font-size: 38px;
-    line-height: 1.2;
-    font-weight: 800;
-    letter-spacing: -0.8px;
-    margin-bottom: 18px;
-    max-width: 400px;
-}
-
-.nu-main-text {
-    color: #667085;
-    font-size: 16px;
-    line-height: 1.8;
-    max-width: 430px;
-    margin-bottom: 30px;
-}
-
-.nu-security {
-    display: inline-block;
-    background: #EAF0F6;
-    color: #12263F;
-    border-radius: 12px;
-    padding: 11px 15px;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.nu-footer-text {
-    margin-top: 100px;
-    color: #98A2B3;
-    font-size: 12px;
-    line-height: 1.6;
-    max-width: 390px;
-}
-
-
-/* =========================================================
-   TARJETA DERECHA
-   ========================================================= */
-
-.st-key-login_right {
+/* TARJETA PRINCIPAL */
+.st-key-login_card {
     background: #FFFFFF;
+
     border: 1px solid #E4E7EC;
+
     border-radius: 22px;
-    padding: 38px 40px 32px 40px;
+
+    padding: 30px 38px 28px 38px;
+
     box-shadow:
-        0 18px 45px rgba(16, 24, 40, 0.07),
-        0 2px 5px rgba(16, 24, 40, 0.03);
+        0 18px 45px rgba(16, 24, 40, 0.08);
 }
 
-.nu-login-title {
-    color: #101828;
-    font-size: 30px;
-    font-weight: 800;
-    line-height: 1.2;
-    margin-bottom: 8px;
+
+/* CABECERA */
+.nu-header {
+    display: flex;
+
+    align-items: center;
+
+    gap: 24px;
+
+    padding-bottom: 24px;
+
+    margin-bottom: 22px;
+
+    border-bottom: 1px solid #EAECF0;
 }
 
-.nu-login-description {
+.nu-logo {
+    width: 105px;
+    height: 105px;
+
+    object-fit: cover;
+
+    border-radius: 14px;
+
+    flex-shrink: 0;
+}
+
+.nu-header-text {
+    flex: 1;
+}
+
+.nu-private {
     color: #667085;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    letter-spacing: 1px;
+
+    margin-bottom: 6px;
+}
+
+.nu-title {
+    color: #12263F;
+
+    font-size: 30px;
+
+    line-height: 1.2;
+
+    font-weight: 800;
+
+    margin-bottom: 7px;
+}
+
+.nu-subtitle {
+    color: #667085;
+
     font-size: 14px;
+
     line-height: 1.6;
-    margin-bottom: 24px;
 }
 
 
-/* =========================================================
-   INPUTS
-   ========================================================= */
+/* TITULO DE CADA ESTADO */
+.nu-section-title {
+    color: #101828;
 
-.st-key-login_right div[data-testid="stForm"] {
+    font-size: 24px;
+
+    font-weight: 800;
+
+    margin-bottom: 6px;
+}
+
+.nu-section-text {
+    color: #667085;
+
+    font-size: 14px;
+
+    line-height: 1.6;
+
+    margin-bottom: 18px;
+}
+
+
+/* FORMULARIO */
+.st-key-login_card div[data-testid="stForm"] {
     border: none;
+
     padding: 0;
+
     background: transparent;
 }
 
-.st-key-login_right div[data-testid="stTextInput"] label {
+.st-key-login_card div[data-testid="stTextInput"] label {
     color: #344054 !important;
-    font-size: 14px !important;
+
     font-weight: 600 !important;
+
+    font-size: 14px !important;
 }
 
-.st-key-login_right div[data-testid="stTextInput"] input {
-    background: #FFFFFF !important;
-    color: #101828 !important;
-    border: 1px solid #D0D5DD !important;
+.st-key-login_card div[data-testid="stTextInput"] input {
+    min-height: 47px !important;
+
     border-radius: 10px !important;
-    min-height: 48px !important;
+
+    border: 1px solid #D0D5DD !important;
+
+    background: #FFFFFF !important;
+
+    color: #101828 !important;
 }
 
-.st-key-login_right div[data-testid="stTextInput"] input:focus {
+.st-key-login_card div[data-testid="stTextInput"] input:focus {
     border-color: #12263F !important;
+
     box-shadow: 0 0 0 1px #12263F !important;
 }
 
 
-/* =========================================================
-   BOTÓN PRINCIPAL
-   ========================================================= */
-
-.st-key-login_right div[data-testid="stFormSubmitButton"] button {
+/* BOTÓN PRINCIPAL */
+.st-key-login_card div[data-testid="stFormSubmitButton"] button {
     width: 100%;
-    min-height: 49px;
 
-    background: #12263F !important;
-    color: #FFFFFF !important;
+    min-height: 48px;
 
     border: none !important;
+
     border-radius: 10px !important;
 
-    font-size: 15px !important;
+    background: #12263F !important;
+
+    color: white !important;
+
     font-weight: 700 !important;
+
+    font-size: 15px !important;
 }
 
-.st-key-login_right div[data-testid="stFormSubmitButton"] button:hover {
+.st-key-login_card div[data-testid="stFormSubmitButton"] button:hover {
     background: #1A385C !important;
 }
 
 
-/* =========================================================
-   BOTONES SECUNDARIOS
-   ========================================================= */
-
-.st-key-login_right div[data-testid="stButton"] button {
+/* ENLACES */
+.st-key-login_card div[data-testid="stButton"] button {
     background: transparent !important;
+
     color: #12263F !important;
+
     border: none !important;
+
     box-shadow: none !important;
 
     padding-left: 0 !important;
+
     padding-right: 0 !important;
 
     font-size: 13px !important;
+
     font-weight: 600 !important;
 }
 
-.st-key-login_right div[data-testid="stButton"] button:hover {
-    background: transparent !important;
+.st-key-login_card div[data-testid="stButton"] button:hover {
     color: #365979 !important;
+
+    background: transparent !important;
 }
 
 
-/* =========================================================
-   MENSAJES
-   ========================================================= */
+/* AVISO INFERIOR */
+.nu-security {
+    margin-top: 20px;
 
-.st-key-login_right div[data-testid="stAlert"] {
-    border-radius: 10px;
+    padding-top: 16px;
+
+    border-top: 1px solid #EAECF0;
+
+    color: #98A2B3;
+
+    font-size: 12px;
+
+    line-height: 1.6;
 }
 
 
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
-
-@media (max-width: 850px) {
+/* RESPONSIVE */
+@media (max-width: 650px) {
 
     .block-container {
-        padding-top: 25px;
-        padding-left: 18px;
-        padding-right: 18px;
+        padding-left: 14px;
+        padding-right: 14px;
+        padding-top: 15px;
     }
 
-    div[data-testid="stHorizontalBlock"] {
-        gap: 25px;
+    .st-key-login_card {
+        padding: 22px 20px;
     }
 
-    .nu-main-title {
-        font-size: 30px;
+    .nu-header {
+        gap: 16px;
     }
 
-    .nu-footer-text {
-        margin-top: 45px;
-        margin-bottom: 30px;
+    .nu-logo {
+        width: 80px;
+        height: 80px;
     }
 
-    .st-key-login_right {
-        padding: 28px 24px;
+    .nu-title {
+        font-size: 23px;
     }
 }
-
 </style>
 """,
     unsafe_allow_html=True,
@@ -263,152 +311,138 @@ div[data-testid="stHorizontalBlock"] {
 
 
 # ============================================================
-# LAYOUT GENERAL
+# TARJETA
 # ============================================================
+with st.container(key="login_card"):
 
-izquierda, derecha = st.columns(
-    [0.9, 1.05],
-    vertical_alignment="center"
-)
+    logo = logo_base64()
+
+    if logo:
+        encabezado = f"""
+        <div class="nu-header">
+            <img src="{logo}" class="nu-logo">
+
+            <div class="nu-header-text">
+                <div class="nu-private">
+                    PLATAFORMA PRIVADA
+                </div>
+
+                <div class="nu-title">
+                    NU Abogados
+                </div>
+
+                <div class="nu-subtitle">
+                    Gestión segura de clientes, causas,
+                    agenda y seguimiento del estudio.
+                </div>
+            </div>
+        </div>
+        """
+    else:
+        encabezado = """
+        <div class="nu-header">
+            <div class="nu-header-text">
+                <div class="nu-private">
+                    PLATAFORMA PRIVADA
+                </div>
+
+                <div class="nu-title">
+                    NU Abogados
+                </div>
+
+                <div class="nu-subtitle">
+                    Gestión segura de clientes, causas,
+                    agenda y seguimiento del estudio.
+                </div>
+            </div>
+        </div>
+        """
+
+    st.markdown(
+        encabezado,
+        unsafe_allow_html=True
+    )
 
 
-# ============================================================
-# IZQUIERDA
-# ============================================================
-
-with izquierda:
-
-    with st.container(key="login_left"):
-
-        logo = Path("assets/logo_estudio.jpg")
-
-        if logo.exists():
-
-            st.image(
-                str(logo),
-                width=155
-            )
-
-        else:
-
-            st.markdown(
-                "<h2 style='color:#12263F;'>NU Abogados</h2>",
-                unsafe_allow_html=True
-            )
-
+    # ========================================================
+    # LOGIN
+    # ========================================================
+    if st.session_state.modo_acceso == "login":
 
         st.markdown(
             """
-            <div class="nu-eyebrow">
-                PLATAFORMA PRIVADA
+            <div class="nu-section-title">
+                Acceso abogados
             </div>
 
-            <div class="nu-main-title">
-                Gestión jurídica en un solo lugar
-            </div>
-
-            <div class="nu-main-text">
-                Clientes, agenda, causas, audiencias y seguimiento
-                del estudio organizados de forma clara y segura.
-            </div>
-
-            <div class="nu-security">
-                🔒 Acceso exclusivo para usuarios autorizados
-            </div>
-
-            <div class="nu-footer-text">
-                Plataforma de uso interno de NU Abogados.
-                La información de clientes y causas es confidencial.
+            <div class="nu-section-text">
+                Ingrese sus credenciales para acceder al panel privado.
             </div>
             """,
             unsafe_allow_html=True
         )
 
 
-# ============================================================
-# DERECHA
-# ============================================================
+        if st.session_state.mensaje_acceso:
 
-with derecha:
+            st.success(
+                st.session_state.mensaje_acceso
+            )
 
-    with st.container(key="login_right"):
+            st.session_state.mensaje_acceso = ""
 
-        # ====================================================
-        # LOGIN
-        # ====================================================
 
-        if st.session_state.modo_acceso == "login":
+        with st.form("login_form"):
 
-            st.markdown(
-                """
-                <div class="nu-login-title">
-                    Acceso abogados
-                </div>
+            email = st.text_input(
+                "Correo electrónico",
+                placeholder="nuabogados.app@gmail.com"
+            )
 
-                <div class="nu-login-description">
-                    Ingrese sus credenciales para acceder al panel privado del estudio.
-                </div>
-                """,
-                unsafe_allow_html=True
+            clave = st.text_input(
+                "Contraseña",
+                type="password",
+                placeholder="Ingrese su contraseña"
+            )
+
+            ingresar = st.form_submit_button(
+                "Ingresar al panel",
+                type="primary",
+                use_container_width=True
             )
 
 
-            if st.session_state.mensaje_acceso:
+        if ingresar:
 
-                st.success(
-                    st.session_state.mensaje_acceso
+            if not email.strip() or not clave:
+
+                st.error(
+                    "Debe ingresar su correo y contraseña."
                 )
 
-                st.session_state.mensaje_acceso = ""
+            else:
 
-
-            with st.form("login_form"):
-
-                email = st.text_input(
-                    "Correo electrónico",
-                    placeholder="nuabogados.app@gmail.com"
+                error = db.iniciar_sesion(
+                    email,
+                    clave
                 )
 
-                clave = st.text_input(
-                    "Contraseña",
-                    type="password",
-                    placeholder="Ingrese su contraseña"
-                )
+                if error:
 
-                ingresar = st.form_submit_button(
-                    "Ingresar al panel",
-                    type="primary",
-                    use_container_width=True
-                )
-
-
-            if ingresar:
-
-                if not email.strip() or not clave:
-
-                    st.error(
-                        "Debe ingresar su correo y contraseña."
-                    )
+                    st.error(error)
 
                 else:
 
-                    error = db.iniciar_sesion(
-                        email,
-                        clave
-                    )
+                    st.rerun()
 
-                    if error:
 
-                        st.error(error)
+        c1, c2 = st.columns(2)
 
-                    else:
-
-                        st.rerun()
-
+        with c1:
 
             if st.button(
                 "¿Olvidaste tu contraseña?",
-                key="olvidaste_password"
+                key="recuperar_password"
             ):
 
                 st.session_state.modo_acceso = "recuperar"
@@ -416,11 +450,7 @@ with derecha:
                 st.rerun()
 
 
-            st.markdown(
-                "<hr style='border:none;border-top:1px solid #EAECF0;margin:12px 0 6px 0;'>",
-                unsafe_allow_html=True
-            )
-
+        with c2:
 
             if st.button(
                 "← Volver al sitio público",
@@ -432,232 +462,241 @@ with derecha:
                 )
 
 
-        # ====================================================
-        # RECUPERAR CONTRASEÑA
-        # ====================================================
+    # ========================================================
+    # RECUPERAR
+    # ========================================================
+    elif st.session_state.modo_acceso == "recuperar":
 
-        elif st.session_state.modo_acceso == "recuperar":
+        st.markdown(
+            """
+            <div class="nu-section-title">
+                Recuperar contraseña
+            </div>
 
-            st.markdown(
-                """
-                <div class="nu-login-title">
-                    Recuperar contraseña
-                </div>
+            <div class="nu-section-text">
+                Ingrese el correo asociado a su cuenta.
+                Le enviaremos un código de recuperación.
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
-                <div class="nu-login-description">
-                    Ingrese el correo asociado a su cuenta.
-                    Le enviaremos un código de recuperación.
-                </div>
-                """,
-                unsafe_allow_html=True
+
+        with st.form("recuperar_form"):
+
+            email = st.text_input(
+                "Correo electrónico",
+                value=st.session_state.correo_recuperacion,
+                placeholder="nuabogados.app@gmail.com"
+            )
+
+            enviar = st.form_submit_button(
+                "Enviar código",
+                type="primary",
+                use_container_width=True
             )
 
 
-            with st.form("recuperar_form"):
+        if enviar:
 
-                email = st.text_input(
-                    "Correo electrónico",
-                    value=st.session_state.correo_recuperacion,
-                    placeholder="nuabogados.app@gmail.com"
+            if not email.strip():
+
+                st.error(
+                    "Ingrese su correo electrónico."
                 )
 
-                enviar = st.form_submit_button(
-                    "Enviar código",
-                    type="primary",
-                    use_container_width=True
+            else:
+
+                error = db.enviar_codigo_recuperacion(
+                    email
                 )
 
+                if error:
 
-            if enviar:
-
-                if not email.strip():
-
-                    st.error(
-                        "Ingrese su correo electrónico."
-                    )
+                    st.error(error)
 
                 else:
 
-                    error = db.enviar_codigo_recuperacion(
-                        email
+                    st.session_state.correo_recuperacion = (
+                        email.strip()
                     )
 
-                    if error:
+                    st.session_state.modo_acceso = "codigo"
 
-                        st.error(error)
-
-                    else:
-
-                        st.session_state.correo_recuperacion = (
-                            email.strip()
-                        )
-
-                        st.session_state.modo_acceso = "codigo"
-
-                        st.rerun()
+                    st.rerun()
 
 
-            if st.button(
-                "← Volver al inicio de sesión",
-                key="volver_login"
-            ):
+        if st.button(
+            "← Volver al inicio de sesión",
+            key="volver_login"
+        ):
 
-                st.session_state.modo_acceso = "login"
+            st.session_state.modo_acceso = "login"
 
-                st.rerun()
+            st.rerun()
 
 
-        # ====================================================
-        # VERIFICAR CÓDIGO
-        # ====================================================
+    # ========================================================
+    # VERIFICAR CÓDIGO
+    # ========================================================
+    elif st.session_state.modo_acceso == "codigo":
 
-        elif st.session_state.modo_acceso == "codigo":
+        st.markdown(
+            """
+            <div class="nu-section-title">
+                Verificar código
+            </div>
 
-            st.markdown(
-                """
-                <div class="nu-login-title">
-                    Verificar código
-                </div>
+            <div class="nu-section-text">
+                Ingrese el código que recibió en su correo.
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
-                <div class="nu-login-description">
-                    Ingrese el código que recibió en su correo.
-                </div>
-                """,
-                unsafe_allow_html=True
+
+        st.info(
+            "Código enviado a "
+            + st.session_state.correo_recuperacion
+        )
+
+
+        with st.form("codigo_form"):
+
+            codigo = st.text_input(
+                "Código de recuperación",
+                placeholder="Ingrese el código"
+            )
+
+            verificar = st.form_submit_button(
+                "Verificar código",
+                type="primary",
+                use_container_width=True
             )
 
 
-            st.info(
-                "Código enviado a "
-                + st.session_state.correo_recuperacion
-            )
+        if verificar:
 
+            if not codigo.strip():
 
-            with st.form("codigo_form"):
-
-                codigo = st.text_input(
-                    "Código de recuperación",
-                    placeholder="Ingrese el código recibido"
+                st.error(
+                    "Ingrese el código recibido."
                 )
 
-                verificar = st.form_submit_button(
-                    "Verificar código",
-                    type="primary",
-                    use_container_width=True
+            else:
+
+                error = db.verificar_codigo_recuperacion(
+                    st.session_state.correo_recuperacion,
+                    codigo
                 )
 
+                if error:
 
-            if verificar:
-
-                if not codigo.strip():
-
-                    st.error(
-                        "Ingrese el código recibido."
-                    )
+                    st.error(error)
 
                 else:
 
-                    error = db.verificar_codigo_recuperacion(
-                        st.session_state.correo_recuperacion,
-                        codigo
+                    st.session_state.modo_acceso = (
+                        "nueva_clave"
                     )
 
-                    if error:
-
-                        st.error(error)
-
-                    else:
-
-                        st.session_state.modo_acceso = (
-                            "nueva_clave"
-                        )
-
-                        st.rerun()
+                    st.rerun()
 
 
-            if st.button(
-                "← Volver",
-                key="volver_codigo"
-            ):
+        if st.button(
+            "← Volver",
+            key="volver_codigo"
+        ):
 
-                st.session_state.modo_acceso = "recuperar"
+            st.session_state.modo_acceso = "recuperar"
 
-                st.rerun()
+            st.rerun()
 
 
-        # ====================================================
-        # NUEVA CONTRASEÑA
-        # ====================================================
+    # ========================================================
+    # NUEVA CONTRASEÑA
+    # ========================================================
+    elif st.session_state.modo_acceso == "nueva_clave":
 
-        elif st.session_state.modo_acceso == "nueva_clave":
+        st.markdown(
+            """
+            <div class="nu-section-title">
+                Nueva contraseña
+            </div>
 
-            st.markdown(
-                """
-                <div class="nu-login-title">
-                    Nueva contraseña
-                </div>
+            <div class="nu-section-text">
+                Defina una nueva contraseña segura para su cuenta.
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
-                <div class="nu-login-description">
-                    Defina una nueva contraseña segura para su cuenta.
-                </div>
-                """,
-                unsafe_allow_html=True
+
+        with st.form("nueva_password_form"):
+
+            nueva = st.text_input(
+                "Nueva contraseña",
+                type="password",
+                placeholder="Mínimo 8 caracteres"
+            )
+
+            confirmar = st.text_input(
+                "Confirmar contraseña",
+                type="password",
+                placeholder="Repita la contraseña"
+            )
+
+            guardar = st.form_submit_button(
+                "Guardar nueva contraseña",
+                type="primary",
+                use_container_width=True
             )
 
 
-            with st.form("nueva_clave_form"):
+        if guardar:
 
-                nueva = st.text_input(
-                    "Nueva contraseña",
-                    type="password",
-                    placeholder="Mínimo 8 caracteres"
+            if len(nueva) < 8:
+
+                st.error(
+                    "La contraseña debe tener "
+                    "al menos 8 caracteres."
                 )
 
-                confirmar = st.text_input(
-                    "Confirmar contraseña",
-                    type="password",
-                    placeholder="Repita su nueva contraseña"
+            elif nueva != confirmar:
+
+                st.error(
+                    "Las contraseñas no coinciden."
                 )
 
-                guardar = st.form_submit_button(
-                    "Guardar nueva contraseña",
-                    type="primary",
-                    use_container_width=True
+            else:
+
+                error = db.cambiar_contrasena(
+                    nueva
                 )
 
+                if error:
 
-            if guardar:
-
-                if len(nueva) < 8:
-
-                    st.error(
-                        "La contraseña debe tener al menos 8 caracteres."
-                    )
-
-                elif nueva != confirmar:
-
-                    st.error(
-                        "Las contraseñas no coinciden."
-                    )
+                    st.error(error)
 
                 else:
 
-                    error = db.cambiar_contrasena(
-                        nueva
+                    st.session_state.modo_acceso = "login"
+
+                    st.session_state.correo_recuperacion = ""
+
+                    st.session_state.mensaje_acceso = (
+                        "Contraseña actualizada correctamente."
                     )
 
-                    if error:
+                    st.rerun()
 
-                        st.error(error)
 
-                    else:
-
-                        st.session_state.modo_acceso = "login"
-
-                        st.session_state.correo_recuperacion = ""
-
-                        st.session_state.mensaje_acceso = (
-                            "Contraseña actualizada correctamente."
-                        )
-
-                        st.rerun()
+    st.markdown(
+        """
+        <div class="nu-security">
+            🔒 Acceso exclusivo para usuarios autorizados.
+            La información de clientes y causas es confidencial.
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
