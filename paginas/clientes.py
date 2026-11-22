@@ -4,138 +4,1706 @@ import pandas as pd
 import streamlit as st
 
 from lib import db, ui
-from lib.validaciones import TIPOS_SEGUIMIENTO, normalizar_rut, validar_cliente
+from lib.validaciones import (
+    TIPOS_SEGUIMIENTO,
+    normalizar_rut,
+    validar_cliente,
+)
 
+
+# ============================================================
+# USUARIO
+# ============================================================
 u = ui.requiere_abogado()
-st.title("Clientes y expedientes")
 
-t_lista, t_nuevo = st.tabs(["Clientes", "Registrar cliente"])
 
-with t_nuevo:
-    st.caption("Para clientes que llegan sin reservar por el sitio. Los que reservan en línea se crean solos.")
-    with st.form("nuevo_cliente", clear_on_submit=True):
-        c1, c2 = st.columns(2)
-        rut = c1.text_input("RUT *", placeholder="12345678-9")
-        nombre = c2.text_input("Nombre completo *")
-        tel = c1.text_input("Teléfono *", placeholder="+56 9 1234 5678")
-        email = c2.text_input("Correo *")
-        direccion = st.text_input("Dirección (opcional)")
-        motivo = st.text_input("Motivo inicial (opcional)")
-        if st.form_submit_button("Guardar cliente", type="primary"):
-            d = {"rut": normalizar_rut(rut), "nombre_completo": nombre.strip(), "telefono": tel.strip(),
-                 "email": email.strip(), "direccion": direccion.strip() or None, "motivo_inicial": motivo.strip() or None}
-            errs = validar_cliente(d)
-            if errs:
-                ui.errores(errs)
-            else:
-                try:
-                    db.insertar("cliente", d)
-                    st.success(f"Cliente {d['nombre_completo']} registrado.")
-                except Exception as e:
-                    st.error(db.mensaje_error(e))
+# ============================================================
+# ESTILOS
+# ============================================================
+st.markdown(
+    """
+<style>
 
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+html,
+body,
+[class*="css"] {
+    font-family: 'Manrope', sans-serif;
+}
+
+.stApp {
+    background: #F5F7FA;
+}
+
+
+/* =========================================================
+   SIDEBAR
+   ========================================================= */
+
+section[data-testid="stSidebar"] {
+    background: #12263F;
+    border-right: none;
+}
+
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] a {
+    font-family: 'Manrope', sans-serif;
+}
+
+section[data-testid="stSidebar"] [data-testid="stIconMaterial"] {
+    font-family: "Material Symbols Rounded" !important;
+    font-variation-settings:
+        'FILL' 0,
+        'wght' 400,
+        'GRAD' 0,
+        'opsz' 24;
+}
+
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] span,
+section[data-testid="stSidebar"] label {
+    color: #DCE6F0;
+}
+
+section[data-testid="stSidebar"] a {
+    color: #DCE6F0 !important;
+}
+
+section[data-testid="stSidebar"] a:hover {
+    background: rgba(255,255,255,0.07);
+    border-radius: 10px;
+}
+
+
+/* =========================================================
+   CONTENIDO
+   ========================================================= */
+
+.block-container {
+    max-width: 1500px;
+
+    padding-top: 65px;
+    padding-bottom: 50px;
+
+    padding-left: 38px;
+    padding-right: 38px;
+}
+
+
+/* =========================================================
+   CABECERA
+   ========================================================= */
+
+.page-eyebrow {
+    color: #667085;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    letter-spacing: 1.2px;
+
+    margin-bottom: 7px;
+}
+
+.page-title {
+    color: #101828;
+
+    font-size: 36px;
+
+    line-height: 1.15;
+
+    font-weight: 800;
+
+    margin-bottom: 7px;
+}
+
+.page-description {
+    color: #667085;
+
+    font-size: 14px;
+
+    line-height: 1.6;
+
+    margin-bottom: 24px;
+}
+
+
+/* =========================================================
+   TARJETAS
+   ========================================================= */
+
+.st-key-card_busqueda,
+.st-key-card_ficha,
+.st-key-card_nuevo {
+    background: #FFFFFF;
+
+    border: 1px solid #E4E7EC;
+
+    border-radius: 16px;
+
+    padding: 22px 24px;
+
+    box-shadow:
+        0 4px 14px rgba(16,24,40,0.035);
+
+    margin-bottom: 20px;
+}
+
+.card-title {
+    color: #101828;
+
+    font-size: 18px;
+
+    font-weight: 800;
+
+    line-height: 1.3;
+
+    margin-bottom: 4px;
+}
+
+.card-subtitle {
+    color: #98A2B3;
+
+    font-size: 12px;
+
+    line-height: 1.5;
+
+    margin-bottom: 16px;
+}
+
+
+/* =========================================================
+   FICHA DEL CLIENTE
+   ========================================================= */
+
+.client-header {
+    background: #F8FAFC;
+
+    border: 1px solid #EAECF0;
+
+    border-radius: 14px;
+
+    padding: 18px 20px;
+
+    margin-bottom: 18px;
+}
+
+.client-name {
+    color: #12263F;
+
+    font-size: 23px;
+
+    font-weight: 800;
+
+    margin-bottom: 5px;
+}
+
+.client-meta {
+    color: #667085;
+
+    font-size: 13px;
+
+    line-height: 1.7;
+}
+
+
+/* =========================================================
+   AVISO CONFIDENCIAL
+   ========================================================= */
+
+.confidential-note {
+    background: #F7F9FC;
+
+    border: 1px solid #E4E7EC;
+
+    border-left: 4px solid #D4AF6A;
+
+    border-radius: 12px;
+
+    padding: 13px 15px;
+
+    color: #667085;
+
+    font-size: 13px;
+
+    line-height: 1.6;
+
+    margin-bottom: 18px;
+}
+
+
+/* =========================================================
+   RESULTADOS
+   ========================================================= */
+
+.result-info {
+    color: #667085;
+
+    font-size: 13px;
+
+    margin-top: 8px;
+
+    margin-bottom: 14px;
+}
+
+.no-results {
+    background: #F9FAFB;
+
+    border: 1px dashed #D0D5DD;
+
+    border-radius: 14px;
+
+    padding: 28px;
+
+    text-align: center;
+
+    margin-top: 10px;
+}
+
+.no-results-title {
+    color: #344054;
+
+    font-size: 17px;
+
+    font-weight: 700;
+
+    margin-bottom: 6px;
+}
+
+.no-results-text {
+    color: #98A2B3;
+
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   FORMULARIOS
+   ========================================================= */
+
+div[data-testid="stForm"] {
+    border: none;
+
+    padding: 0;
+}
+
+div[data-testid="stTextInput"] input,
+div[data-testid="stDateInput"] input {
+    border-radius: 10px !important;
+
+    border: 1px solid #D0D5DD !important;
+}
+
+div[data-testid="stSelectbox"] > div > div {
+    border-radius: 10px !important;
+}
+
+div[data-testid="stTextArea"] textarea {
+    border-radius: 10px !important;
+
+    border: 1px solid #D0D5DD !important;
+}
+
+
+/* =========================================================
+   BOTONES
+   ========================================================= */
+
+div[data-testid="stFormSubmitButton"] button {
+    background: #12263F !important;
+
+    color: #FFFFFF !important;
+
+    border: none !important;
+
+    border-radius: 10px !important;
+
+    min-height: 44px;
+
+    font-weight: 700 !important;
+}
+
+div[data-testid="stFormSubmitButton"] button:hover {
+    background: #1A385C !important;
+
+    color: #FFFFFF !important;
+}
+
+div[data-testid="stButton"] button {
+    border-radius: 10px !important;
+}
+
+
+/* =========================================================
+   TABLAS
+   ========================================================= */
+
+[data-testid="stDataFrame"] {
+    border: 1px solid #EAECF0;
+
+    border-radius: 11px;
+
+    overflow: hidden;
+}
+
+
+/* =========================================================
+   ALERTAS
+   ========================================================= */
+
+div[data-testid="stAlert"] {
+    border-radius: 11px;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 900px) {
+
+    .block-container {
+        padding-left: 18px;
+        padding-right: 18px;
+        padding-top: 55px;
+    }
+
+    .page-title {
+        font-size: 30px;
+    }
+}
+
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
+
+# ============================================================
+# CABECERA
+# ============================================================
+st.markdown(
+    """
+    <div class="page-eyebrow">
+        EXPEDIENTES
+    </div>
+
+    <div class="page-title">
+        Clientes y expedientes
+    </div>
+
+    <div class="page-description">
+        Cada cliente cuenta con una ficha que reúne sus datos,
+        casos, seguimientos, tareas y pagos registrados.
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+
+# ============================================================
+# AVISO
+# ============================================================
+st.markdown(
+    """
+    <div class="confidential-note">
+        Información confidencial. Solo puede ser consultada por
+        usuarios autorizados del estudio.
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+
+# ============================================================
+# PESTAÑAS PRINCIPALES
+# ============================================================
+t_lista, t_nuevo = st.tabs(
+    [
+        "Clientes",
+        "Registrar cliente",
+    ]
+)
+
+
+# ============================================================
+# CLIENTES
+# ============================================================
 with t_lista:
-    clientes = db.leer("cliente", orden="nombre_completo")
-    buscar = st.text_input("Buscar por nombre o RUT", placeholder="Ej.: Ana o 11111111")
-    if buscar:
-        b = buscar.strip().lower().replace(".", "")
-        clientes = [c for c in clientes if b in c["nombre_completo"].lower() or b in c["rut"].lower()]
-    ui.tabla(clientes, {"nombre_completo": "Nombre", "rut": "RUT", "telefono": "Teléfono", "email": "Correo",
-                        "motivo_inicial": "Motivo inicial"}, vacio="No se encontraron clientes.")
-    if not clientes:
-        st.stop()
 
-    por_etiqueta = {f"{c['nombre_completo']} · {c['rut']}": c for c in clientes}
-    elegido = st.selectbox("Abrir ficha de", list(por_etiqueta))
-    c = por_etiqueta[elegido]
-    idc = c["id_cliente"]
+    # ========================================================
+    # CARGAR DATOS
+    # ========================================================
+    clientes_todos = db.leer(
+        "cliente",
+        orden="nombre_completo"
+    )
 
-    st.divider()
-    st.header(c["nombre_completo"])
-    f_datos, f_casos, f_seg, f_tareas, f_pagos = st.tabs(["Datos", "Casos", "Seguimiento", "Tareas", "Pagos"])
 
-    with f_datos:
-        with st.form("editar_cliente"):
-            c1, c2 = st.columns(2)
-            c1.text_input("RUT", c["rut"], disabled=True, help="El RUT no se modifica")
-            nombre = c2.text_input("Nombre completo *", c["nombre_completo"])
-            tel = c1.text_input("Teléfono *", c["telefono"])
-            email = c2.text_input("Correo *", c["email"])
-            direccion = st.text_input("Dirección", c.get("direccion") or "")
-            if st.form_submit_button("Guardar cambios"):
-                d = {"rut": c["rut"], "nombre_completo": nombre.strip(), "telefono": tel.strip(), "email": email.strip()}
-                errs = validar_cliente(d)
-                if errs:
-                    ui.errores(errs)
-                else:
-                    try:
-                        db.actualizar("cliente", "id_cliente", idc, {**d, "direccion": direccion.strip() or None})
-                        st.success("Datos actualizados.")
-                    except Exception as e:
-                        st.error(db.mensaje_error(e))
+    # Casos para permitir búsqueda por rol
+    casos_busqueda = db.leer(
+        "caso",
+        "id_cliente,rol_causa,estado"
+    )
 
-    casos = db.leer("caso", orden="fecha_inicio", id_cliente=idc)
-    with f_casos:
-        ui.tabla([{**k, "fecha_inicio": ui.fecha_corta(k["fecha_inicio"])} for k in casos],
-                 {"rol_causa": "Rol", "materia": "Materia", "tribunal": "Tribunal", "fecha_inicio": "Inicio",
-                  "estado": "Estado", "descripcion": "Descripción"}, vacio="Este cliente no tiene casos. Créelo en «Casos».")
 
-    with f_seg:
-        with st.form("nuevo_seg", clear_on_submit=True):
-            c1, c2, c3 = st.columns(3)
-            tipo = c1.selectbox("Tipo *", TIPOS_SEGUIMIENTO, format_func=lambda t: t.replace("_", " ").capitalize())
-            fecha = c2.date_input("Fecha *", date.today(), format="DD-MM-YYYY")
-            casos_op = {"(sin caso)": None} | {k["rol_causa"]: k["id_caso"] for k in casos}
-            caso = c3.selectbox("Caso", list(casos_op))
-            detalle = st.text_area("Detalle *")
-            if st.form_submit_button("Agregar al expediente", type="primary"):
-                if not detalle.strip():
-                    ui.errores([("Detalle", "El detalle no puede quedar vacío")])
-                else:
-                    try:
-                        db.insertar("seguimiento", {"id_cliente": idc, "id_caso": casos_op[caso], "id_usuario": u["id"],
-                                                    "tipo": tipo, "fecha": fecha, "detalle": detalle.strip()})
-                        st.success("Registro agregado.")
-                    except Exception as e:
-                        st.error(db.mensaje_error(e))
-        seg = db.leer("seguimiento", "tipo,fecha,detalle,caso(rol_causa)", orden="fecha", desc=True, id_cliente=idc)
-        ui.tabla([{"fecha": ui.fecha_corta(s["fecha"]), "tipo": s["tipo"].replace("_", " "),
-                   "caso": (s.get("caso") or {}).get("rol_causa"), "detalle": s["detalle"]} for s in seg],
-                 {"fecha": "Fecha", "tipo": "Tipo", "caso": "Caso", "detalle": "Detalle"}, vacio="Sin registros aún.")
+    # Tareas para mostrar cantidad pendiente
+    tareas_resumen = db.leer(
+        "tarea",
+        "id_cliente,estado"
+    )
 
-    with f_tareas:
-        with st.form("nueva_tarea", clear_on_submit=True):
-            c1, c2 = st.columns([3, 1])
-            desc = c1.text_input("Tarea *")
-            limite = c2.date_input("Fecha límite", None, format="DD-MM-YYYY")
-            if st.form_submit_button("Agregar tarea"):
-                if not desc.strip():
-                    ui.errores([("Tarea", "Describa la tarea")])
-                else:
-                    try:
-                        db.insertar("tarea", {"id_cliente": idc, "descripcion": desc.strip(), "fecha_limite": limite})
-                        st.success("Tarea agregada.")
-                    except Exception as e:
-                        st.error(db.mensaje_error(e))
-        tareas = db.leer("tarea", orden="fecha_limite", id_cliente=idc)
-        if tareas:
-            editado = st.data_editor(
-                pd.DataFrame([{"Hecha": t["estado"] == "hecha", "Tarea": t["descripcion"],
-                               "Límite": ui.fecha_corta(t["fecha_limite"])} for t in tareas]),
-                disabled=["Tarea", "Límite"], hide_index=True, key="ed_tareas")
-            if st.button("Guardar tareas"):
-                for orig, hecha in zip(tareas, editado["Hecha"].tolist()):
-                    estado = "hecha" if hecha else "pendiente"
-                    if estado != orig["estado"]:
-                        db.actualizar("tarea", "id_tarea", orig["id_tarea"], {"estado": estado})
-                st.success("Tareas actualizadas.")
+
+    # ========================================================
+    # MAPA DE CASOS POR CLIENTE
+    # ========================================================
+    casos_por_cliente = {}
+
+    for caso in casos_busqueda:
+
+        id_cliente = caso.get(
+            "id_cliente"
+        )
+
+        if not id_cliente:
+            continue
+
+        casos_por_cliente.setdefault(
+            id_cliente,
+            []
+        ).append(caso)
+
+
+    # ========================================================
+    # MAPA DE TAREAS PENDIENTES
+    # ========================================================
+    tareas_por_cliente = {}
+
+    for tarea in tareas_resumen:
+
+        if tarea.get("estado") != "pendiente":
+            continue
+
+        id_cliente = tarea.get(
+            "id_cliente"
+        )
+
+        if not id_cliente:
+            continue
+
+        tareas_por_cliente[
+            id_cliente
+        ] = (
+            tareas_por_cliente.get(
+                id_cliente,
+                0
+            )
+            + 1
+        )
+
+
+    # ========================================================
+    # FILTROS
+    # ========================================================
+    with st.container(
+        key="card_busqueda"
+    ):
+
+        st.markdown(
+            """
+            <div class="card-title">
+                Buscar clientes
+            </div>
+
+            <div class="card-subtitle">
+                Busca por nombre, RUT o rol de causa.
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+
+        c1, c2 = st.columns(
+            [2, 1]
+        )
+
+
+        buscar = c1.text_input(
+            "Buscar",
+            placeholder=(
+                "Nombre, RUT o rol de causa"
+            )
+        )
+
+
+        situacion = c2.selectbox(
+            "Situación",
+            [
+                "Todos",
+                "Caso activo",
+                "Sin caso activo",
+            ]
+        )
+
+
+        # ====================================================
+        # APLICAR FILTROS
+        # ====================================================
+        clientes = []
+
+
+        for cliente in clientes_todos:
+
+            id_cliente = (
+                cliente["id_cliente"]
+            )
+
+
+            casos_cliente = (
+                casos_por_cliente.get(
+                    id_cliente,
+                    []
+                )
+            )
+
+
+            tiene_caso_activo = any(
+                str(
+                    caso.get(
+                        "estado",
+                        ""
+                    )
+                ).lower()
+                == "activo"
+
+                for caso in casos_cliente
+            )
+
+
+            # -----------------------------------------------
+            # FILTRO DE SITUACIÓN
+            # -----------------------------------------------
+            if (
+                situacion
+                == "Caso activo"
+                and not tiene_caso_activo
+            ):
+                continue
+
+
+            if (
+                situacion
+                == "Sin caso activo"
+                and tiene_caso_activo
+            ):
+                continue
+
+
+            # -----------------------------------------------
+            # FILTRO DE BÚSQUEDA
+            # -----------------------------------------------
+            if buscar:
+
+                b = (
+                    buscar
+                    .strip()
+                    .lower()
+                    .replace(
+                        ".",
+                        ""
+                    )
+                )
+
+
+                nombre = (
+                    cliente.get(
+                        "nombre_completo",
+                        ""
+                    )
+                    .lower()
+                )
+
+
+                rut = (
+                    cliente.get(
+                        "rut",
+                        ""
+                    )
+                    .lower()
+                    .replace(
+                        ".",
+                        ""
+                    )
+                )
+
+
+                roles = [
+                    str(
+                        caso.get(
+                            "rol_causa",
+                            ""
+                        )
+                    ).lower()
+
+                    for caso in casos_cliente
+                ]
+
+
+                coincide = (
+                    b in nombre
+                    or b in rut
+                    or any(
+                        b in rol
+                        for rol in roles
+                    )
+                )
+
+
+                if not coincide:
+                    continue
+
+
+            clientes.append(
+                cliente
+            )
+
+
+        # ====================================================
+        # CONTADOR
+        # ====================================================
+        cantidad = len(
+            clientes
+        )
+
+
+        if buscar:
+
+            st.markdown(
+                (
+                    '<div class="result-info">'
+                    f'{cantidad} cliente'
+                    f'{"s" if cantidad != 1 else ""} '
+                    f'encontrado'
+                    f'{"s" if cantidad != 1 else ""} '
+                    f'para «{buscar}»'
+                    '</div>'
+                ),
+                unsafe_allow_html=True
+            )
+
         else:
-            st.info("Sin tareas.")
 
-    with f_pagos:
-        pagos = db.leer("ingreso", "fecha_ingreso,concepto,materia,monto,medio_pago,observaciones",
-                        orden="fecha_ingreso", desc=True, id_cliente=idc)
-        st.metric("Total pagado", ui.clp(sum(p["monto"] for p in pagos)))
-        ui.tabla([{**p, "fecha_ingreso": ui.fecha_corta(p["fecha_ingreso"]), "monto": ui.clp(p["monto"])} for p in pagos],
-                 {"fecha_ingreso": "Fecha", "concepto": "Concepto", "materia": "Materia", "monto": "Monto",
-                  "medio_pago": "Medio de pago", "observaciones": "Observaciones"}, vacio="Sin pagos registrados.")
+            st.markdown(
+                (
+                    '<div class="result-info">'
+                    f'{cantidad} cliente'
+                    f'{"s" if cantidad != 1 else ""} '
+                    'registrado'
+                    f'{"s" if cantidad != 1 else ""}.'
+                    '</div>'
+                ),
+                unsafe_allow_html=True
+            )
+
+
+        # ====================================================
+        # TABLA DE CLIENTES
+        # ====================================================
+        filas_clientes = []
+
+
+        for cliente in clientes:
+
+            id_cliente = (
+                cliente["id_cliente"]
+            )
+
+
+            casos_cliente = (
+                casos_por_cliente.get(
+                    id_cliente,
+                    []
+                )
+            )
+
+
+            caso_activo = any(
+                str(
+                    caso.get(
+                        "estado",
+                        ""
+                    )
+                ).lower()
+                == "activo"
+
+                for caso in casos_cliente
+            )
+
+
+            filas_clientes.append(
+                {
+                    "nombre": (
+                        cliente[
+                            "nombre_completo"
+                        ]
+                    ),
+
+                    "rut": (
+                        cliente[
+                            "rut"
+                        ]
+                    ),
+
+                    "situacion": (
+                        "Caso activo"
+                        if caso_activo
+                        else "Sin caso activo"
+                    ),
+
+                    "tareas": (
+                        tareas_por_cliente.get(
+                            id_cliente,
+                            0
+                        )
+                    ),
+
+                    "telefono": (
+                        cliente.get(
+                            "telefono"
+                        )
+                    ),
+                }
+            )
+
+
+        if clientes:
+
+            ui.tabla(
+                filas_clientes,
+                {
+                    "nombre": "Cliente",
+                    "rut": "RUT",
+                    "situacion": "Situación",
+                    "telefono": "Teléfono",
+                    "tareas": "Tareas pendientes",
+                },
+                vacio=(
+                    "No se encontraron clientes."
+                )
+            )
+
+        else:
+
+            texto_busqueda = (
+                buscar
+                if buscar
+                else "los filtros seleccionados"
+            )
+
+
+            st.markdown(
+                (
+                    '<div class="no-results">'
+                    '<div class="no-results-title">'
+                    f'No encontramos clientes con '
+                    f'«{texto_busqueda}»'
+                    '</div>'
+
+                    '<div class="no-results-text">'
+                    'Revise cómo está escrito o busque '
+                    'por nombre, RUT o rol de causa.'
+                    '</div>'
+                    '</div>'
+                ),
+                unsafe_allow_html=True
+            )
+
+
+    # ========================================================
+    # ABRIR FICHA
+    # ========================================================
+    if clientes:
+
+        por_etiqueta = {
+            (
+                f"{c['nombre_completo']} "
+                f"· {c['rut']}"
+            ): c
+
+            for c in clientes
+        }
+
+
+        elegido = st.selectbox(
+            "Abrir ficha de",
+            list(
+                por_etiqueta
+            ),
+            key="cliente_ficha"
+        )
+
+
+        c = por_etiqueta[
+            elegido
+        ]
+
+
+        idc = c[
+            "id_cliente"
+        ]
+
+
+        # ====================================================
+        # ENCABEZADO FICHA
+        # ====================================================
+        with st.container(
+            key="card_ficha"
+        ):
+
+            st.markdown(
+                (
+                    '<div class="client-header">'
+                    '<div class="client-name">'
+                    f'{c["nombre_completo"]}'
+                    '</div>'
+
+                    '<div class="client-meta">'
+                    f'RUT: {c["rut"]}'
+                    f' · Teléfono: {c["telefono"]}'
+                    f' · Correo: {c["email"]}'
+                    '</div>'
+                    '</div>'
+                ),
+                unsafe_allow_html=True
+            )
+
+
+            # =================================================
+            # PESTAÑAS DE FICHA
+            # =================================================
+            (
+                f_datos,
+                f_casos,
+                f_seg,
+                f_tareas,
+                f_pagos,
+            ) = st.tabs(
+                [
+                    "Datos",
+                    "Casos",
+                    "Seguimiento",
+                    "Tareas",
+                    "Pagos",
+                ]
+            )
+
+
+            # =================================================
+            # DATOS
+            # =================================================
+            with f_datos:
+
+                with st.form(
+                    "editar_cliente"
+                ):
+
+                    c1, c2 = st.columns(
+                        2
+                    )
+
+
+                    c1.text_input(
+                        "RUT",
+                        c["rut"],
+                        disabled=True,
+                        help=(
+                            "El RUT no se modifica"
+                        )
+                    )
+
+
+                    nombre = c2.text_input(
+                        "Nombre completo *",
+                        c["nombre_completo"]
+                    )
+
+
+                    tel = c1.text_input(
+                        "Teléfono *",
+                        c["telefono"]
+                    )
+
+
+                    email = c2.text_input(
+                        "Correo *",
+                        c["email"]
+                    )
+
+
+                    direccion = (
+                        st.text_input(
+                            "Dirección",
+                            (
+                                c.get(
+                                    "direccion"
+                                )
+                                or ""
+                            )
+                        )
+                    )
+
+
+                    guardar_datos = (
+                        st.form_submit_button(
+                            "Guardar cambios",
+                            type="primary"
+                        )
+                    )
+
+
+                if guardar_datos:
+
+                    d = {
+                        "rut": c["rut"],
+
+                        "nombre_completo": (
+                            nombre.strip()
+                        ),
+
+                        "telefono": (
+                            tel.strip()
+                        ),
+
+                        "email": (
+                            email.strip()
+                        ),
+                    }
+
+
+                    errs = validar_cliente(
+                        d
+                    )
+
+
+                    if errs:
+
+                        ui.errores(
+                            errs
+                        )
+
+                    else:
+
+                        try:
+
+                            db.actualizar(
+                                "cliente",
+                                "id_cliente",
+                                idc,
+                                {
+                                    **d,
+
+                                    "direccion": (
+                                        direccion.strip()
+                                        or None
+                                    ),
+                                }
+                            )
+
+
+                            st.success(
+                                "Datos actualizados."
+                            )
+
+
+                            st.rerun()
+
+                        except Exception as e:
+
+                            st.error(
+                                db.mensaje_error(
+                                    e
+                                )
+                            )
+
+
+            # =================================================
+            # CASOS
+            # =================================================
+            casos = db.leer(
+                "caso",
+                orden="fecha_inicio",
+                id_cliente=idc
+            )
+
+
+            with f_casos:
+
+                ui.tabla(
+                    [
+                        {
+                            **k,
+
+                            "fecha_inicio": (
+                                ui.fecha_corta(
+                                    k[
+                                        "fecha_inicio"
+                                    ]
+                                )
+                            ),
+                        }
+
+                        for k in casos
+                    ],
+                    {
+                        "rol_causa": "Rol",
+                        "materia": "Materia",
+                        "tribunal": "Tribunal",
+                        "fecha_inicio": "Inicio",
+                        "estado": "Estado",
+                        "descripcion": "Descripción",
+                    },
+                    vacio=(
+                        "Este cliente no tiene casos. "
+                        "Puede crear uno desde «Casos»."
+                    )
+                )
+
+
+            # =================================================
+            # SEGUIMIENTO
+            # =================================================
+            with f_seg:
+
+                st.markdown(
+                    "**Agregar registro al expediente**"
+                )
+
+
+                with st.form(
+                    "nuevo_seg",
+                    clear_on_submit=True
+                ):
+
+                    c1, c2, c3 = (
+                        st.columns(3)
+                    )
+
+
+                    tipo = c1.selectbox(
+                        "Tipo *",
+                        TIPOS_SEGUIMIENTO,
+                        format_func=lambda t: (
+                            t.replace(
+                                "_",
+                                " "
+                            ).capitalize()
+                        )
+                    )
+
+
+                    fecha = c2.date_input(
+                        "Fecha *",
+                        date.today(),
+                        format="DD-MM-YYYY"
+                    )
+
+
+                    casos_op = {
+                        "(sin caso)": None
+                    }
+
+
+                    casos_op.update(
+                        {
+                            k[
+                                "rol_causa"
+                            ]: k[
+                                "id_caso"
+                            ]
+
+                            for k in casos
+                        }
+                    )
+
+
+                    caso = c3.selectbox(
+                        "Caso",
+                        list(
+                            casos_op
+                        )
+                    )
+
+
+                    detalle = (
+                        st.text_area(
+                            "Detalle *"
+                        )
+                    )
+
+
+                    agregar_seg = (
+                        st.form_submit_button(
+                            "Agregar al expediente",
+                            type="primary"
+                        )
+                    )
+
+
+                if agregar_seg:
+
+                    if not detalle.strip():
+
+                        ui.errores(
+                            [
+                                (
+                                    "Detalle",
+                                    "El detalle no puede "
+                                    "quedar vacío"
+                                )
+                            ]
+                        )
+
+                    else:
+
+                        try:
+
+                            db.insertar(
+                                "seguimiento",
+                                {
+                                    "id_cliente": idc,
+
+                                    "id_caso": (
+                                        casos_op[
+                                            caso
+                                        ]
+                                    ),
+
+                                    "id_usuario": (
+                                        u["id"]
+                                    ),
+
+                                    "tipo": tipo,
+
+                                    "fecha": fecha,
+
+                                    "detalle": (
+                                        detalle.strip()
+                                    ),
+                                }
+                            )
+
+
+                            st.success(
+                                "Registro agregado."
+                            )
+
+
+                            st.rerun()
+
+                        except Exception as e:
+
+                            st.error(
+                                db.mensaje_error(
+                                    e
+                                )
+                            )
+
+
+                # ---------------------------------------------
+                # HISTORIAL
+                # ---------------------------------------------
+                seg = db.leer(
+                    "seguimiento",
+                    (
+                        "tipo,fecha,detalle,"
+                        "caso(rol_causa)"
+                    ),
+                    orden="fecha",
+                    desc=True,
+                    id_cliente=idc
+                )
+
+
+                ui.tabla(
+                    [
+                        {
+                            "fecha": (
+                                ui.fecha_corta(
+                                    s["fecha"]
+                                )
+                            ),
+
+                            "tipo": (
+                                s["tipo"]
+                                .replace(
+                                    "_",
+                                    " "
+                                )
+                            ),
+
+                            "caso": (
+                                (
+                                    s.get(
+                                        "caso"
+                                    )
+                                    or {}
+                                ).get(
+                                    "rol_causa"
+                                )
+                            ),
+
+                            "detalle": (
+                                s["detalle"]
+                            ),
+                        }
+
+                        for s in seg
+                    ],
+                    {
+                        "fecha": "Fecha",
+                        "tipo": "Tipo",
+                        "caso": "Caso",
+                        "detalle": "Detalle",
+                    },
+                    vacio=(
+                        "Sin registros de "
+                        "seguimiento aún."
+                    )
+                )
+
+
+            # =================================================
+            # TAREAS
+            # =================================================
+            with f_tareas:
+
+                st.markdown(
+                    "**Agregar tarea**"
+                )
+
+
+                with st.form(
+                    "nueva_tarea",
+                    clear_on_submit=True
+                ):
+
+                    c1, c2 = st.columns(
+                        [3, 1]
+                    )
+
+
+                    desc = c1.text_input(
+                        "Tarea *"
+                    )
+
+
+                    limite = c2.date_input(
+                        "Fecha límite",
+                        None,
+                        format="DD-MM-YYYY"
+                    )
+
+
+                    agregar_tarea = (
+                        st.form_submit_button(
+                            "Agregar tarea",
+                            type="primary"
+                        )
+                    )
+
+
+                if agregar_tarea:
+
+                    if not desc.strip():
+
+                        ui.errores(
+                            [
+                                (
+                                    "Tarea",
+                                    "Describa la tarea"
+                                )
+                            ]
+                        )
+
+                    else:
+
+                        try:
+
+                            db.insertar(
+                                "tarea",
+                                {
+                                    "id_cliente": idc,
+
+                                    "descripcion": (
+                                        desc.strip()
+                                    ),
+
+                                    "fecha_limite": (
+                                        limite
+                                    ),
+                                }
+                            )
+
+
+                            st.success(
+                                "Tarea agregada."
+                            )
+
+
+                            st.rerun()
+
+                        except Exception as e:
+
+                            st.error(
+                                db.mensaje_error(
+                                    e
+                                )
+                            )
+
+
+                # ---------------------------------------------
+                # LISTADO TAREAS
+                # ---------------------------------------------
+                tareas = db.leer(
+                    "tarea",
+                    orden="fecha_limite",
+                    id_cliente=idc
+                )
+
+
+                if tareas:
+
+                    editado = (
+                        st.data_editor(
+                            pd.DataFrame(
+                                [
+                                    {
+                                        "Hecha": (
+                                            t["estado"]
+                                            == "hecha"
+                                        ),
+
+                                        "Tarea": (
+                                            t[
+                                                "descripcion"
+                                            ]
+                                        ),
+
+                                        "Límite": (
+                                            ui.fecha_corta(
+                                                t[
+                                                    "fecha_limite"
+                                                ]
+                                            )
+                                            if t.get(
+                                                "fecha_limite"
+                                            )
+                                            else ""
+                                        ),
+                                    }
+
+                                    for t in tareas
+                                ]
+                            ),
+                            disabled=[
+                                "Tarea",
+                                "Límite",
+                            ],
+                            hide_index=True,
+                            key="ed_tareas"
+                        )
+                    )
+
+
+                    if st.button(
+                        "Guardar tareas",
+                        type="primary"
+                    ):
+
+                        try:
+
+                            for orig, hecha in zip(
+                                tareas,
+                                editado[
+                                    "Hecha"
+                                ].tolist()
+                            ):
+
+                                estado = (
+                                    "hecha"
+                                    if hecha
+                                    else "pendiente"
+                                )
+
+
+                                if (
+                                    estado
+                                    != orig[
+                                        "estado"
+                                    ]
+                                ):
+
+                                    db.actualizar(
+                                        "tarea",
+                                        "id_tarea",
+                                        orig[
+                                            "id_tarea"
+                                        ],
+                                        {
+                                            "estado": (
+                                                estado
+                                            )
+                                        }
+                                    )
+
+
+                            st.success(
+                                "Tareas actualizadas."
+                            )
+
+
+                            st.rerun()
+
+                        except Exception as e:
+
+                            st.error(
+                                db.mensaje_error(
+                                    e
+                                )
+                            )
+
+                else:
+
+                    st.info(
+                        "Sin tareas registradas."
+                    )
+
+
+            # =================================================
+            # PAGOS
+            # =================================================
+            with f_pagos:
+
+                pagos = db.leer(
+                    "ingreso",
+                    (
+                        "fecha_ingreso,"
+                        "concepto,"
+                        "materia,"
+                        "monto,"
+                        "medio_pago,"
+                        "observaciones"
+                    ),
+                    orden="fecha_ingreso",
+                    desc=True,
+                    id_cliente=idc
+                )
+
+
+                total_pagado = sum(
+                    (
+                        p.get(
+                            "monto"
+                        )
+                        or 0
+                    )
+
+                    for p in pagos
+                )
+
+
+                st.metric(
+                    "Total pagado",
+                    ui.clp(
+                        total_pagado
+                    )
+                )
+
+
+                ui.tabla(
+                    [
+                        {
+                            **p,
+
+                            "fecha_ingreso": (
+                                ui.fecha_corta(
+                                    p[
+                                        "fecha_ingreso"
+                                    ]
+                                )
+                            ),
+
+                            "monto": (
+                                ui.clp(
+                                    p[
+                                        "monto"
+                                    ]
+                                )
+                            ),
+                        }
+
+                        for p in pagos
+                    ],
+                    {
+                        "fecha_ingreso": "Fecha",
+                        "concepto": "Concepto",
+                        "materia": "Materia",
+                        "monto": "Monto",
+                        "medio_pago": "Medio de pago",
+                        "observaciones": "Observaciones",
+                    },
+                    vacio=(
+                        "Sin pagos registrados."
+                    )
+                )
+
+
+# ============================================================
+# REGISTRAR CLIENTE
+# ============================================================
+with t_nuevo:
+
+    with st.container(
+        key="card_nuevo"
+    ):
+
+        st.markdown(
+            """
+            <div class="card-title">
+                Registrar cliente
+            </div>
+
+            <div class="card-subtitle">
+                Utilice este formulario para clientes que llegan
+                directamente al estudio. Los clientes que reservan
+                en línea se crean automáticamente.
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+
+        with st.form(
+            "nuevo_cliente",
+            clear_on_submit=True
+        ):
+
+            c1, c2 = st.columns(
+                2
+            )
+
+
+            rut = c1.text_input(
+                "RUT *",
+                placeholder="12345678-9"
+            )
+
+
+            nombre = c2.text_input(
+                "Nombre completo *"
+            )
+
+
+            tel = c1.text_input(
+                "Teléfono *",
+                placeholder=(
+                    "+56 9 1234 5678"
+                )
+            )
+
+
+            email = c2.text_input(
+                "Correo *"
+            )
+
+
+            direccion = (
+                st.text_input(
+                    "Dirección (opcional)"
+                )
+            )
+
+
+            motivo = st.text_input(
+                "Motivo inicial (opcional)"
+            )
+
+
+            guardar_cliente = (
+                st.form_submit_button(
+                    "Guardar cliente",
+                    type="primary"
+                )
+            )
+
+
+        if guardar_cliente:
+
+            d = {
+                "rut": normalizar_rut(
+                    rut
+                ),
+
+                "nombre_completo": (
+                    nombre.strip()
+                ),
+
+                "telefono": (
+                    tel.strip()
+                ),
+
+                "email": (
+                    email.strip()
+                ),
+
+                "direccion": (
+                    direccion.strip()
+                    or None
+                ),
+
+                "motivo_inicial": (
+                    motivo.strip()
+                    or None
+                ),
+            }
+
+
+            errs = validar_cliente(
+                d
+            )
+
+
+            if errs:
+
+                ui.errores(
+                    errs
+                )
+
+            else:
+
+                try:
+
+                    db.insertar(
+                        "cliente",
+                        d
+                    )
+
+
+                    st.success(
+                        (
+                            f"Cliente "
+                            f"{d['nombre_completo']} "
+                            f"registrado correctamente."
+                        )
+                    )
+
+                except Exception as e:
+
+                    st.error(
+                        db.mensaje_error(
+                            e
+                        )
+                    )
