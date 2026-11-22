@@ -1,75 +1,1120 @@
-from datetime import date
+import calendar
+from datetime import date, timedelta
 
 import streamlit as st
 
 from lib import db, ui
-from lib.validaciones import ESTADOS_EVENTO, MODALIDADES, TIPOS_EVENTO, validar_evento
+from lib.validaciones import (
+    ESTADOS_EVENTO,
+    MODALIDADES,
+    TIPOS_EVENTO,
+    validar_evento,
+)
 
+
+# ============================================================
+# USUARIO Y FECHA
+# ============================================================
 ui.requiere_abogado()
+
 hoy = date.today()
-st.title("Audiencias y fechas")
 
-t_nuevo, t_lista = st.tabs(["Registrar", "Calendario"])
 
-with t_nuevo:
-    casos = ui.opciones_casos(solo_activos=True)
-    if not casos:
-        st.info("Primero cree un caso activo en «Casos».")
-    else:
-        # Fuera del formulario para que los campos cambien según tipo y modalidad
-        c1, c2 = st.columns(2)
-        tipo = c1.selectbox("Tipo *", TIPOS_EVENTO, format_func=lambda t: t.replace("_", " ").capitalize())
-        modalidad = c2.selectbox("Modalidad", [None] + MODALIDADES,
-                                 format_func=lambda m: "No aplica" if m is None else m.capitalize())
-        with st.form("evento", clear_on_submit=True):
-            caso = st.selectbox("Caso *", list(casos), index=None, placeholder="Seleccione el caso")
-            c1, c2 = st.columns(2)
-            fecha = c1.date_input("Fecha *", hoy, format="DD-MM-YYYY")
-            hora = c2.time_input("Hora" + (" *" if tipo == "audiencia" else ""), value=None, step=900)
-            lugar = st.text_input("Lugar (tribunal y sala)" + (" *" if modalidad == "presencial" else ""),
-                                  disabled=modalidad == "online")
-            enlace = st.text_input("Enlace" + (" *" if modalidad == "online" else ""), placeholder="https://",
-                                   disabled=modalidad != "online")
-            desc = st.text_area("Descripción")
-            if st.form_submit_button("Guardar", type="primary"):
-                d = {"id_caso": casos.get(caso), "tipo_evento": tipo, "fecha": fecha, "hora": hora,
-                     "modalidad": modalidad, "lugar": lugar.strip() or None if modalidad != "online" else None,
-                     "enlace": enlace.strip() or None if modalidad == "online" else None,
-                     "descripcion": desc.strip() or None}
-                errs = validar_evento(d)
-                if fecha < hoy:
-                    errs.append(("Fecha", "La fecha no puede ser anterior a hoy"))
-                if errs:
-                    ui.errores(errs)
-                else:
-                    try:
-                        db.insertar("evento_legal", d)
-                        st.success(f"{tipo.replace('_', ' ').capitalize()} registrada para el {ui.fecha_larga(fecha)}.")
-                    except Exception as e:
-                        st.error(db.mensaje_error(e))
+# ============================================================
+# ESTADO DEL CALENDARIO
+# ============================================================
+if "evento_mes" not in st.session_state:
+    st.session_state.evento_mes = hoy.replace(day=1)
 
-with t_lista:
-    eventos = db.leer("evento_legal", "*,caso(rol_causa,cliente(nombre_completo))", orden="fecha")
-    c1, c2 = st.columns(2)
-    solo_futuros = c1.toggle("Solo desde hoy", value=True)
-    estados = c2.multiselect("Estado", ESTADOS_EVENTO, default=["pendiente"])
-    vis = [e for e in eventos if e["estado"] in estados and (not solo_futuros or ui.a_date(e["fecha"]) >= hoy)]
-    ui.tabla([{"fecha": ui.fecha_larga(e["fecha"]), "hora": ui.hora(e["hora"]), "tipo": e["tipo_evento"].replace("_", " "),
-               "rol": e["caso"]["rol_causa"], "cliente": e["caso"]["cliente"]["nombre_completo"],
-               "lugar": e["lugar"] or e["enlace"] or "", "estado": e["estado"]} for e in vis],
-             {"fecha": "Fecha", "hora": "Hora", "tipo": "Tipo", "rol": "Rol", "cliente": "Cliente",
-              "lugar": "Lugar / enlace", "estado": "Estado"}, vacio="Sin eventos con esos filtros.")
-    if vis:
-        etiquetas = {f"{ui.fecha_corta(e['fecha'])} {ui.hora(e['hora'])} · {e['tipo_evento']} · {e['caso']['rol_causa']}": e
-                     for e in vis}
-        with st.form("estado_evento"):
-            c1, c2 = st.columns([3, 1])
-            sel = c1.selectbox("Evento", list(etiquetas))
-            nuevo = c2.selectbox("Nuevo estado", ESTADOS_EVENTO)
-            if st.form_submit_button("Cambiar estado"):
+if "evento_dia" not in st.session_state:
+    st.session_state.evento_dia = hoy
+
+
+# ============================================================
+# FUNCIONES DEL CALENDARIO
+# ============================================================
+def mes_anterior(fecha):
+    if fecha.month == 1:
+        return date(
+            fecha.year - 1,
+            12,
+            1
+        )
+
+    return date(
+        fecha.year,
+        fecha.month - 1,
+        1
+    )
+
+
+def mes_siguiente(fecha):
+    if fecha.month == 12:
+        return date(
+            fecha.year + 1,
+            1,
+            1
+        )
+
+    return date(
+        fecha.year,
+        fecha.month + 1,
+        1
+    )
+
+
+# ============================================================
+# ESTILOS
+# ============================================================
+st.markdown(
+    """
+<style>
+
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+html,
+body,
+[class*="css"] {
+    font-family: 'Manrope', sans-serif;
+}
+
+.stApp {
+    background: #F5F7FA;
+}
+
+
+/* =========================================================
+   SIDEBAR
+   ========================================================= */
+
+section[data-testid="stSidebar"] {
+    background: #12263F;
+    border-right: none;
+}
+
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] a {
+    font-family: 'Manrope', sans-serif;
+}
+
+section[data-testid="stSidebar"] [data-testid="stIconMaterial"] {
+    font-family: "Material Symbols Rounded" !important;
+    font-variation-settings:
+        'FILL' 0,
+        'wght' 400,
+        'GRAD' 0,
+        'opsz' 24;
+}
+
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] span,
+section[data-testid="stSidebar"] label {
+    color: #DCE6F0;
+}
+
+section[data-testid="stSidebar"] a {
+    color: #DCE6F0 !important;
+}
+
+section[data-testid="stSidebar"] a:hover {
+    background: rgba(255,255,255,0.07);
+    border-radius: 10px;
+}
+
+
+/* =========================================================
+   CONTENIDO PRINCIPAL
+   ========================================================= */
+
+.block-container {
+    max-width: 1500px;
+
+    padding-top: 65px;
+    padding-bottom: 50px;
+
+    padding-left: 38px;
+    padding-right: 38px;
+}
+
+
+/* =========================================================
+   CABECERA
+   ========================================================= */
+
+.page-eyebrow {
+    color: #667085;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    letter-spacing: 1.2px;
+
+    margin-bottom: 7px;
+}
+
+.page-title {
+    color: #101828;
+
+    font-size: 36px;
+
+    line-height: 1.15;
+
+    font-weight: 800;
+
+    margin-bottom: 7px;
+}
+
+.page-description {
+    color: #667085;
+
+    font-size: 14px;
+
+    line-height: 1.6;
+
+    margin-bottom: 24px;
+}
+
+
+/* =========================================================
+   TARJETAS
+   ========================================================= */
+
+.st-key-evento_calendario,
+.st-key-evento_detalle,
+.st-key-evento_estado,
+.st-key-evento_registro {
+    background: #FFFFFF;
+
+    border: 1px solid #E4E7EC;
+
+    border-radius: 16px;
+
+    padding: 22px 24px;
+
+    box-shadow:
+        0 4px 14px rgba(16,24,40,0.035);
+
+    margin-bottom: 20px;
+}
+
+.card-title {
+    color: #101828;
+
+    font-size: 18px;
+
+    font-weight: 800;
+
+    line-height: 1.3;
+
+    margin-bottom: 4px;
+}
+
+.card-subtitle {
+    color: #98A2B3;
+
+    font-size: 12px;
+
+    line-height: 1.5;
+
+    margin-bottom: 16px;
+}
+
+
+/* =========================================================
+   CALENDARIO
+   ========================================================= */
+
+.calendar-month-title {
+    text-align: center;
+
+    color: #12263F;
+
+    font-size: 20px;
+
+    font-weight: 800;
+
+    padding-top: 7px;
+}
+
+.calendar-weekday {
+    text-align: center;
+
+    color: #667085;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    padding: 8px 0;
+}
+
+.st-key-evento_calendario div[data-testid="stButton"] button {
+    width: 100%;
+
+    min-height: 58px;
+
+    border-radius: 10px;
+
+    font-size: 13px;
+
+    font-weight: 700;
+}
+
+
+/* =========================================================
+   AVISO
+   ========================================================= */
+
+.event-note {
+    background: #F7F9FC;
+
+    border: 1px solid #E4E7EC;
+
+    border-left: 4px solid #D4AF6A;
+
+    border-radius: 12px;
+
+    padding: 13px 15px;
+
+    color: #667085;
+
+    font-size: 13px;
+
+    line-height: 1.6;
+
+    margin-top: 16px;
+
+    margin-bottom: 18px;
+}
+
+
+/* =========================================================
+   FORMULARIOS
+   ========================================================= */
+
+div[data-testid="stForm"] {
+    border: none;
+
+    padding: 0;
+}
+
+div[data-testid="stTextInput"] input,
+div[data-testid="stDateInput"] input,
+div[data-testid="stTimeInput"] input {
+    border-radius: 10px !important;
+
+    border: 1px solid #D0D5DD !important;
+}
+
+div[data-testid="stSelectbox"] > div > div,
+div[data-testid="stMultiSelect"] > div > div {
+    border-radius: 10px !important;
+}
+
+div[data-testid="stTextArea"] textarea {
+    border-radius: 10px !important;
+
+    border: 1px solid #D0D5DD !important;
+}
+
+
+/* =========================================================
+   BOTÓN PRINCIPAL
+   ========================================================= */
+
+div[data-testid="stFormSubmitButton"] button {
+    background: #12263F !important;
+
+    color: #FFFFFF !important;
+
+    border: none !important;
+
+    border-radius: 10px !important;
+
+    min-height: 44px;
+
+    font-weight: 700 !important;
+}
+
+div[data-testid="stFormSubmitButton"] button:hover {
+    background: #1A385C !important;
+
+    color: #FFFFFF !important;
+}
+
+
+/* =========================================================
+   ALERTAS
+   ========================================================= */
+
+div[data-testid="stAlert"] {
+    border-radius: 11px;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 900px) {
+
+    .block-container {
+        padding-left: 18px;
+        padding-right: 18px;
+        padding-top: 55px;
+    }
+
+    .page-title {
+        font-size: 30px;
+    }
+}
+
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
+
+# ============================================================
+# CABECERA
+# ============================================================
+st.markdown(
+    """
+    <div class="page-eyebrow">
+        AGENDA JURÍDICA
+    </div>
+
+    <div class="page-title">
+        Audiencias y fechas
+    </div>
+
+    <div class="page-description">
+        Registra audiencias, plazos y fechas importantes de cada caso.
+        Los eventos aparecerán también en el panel principal.
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+
+# ============================================================
+# OBTENER EVENTOS
+# ============================================================
+eventos = db.leer(
+    "evento_legal",
+    "*,caso(rol_causa,cliente(nombre_completo))",
+    orden="fecha"
+)
+
+
+# ============================================================
+# PESTAÑAS
+# ============================================================
+t_calendario, t_nuevo = st.tabs(
+    [
+        "Calendario",
+        "Registrar evento",
+    ]
+)
+
+
+# ============================================================
+# CALENDARIO
+# ============================================================
+with t_calendario:
+
+    with st.container(
+        key="evento_calendario"
+    ):
+
+        st.markdown(
+            """
+            <div class="card-title">
+                Calendario jurídico
+            </div>
+
+            <div class="card-subtitle">
+                Selecciona un día para revisar audiencias,
+                plazos y fechas importantes.
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+
+        mes_actual = (
+            st.session_state.evento_mes
+        )
+
+
+        # ====================================================
+        # NAVEGACIÓN DEL MES
+        # ====================================================
+        nav1, nav2, nav3 = st.columns(
+            [1, 3, 1]
+        )
+
+
+        with nav1:
+
+            if st.button(
+                "← Mes anterior",
+                key="evento_mes_anterior",
+                use_container_width=True
+            ):
+
+                nuevo_mes = mes_anterior(
+                    mes_actual
+                )
+
+                st.session_state.evento_mes = (
+                    nuevo_mes
+                )
+
+                st.session_state.evento_dia = (
+                    nuevo_mes
+                )
+
+                st.rerun()
+
+
+        with nav2:
+
+            nombre_mes = (
+                ui.MESES[
+                    mes_actual.month - 1
+                ]
+            )
+
+
+            st.markdown(
+                (
+                    '<div class="calendar-month-title">'
+                    f'{nombre_mes.capitalize()} '
+                    f'{mes_actual.year}'
+                    '</div>'
+                ),
+                unsafe_allow_html=True
+            )
+
+
+        with nav3:
+
+            if st.button(
+                "Mes siguiente →",
+                key="evento_mes_siguiente",
+                use_container_width=True
+            ):
+
+                nuevo_mes = mes_siguiente(
+                    mes_actual
+                )
+
+                st.session_state.evento_mes = (
+                    nuevo_mes
+                )
+
+                st.session_state.evento_dia = (
+                    nuevo_mes
+                )
+
+                st.rerun()
+
+
+        st.write("")
+
+
+        # ====================================================
+        # NOMBRES DE LOS DÍAS
+        # ====================================================
+        nombres_dias = [
+            "Lun",
+            "Mar",
+            "Mié",
+            "Jue",
+            "Vie",
+            "Sáb",
+            "Dom",
+        ]
+
+
+        cabecera_dias = st.columns(7)
+
+
+        for i, nombre in enumerate(
+            nombres_dias
+        ):
+
+            with cabecera_dias[i]:
+
+                st.markdown(
+                    (
+                        '<div class="calendar-weekday">'
+                        f'{nombre}'
+                        '</div>'
+                    ),
+                    unsafe_allow_html=True
+                )
+
+
+        # ====================================================
+        # MATRIZ DEL MES
+        # ====================================================
+        calendario = calendar.Calendar(
+            firstweekday=0
+        )
+
+
+        semanas = (
+            calendario.monthdatescalendar(
+                mes_actual.year,
+                mes_actual.month
+            )
+        )
+
+
+        for semana in semanas:
+
+            columnas = st.columns(7)
+
+
+            for indice, dia in enumerate(
+                semana
+            ):
+
+                with columnas[indice]:
+
+                    # Día de otro mes
+                    if dia.month != mes_actual.month:
+
+                        st.markdown(
+                            (
+                                "<div "
+                                "style='height:58px;'>"
+                                "</div>"
+                            ),
+                            unsafe_allow_html=True
+                        )
+
+                        continue
+
+
+                    eventos_dia = [
+                        e
+                        for e in eventos
+                        if ui.a_date(
+                            e["fecha"]
+                        ) == dia
+                    ]
+
+
+                    cantidad = len(
+                        eventos_dia
+                    )
+
+
+                    # Texto del botón
+                    if cantidad:
+
+                        texto_dia = (
+                            f"{dia.day} · "
+                            f"{cantidad} evento"
+                            f"{'s' if cantidad != 1 else ''}"
+                        )
+
+                    else:
+
+                        texto_dia = (
+                            str(dia.day)
+                        )
+
+
+                    seleccionado = (
+                        dia
+                        == st.session_state.evento_dia
+                    )
+
+
+                    if st.button(
+                        texto_dia,
+                        key=(
+                            f"evento_cal_"
+                            f"{dia.isoformat()}"
+                        ),
+                        type=(
+                            "primary"
+                            if seleccionado
+                            else "secondary"
+                        ),
+                        use_container_width=True
+                    ):
+
+                        st.session_state.evento_dia = (
+                            dia
+                        )
+
+                        st.rerun()
+
+
+        st.markdown(
+            """
+            <div class="event-note">
+                Los días que muestran eventos contienen audiencias,
+                plazos u otras fechas importantes asociadas a los casos.
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+
+    # ========================================================
+    # DETALLE DEL DÍA
+    # ========================================================
+    dia_seleccionado = (
+        st.session_state.evento_dia
+    )
+
+
+    eventos_dia = [
+        e
+        for e in eventos
+        if ui.a_date(
+            e["fecha"]
+        ) == dia_seleccionado
+    ]
+
+
+    with st.container(
+        key="evento_detalle"
+    ):
+
+        st.markdown(
+            (
+                '<div class="card-title">'
+                'Eventos del '
+                f'{ui.fecha_larga(dia_seleccionado)}'
+                '</div>'
+
+                '<div class="card-subtitle">'
+                'Audiencias, plazos y fechas importantes '
+                'del día seleccionado.'
+                '</div>'
+            ),
+            unsafe_allow_html=True
+        )
+
+
+        ui.tabla(
+            [
+                {
+                    "hora": ui.hora(
+                        e["hora"]
+                    ),
+                    "tipo": (
+                        e["tipo_evento"]
+                        .replace(
+                            "_",
+                            " "
+                        )
+                    ),
+                    "rol": (
+                        e["caso"][
+                            "rol_causa"
+                        ]
+                    ),
+                    "cliente": (
+                        e["caso"][
+                            "cliente"
+                        ][
+                            "nombre_completo"
+                        ]
+                    ),
+                    "modalidad": (
+                        e["modalidad"]
+                        or ""
+                    ),
+                    "lugar": (
+                        e["lugar"]
+                        or e["enlace"]
+                        or ""
+                    ),
+                    "estado": (
+                        e["estado"]
+                    ),
+                }
+                for e in eventos_dia
+            ],
+            {
+                "hora": "Hora",
+                "tipo": "Tipo",
+                "rol": "Rol",
+                "cliente": "Cliente",
+                "modalidad": "Modalidad",
+                "lugar": "Lugar / enlace",
+                "estado": "Estado",
+            },
+            vacio=(
+                "No hay audiencias ni fechas "
+                "importantes programadas para este día."
+            )
+        )
+
+
+    # ========================================================
+    # CAMBIAR ESTADO
+    # ========================================================
+    if eventos_dia:
+
+        with st.container(
+            key="evento_estado"
+        ):
+
+            st.markdown(
+                """
+                <div class="card-title">
+                    Actualizar evento
+                </div>
+
+                <div class="card-subtitle">
+                    Cambia el estado de una audiencia,
+                    plazo o fecha importante.
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+
+            etiquetas = {
+                (
+                    f"{ui.hora(e['hora'])}"
+                    f" · "
+                    f"{e['tipo_evento'].replace('_', ' ')}"
+                    f" · "
+                    f"{e['caso']['rol_causa']}"
+                ): e
+                for e in eventos_dia
+            }
+
+
+            with st.form(
+                "estado_evento"
+            ):
+
+                c1, c2 = st.columns(
+                    [3, 1]
+                )
+
+
+                sel = c1.selectbox(
+                    "Evento",
+                    list(etiquetas)
+                )
+
+
+                nuevo = c2.selectbox(
+                    "Nuevo estado",
+                    ESTADOS_EVENTO
+                )
+
+
+                actualizar = (
+                    st.form_submit_button(
+                        "Guardar estado",
+                        type="primary"
+                    )
+                )
+
+
+            if actualizar:
+
                 try:
-                    db.actualizar("evento_legal", "id_evento", etiquetas[sel]["id_evento"], {"estado": nuevo})
-                    st.success("Estado actualizado.")
+
+                    db.actualizar(
+                        "evento_legal",
+                        "id_evento",
+                        etiquetas[
+                            sel
+                        ][
+                            "id_evento"
+                        ],
+                        {
+                            "estado": nuevo
+                        }
+                    )
+
+
+                    st.success(
+                        "Estado actualizado."
+                    )
+
                     st.rerun()
+
                 except Exception as e:
-                    st.error(db.mensaje_error(e))
+
+                    st.error(
+                        db.mensaje_error(e)
+                    )
+
+
+# ============================================================
+# REGISTRAR EVENTO
+# ============================================================
+with t_nuevo:
+
+    with st.container(
+        key="evento_registro"
+    ):
+
+        st.markdown(
+            """
+            <div class="card-title">
+                Registrar audiencia o fecha importante
+            </div>
+
+            <div class="card-subtitle">
+                Registra audiencias, plazos y fechas importantes
+                asociadas a un caso.
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+
+        casos = ui.opciones_casos(
+            solo_activos=True
+        )
+
+
+        if not casos:
+
+            st.info(
+                "Primero cree un caso activo "
+                "en «Casos»."
+            )
+
+        else:
+
+            # =================================================
+            # CAMPOS QUE MODIFICAN EL FORMULARIO
+            # =================================================
+            c1, c2 = st.columns(2)
+
+
+            tipo = c1.selectbox(
+                "Tipo de evento *",
+                TIPOS_EVENTO,
+                format_func=lambda t: (
+                    t.replace(
+                        "_",
+                        " "
+                    ).capitalize()
+                )
+            )
+
+
+            modalidad = c2.selectbox(
+                "Modalidad",
+                [None] + MODALIDADES,
+                format_func=lambda m: (
+                    "No aplica"
+                    if m is None
+                    else m.capitalize()
+                )
+            )
+
+
+            # =================================================
+            # FORMULARIO
+            # =================================================
+            with st.form(
+                "evento",
+                clear_on_submit=True
+            ):
+
+                caso = st.selectbox(
+                    "Caso *",
+                    list(casos),
+                    index=None,
+                    placeholder=(
+                        "Seleccione el caso"
+                    )
+                )
+
+
+                c3, c4 = st.columns(2)
+
+
+                fecha = c3.date_input(
+                    "Fecha *",
+                    hoy,
+                    min_value=hoy,
+                    format="DD-MM-YYYY"
+                )
+
+
+                hora = c4.time_input(
+                    (
+                        "Hora *"
+                        if tipo == "audiencia"
+                        else "Hora"
+                    ),
+                    value=None,
+                    step=900
+                )
+
+
+                # =============================================
+                # PRESENCIAL
+                # =============================================
+                lugar = st.text_input(
+                    (
+                        "Lugar (tribunal y sala) *"
+                        if modalidad == "presencial"
+                        else "Lugar (tribunal y sala)"
+                    ),
+                    placeholder=(
+                        "Ej.: Juzgado de Letras de Vallenar"
+                    ),
+                    disabled=(
+                        modalidad == "online"
+                    )
+                )
+
+
+                # =============================================
+                # ONLINE
+                # =============================================
+                enlace = st.text_input(
+                    (
+                        "Enlace *"
+                        if modalidad == "online"
+                        else "Enlace"
+                    ),
+                    placeholder="https://",
+                    disabled=(
+                        modalidad != "online"
+                    )
+                )
+
+
+                desc = st.text_area(
+                    "Descripción",
+                    placeholder=(
+                        "Información adicional "
+                        "del evento..."
+                    )
+                )
+
+
+                guardar = (
+                    st.form_submit_button(
+                        "Guardar evento",
+                        type="primary"
+                    )
+                )
+
+
+            # =================================================
+            # GUARDAR
+            # =================================================
+            if guardar:
+
+                d = {
+                    "id_caso": (
+                        casos.get(
+                            caso
+                        )
+                    ),
+                    "tipo_evento": tipo,
+                    "fecha": fecha,
+                    "hora": hora,
+                    "modalidad": modalidad,
+
+                    "lugar": (
+                        (
+                            lugar.strip()
+                            or None
+                        )
+                        if modalidad != "online"
+                        else None
+                    ),
+
+                    "enlace": (
+                        (
+                            enlace.strip()
+                            or None
+                        )
+                        if modalidad == "online"
+                        else None
+                    ),
+
+                    "descripcion": (
+                        desc.strip()
+                        or None
+                    ),
+                }
+
+
+                errs = validar_evento(
+                    d
+                )
+
+
+                if fecha < hoy:
+
+                    errs.append(
+                        (
+                            "Fecha",
+                            "La fecha no puede "
+                            "ser anterior a hoy"
+                        )
+                    )
+
+
+                if errs:
+
+                    ui.errores(
+                        errs
+                    )
+
+                else:
+
+                    try:
+
+                        db.insertar(
+                            "evento_legal",
+                            d
+                        )
+
+
+                        st.success(
+                            (
+                                f"{tipo.replace('_', ' ').capitalize()} "
+                                f"registrada para el "
+                                f"{ui.fecha_larga(fecha)}. "
+                                "Ya aparecerá en el calendario "
+                                "y en el panel principal."
+                            )
+                        )
+
+
+                        # Seleccionar automáticamente
+                        # la fecha registrada
+                        st.session_state.evento_mes = (
+                            fecha.replace(
+                                day=1
+                            )
+                        )
+
+                        st.session_state.evento_dia = (
+                            fecha
+                        )
+
+
+                    except Exception as e:
+
+                        st.error(
+                            db.mensaje_error(e)
+                        )
