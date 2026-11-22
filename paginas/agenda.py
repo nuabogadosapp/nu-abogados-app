@@ -1,3 +1,4 @@
+import calendar
 from datetime import date, time, timedelta
 
 import streamlit as st
@@ -7,10 +8,42 @@ from lib.validaciones import ESTADOS_REUNION, validar_bloqueo
 
 
 # ============================================================
-# USUARIO
+# USUARIO Y FECHA
 # ============================================================
 u = ui.requiere_abogado()
 hoy = date.today()
+
+
+# ============================================================
+# ESTADO DEL CALENDARIO
+# ============================================================
+if "agenda_mes" not in st.session_state:
+    st.session_state.agenda_mes = hoy.replace(day=1)
+
+if "agenda_dia" not in st.session_state:
+    st.session_state.agenda_dia = hoy
+
+
+def mes_anterior(fecha):
+    if fecha.month == 1:
+        return date(fecha.year - 1, 12, 1)
+
+    return date(
+        fecha.year,
+        fecha.month - 1,
+        1
+    )
+
+
+def mes_siguiente(fecha):
+    if fecha.month == 12:
+        return date(fecha.year + 1, 1, 1)
+
+    return date(
+        fecha.year,
+        fecha.month + 1,
+        1
+    )
 
 
 # ============================================================
@@ -118,7 +151,7 @@ section[data-testid="stSidebar"] a:hover {
    ========================================================= */
 
 .st-key-card_calendario,
-.st-key-card_lista,
+.st-key-card_detalle,
 .st-key-card_estado,
 .st-key-card_bloqueo,
 .st-key-card_bloqueos,
@@ -136,6 +169,7 @@ section[data-testid="stSidebar"] a:hover {
     color: #101828;
     font-size: 18px;
     font-weight: 800;
+    line-height: 1.3;
     margin-bottom: 4px;
 }
 
@@ -148,64 +182,42 @@ section[data-testid="stSidebar"] a:hover {
 
 
 /* =========================================================
-   CALENDARIO
+   CALENDARIO MENSUAL
    ========================================================= */
 
-.calendar-day {
-    background: #FFFFFF;
-    border: 1px solid #E4E7EC;
-    border-radius: 13px;
-    padding: 14px;
-    min-height: 250px;
-}
-
-.calendar-day-today {
-    border: 2px solid #D4AF6A;
-}
-
-.calendar-date {
+.calendar-month-title {
+    text-align: center;
     color: #12263F;
-    font-size: 14px;
+    font-size: 20px;
     font-weight: 800;
-    margin-bottom: 13px;
+    padding-top: 7px;
 }
 
-.calendar-event {
-    background: #EEF4FA;
-    border-left: 3px solid #12263F;
-    border-radius: 8px;
-    padding: 9px 10px;
-    margin-bottom: 8px;
-}
-
-.calendar-time {
-    color: #12263F;
-    font-size: 12px;
-    font-weight: 800;
-}
-
-.calendar-client {
-    color: #101828;
+.calendar-weekday {
+    text-align: center;
+    color: #667085;
     font-size: 12px;
     font-weight: 700;
-    margin-top: 3px;
+    padding: 8px 0;
 }
 
-.calendar-detail {
-    color: #667085;
-    font-size: 11px;
-    margin-top: 2px;
+/* Botones de días */
+.st-key-card_calendario div[data-testid="stButton"] button {
+    width: 100%;
+    min-height: 58px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
 }
 
-.calendar-empty {
-    color: #98A2B3;
-    font-size: 12px;
-    padding-top: 8px;
+/* Botones navegación mes */
+.st-key-card_calendario div[data-testid="stButton"] button:hover {
+    border-color: #12263F;
 }
 
 
 /* =========================================================
-   AVISO
+   AVISOS
    ========================================================= */
 
 .agenda-note {
@@ -217,6 +229,7 @@ section[data-testid="stSidebar"] a:hover {
     color: #667085;
     font-size: 13px;
     line-height: 1.6;
+    margin-top: 16px;
     margin-bottom: 18px;
 }
 
@@ -243,7 +256,7 @@ div[data-testid="stMultiSelect"] > div > div {
 
 
 /* =========================================================
-   BOTONES
+   BOTONES PRINCIPALES
    ========================================================= */
 
 div[data-testid="stFormSubmitButton"] button {
@@ -258,10 +271,6 @@ div[data-testid="stFormSubmitButton"] button {
 div[data-testid="stFormSubmitButton"] button:hover {
     background: #1A385C !important;
     color: #FFFFFF !important;
-}
-
-div[data-testid="stButton"] button {
-    border-radius: 10px !important;
 }
 
 
@@ -320,7 +329,7 @@ st.markdown(
 
 
 # ============================================================
-# DATOS DE CITAS
+# DATOS
 # ============================================================
 reuniones = db.leer(
     "reunion",
@@ -360,344 +369,427 @@ t_citas, t_bloqueos, t_bloques = st.tabs(
 # ============================================================
 with t_citas:
 
-    vista_calendario, vista_lista = st.tabs(
-        [
-            "Calendario",
-            "Lista",
-        ]
-    )
-
-
     # ========================================================
-    # CALENDARIO
+    # CALENDARIO MENSUAL
     # ========================================================
-    with vista_calendario:
+    with st.container(key="card_calendario"):
 
-        with st.container(key="card_calendario"):
+        st.markdown(
+            """
+            <div class="card-title">
+                Calendario de citas
+            </div>
 
-            st.markdown(
-                """
-                <div class="card-title">
-                    Calendario semanal
-                </div>
-
-                <div class="card-subtitle">
-                    Revisa las citas programadas de lunes a viernes.
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
+            <div class="card-subtitle">
+                Selecciona un día para revisar las citas programadas.
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
 
-            fecha_referencia = st.date_input(
-                "Semana que contiene",
-                hoy,
-                format="DD-MM-YYYY",
-                key="semana_calendario"
-            )
+        mes_actual = st.session_state.agenda_mes
 
 
-            # Lunes de la semana seleccionada
-            lunes = (
-                fecha_referencia
-                - timedelta(
-                    days=fecha_referencia.weekday()
+        # ----------------------------------------------------
+        # NAVEGACIÓN DEL MES
+        # ----------------------------------------------------
+        nav1, nav2, nav3 = st.columns(
+            [1, 3, 1]
+        )
+
+
+        with nav1:
+
+            if st.button(
+                "← Mes anterior",
+                use_container_width=True
+            ):
+
+                nuevo_mes = mes_anterior(
+                    mes_actual
                 )
-            )
+
+                st.session_state.agenda_mes = (
+                    nuevo_mes
+                )
+
+                st.session_state.agenda_dia = (
+                    nuevo_mes
+                )
+
+                st.rerun()
 
 
-            dias_semana = [
-                lunes + timedelta(days=i)
-                for i in range(5)
-            ]
+        with nav2:
 
-
-            nombres_dias = [
-                "Lunes",
-                "Martes",
-                "Miércoles",
-                "Jueves",
-                "Viernes",
-            ]
-
-
-            st.markdown(
-                f"**Semana del "
-                f"{dias_semana[0].strftime('%d-%m-%Y')} "
-                f"al {dias_semana[-1].strftime('%d-%m-%Y')}**"
-            )
-
-
-            columnas = st.columns(5)
-
-
-            for indice, dia in enumerate(dias_semana):
-
-                citas_dia = [
-                    r
-                    for r in reuniones
-                    if ui.a_date(
-                        r["bloque_horario"]["fecha"]
-                    ) == dia
+            nombre_mes = (
+                ui.MESES[
+                    mes_actual.month - 1
                 ]
-
-
-                with columnas[indice]:
-
-                    clase = "calendar-day"
-
-                    if dia == hoy:
-                        clase += " calendar-day-today"
-
-
-                    eventos_html = ""
-
-
-                    if citas_dia:
-
-                        for r in citas_dia:
-
-                            hora = ui.hora(
-                                r["bloque_horario"]["hora_inicio"]
-                            )
-
-                            cliente = (
-                                r["cliente"]["nombre_completo"]
-                            )
-
-                            modalidad = (
-                                r["modalidad"]
-                                or ""
-                            )
-
-                            estado = (
-                                r["estado"]
-                                or ""
-                            )
-
-
-                            eventos_html += (
-                                '<div class="calendar-event">'
-                                f'<div class="calendar-time">{hora}</div>'
-                                f'<div class="calendar-client">{cliente}</div>'
-                                f'<div class="calendar-detail">'
-                                f'{modalidad} · {estado}'
-                                '</div>'
-                                '</div>'
-                            )
-
-                    else:
-
-                        eventos_html = (
-                            '<div class="calendar-empty">'
-                            'Sin citas'
-                            '</div>'
-                        )
-
-
-                    st.markdown(
-                        (
-                            f'<div class="{clase}">'
-                            '<div class="calendar-date">'
-                            f'{nombres_dias[indice]} '
-                            f'{dia.strftime("%d-%m")}'
-                            '</div>'
-                            f'{eventos_html}'
-                            '</div>'
-                        ),
-                        unsafe_allow_html=True
-                    )
-
+            )
 
             st.markdown(
-                """
-                <div class="agenda-note" style="margin-top:18px;">
-                    Al cancelar una cita, su bloque vuelve a quedar
-                    disponible automáticamente para nuevas reservas.
-                </div>
-                """,
+                (
+                    '<div class="calendar-month-title">'
+                    f'{nombre_mes.capitalize()} '
+                    f'{mes_actual.year}'
+                    '</div>'
+                ),
                 unsafe_allow_html=True
             )
 
 
-    # ========================================================
-    # LISTA
-    # ========================================================
-    with vista_lista:
+        with nav3:
 
-        with st.container(key="card_lista"):
+            if st.button(
+                "Mes siguiente →",
+                use_container_width=True
+            ):
 
-            st.markdown(
-                """
-                <div class="card-title">
-                    Lista de citas
-                </div>
+                nuevo_mes = mes_siguiente(
+                    mes_actual
+                )
 
-                <div class="card-subtitle">
-                    Filtra las reservas por estado y fecha.
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
+                st.session_state.agenda_mes = (
+                    nuevo_mes
+                )
 
+                st.session_state.agenda_dia = (
+                    nuevo_mes
+                )
 
-            c1, c2 = st.columns(2)
+                st.rerun()
 
 
-            estados = c1.multiselect(
-                "Estado",
-                ESTADOS_REUNION,
-                default=["agendada"]
-            )
-
-
-            desde = c2.date_input(
-                "Desde",
-                hoy - timedelta(days=7),
-                format="DD-MM-YYYY",
-                key="lista_desde"
-            )
-
-
-            visibles = [
-                r
-                for r in reuniones
-                if r["estado"] in estados
-                and ui.a_date(
-                    r["bloque_horario"]["fecha"]
-                ) >= desde
-            ]
-
-
-            ui.tabla(
-                [
-                    {
-                        "fecha": ui.fecha_corta(
-                            r["bloque_horario"]["fecha"]
-                        ),
-                        "hora": ui.hora(
-                            r["bloque_horario"]["hora_inicio"]
-                        ),
-                        "cliente": r["cliente"]["nombre_completo"],
-                        "telefono": r["cliente"]["telefono"],
-                        "modalidad": r["modalidad"],
-                        "motivo": r["motivo"],
-                        "codigo": r["codigo_reserva"],
-                        "estado": r["estado"],
-                    }
-                    for r in visibles
-                ],
-                {
-                    "fecha": "Fecha",
-                    "hora": "Hora",
-                    "cliente": "Cliente",
-                    "telefono": "Teléfono",
-                    "modalidad": "Modalidad",
-                    "motivo": "Motivo",
-                    "codigo": "Código",
-                    "estado": "Estado",
-                },
-                vacio="No hay citas con esos filtros."
-            )
+        st.write("")
 
 
         # ----------------------------------------------------
-        # ACTUALIZAR CITA
+        # CABECERA DÍAS
         # ----------------------------------------------------
-        if visibles:
+        nombres_dias = [
+            "Lun",
+            "Mar",
+            "Mié",
+            "Jue",
+            "Vie",
+            "Sáb",
+            "Dom",
+        ]
 
-            with st.container(key="card_estado"):
+
+        columnas_dias = st.columns(7)
+
+
+        for i, nombre in enumerate(
+            nombres_dias
+        ):
+
+            with columnas_dias[i]:
 
                 st.markdown(
-                    """
-                    <div class="card-title">
-                        Actualizar estado de una cita
-                    </div>
-
-                    <div class="card-subtitle">
-                        Selecciona una reserva y registra su nuevo estado.
-                    </div>
-                    """,
+                    (
+                        '<div class="calendar-weekday">'
+                        f'{nombre}'
+                        '</div>'
+                    ),
                     unsafe_allow_html=True
                 )
 
 
-                etiquetas = {
-                    (
-                        f"{ui.fecha_corta(r['bloque_horario']['fecha'])} "
-                        f"{ui.hora(r['bloque_horario']['hora_inicio'])}"
-                        f" · {r['cliente']['nombre_completo']}"
-                        f" · {r['codigo_reserva']}"
-                    ): r
-                    for r in visibles
-                }
+        # ----------------------------------------------------
+        # MATRIZ DEL MES
+        # ----------------------------------------------------
+        calendario = calendar.Calendar(
+            firstweekday=0
+        )
 
 
-                with st.form("estado_cita"):
-
-                    c1, c2 = st.columns(
-                        [3, 1]
-                    )
-
-
-                    elegida = c1.selectbox(
-                        "Cita",
-                        list(etiquetas)
-                    )
+        semanas = calendario.monthdatescalendar(
+            mes_actual.year,
+            mes_actual.month
+        )
 
 
-                    nuevo = c2.selectbox(
-                        "Nuevo estado",
-                        ESTADOS_REUNION
-                    )
+        for semana in semanas:
+
+            columnas = st.columns(7)
 
 
-                    guardar_estado = (
-                        st.form_submit_button(
-                            "Guardar estado",
-                            type="primary"
-                        )
-                    )
+            for indice, dia in enumerate(
+                semana
+            ):
 
+                with columnas[indice]:
 
-                if guardar_estado:
+                    # Días fuera del mes
+                    if dia.month != mes_actual.month:
 
-                    r = etiquetas[elegida]
-
-                    try:
-
-                        db.actualizar(
-                            "reunion",
-                            "id_reunion",
-                            r["id_reunion"],
-                            {
-                                "estado": nuevo
-                            }
+                        st.markdown(
+                            "<div style='height:58px;'></div>",
+                            unsafe_allow_html=True
                         )
 
+                        continue
 
-                        mensaje = (
-                            "Estado actualizado."
+
+                    citas_dia = [
+                        r
+                        for r in reuniones
+                        if ui.a_date(
+                            r["bloque_horario"]["fecha"]
+                        ) == dia
+                    ]
+
+
+                    cantidad = len(
+                        citas_dia
+                    )
+
+
+                    # Texto del botón
+                    if cantidad:
+
+                        texto_dia = (
+                            f"{dia.day} · "
+                            f"{cantidad} cita"
+                            f"{'s' if cantidad != 1 else ''}"
+                        )
+
+                    else:
+
+                        texto_dia = (
+                            str(dia.day)
                         )
 
 
-                        if nuevo == "cancelada":
-
-                            mensaje += (
-                                " El bloque quedó "
-                                "disponible nuevamente."
-                            )
+                    seleccionado = (
+                        dia
+                        == st.session_state.agenda_dia
+                    )
 
 
-                        st.success(mensaje)
+                    if st.button(
+                        texto_dia,
+                        key=(
+                            f"cal_{dia.isoformat()}"
+                        ),
+                        type=(
+                            "primary"
+                            if seleccionado
+                            else "secondary"
+                        ),
+                        use_container_width=True
+                    ):
+
+                        st.session_state.agenda_dia = (
+                            dia
+                        )
 
                         st.rerun()
 
-                    except Exception as e:
 
-                        st.error(
-                            db.mensaje_error(e)
+        st.markdown(
+            """
+            <div class="agenda-note">
+                Los días que muestran “1 cita”, “2 citas”, etc.
+                tienen reservas registradas. Seleccione cualquier día
+                para revisar su detalle.
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+
+    # ========================================================
+    # DETALLE DEL DÍA SELECCIONADO
+    # ========================================================
+    dia_seleccionado = (
+        st.session_state.agenda_dia
+    )
+
+
+    citas_dia = [
+        r
+        for r in reuniones
+        if ui.a_date(
+            r["bloque_horario"]["fecha"]
+        ) == dia_seleccionado
+    ]
+
+
+    with st.container(key="card_detalle"):
+
+        st.markdown(
+            (
+                '<div class="card-title">'
+                f'Citas del '
+                f'{ui.fecha_larga(dia_seleccionado)}'
+                '</div>'
+
+                '<div class="card-subtitle">'
+                'Detalle de las reservas programadas '
+                'para el día seleccionado.'
+                '</div>'
+            ),
+            unsafe_allow_html=True
+        )
+
+
+        ui.tabla(
+            [
+                {
+                    "hora": ui.hora(
+                        r["bloque_horario"][
+                            "hora_inicio"
+                        ]
+                    ),
+                    "cliente": (
+                        r["cliente"][
+                            "nombre_completo"
+                        ]
+                    ),
+                    "telefono": (
+                        r["cliente"][
+                            "telefono"
+                        ]
+                    ),
+                    "modalidad": (
+                        r["modalidad"]
+                    ),
+                    "motivo": (
+                        r["motivo"]
+                    ),
+                    "codigo": (
+                        r["codigo_reserva"]
+                    ),
+                    "estado": (
+                        r["estado"]
+                    ),
+                }
+                for r in citas_dia
+            ],
+            {
+                "hora": "Hora",
+                "cliente": "Cliente",
+                "telefono": "Teléfono",
+                "modalidad": "Modalidad",
+                "motivo": "Motivo",
+                "codigo": "Código",
+                "estado": "Estado",
+            },
+            vacio=(
+                "No hay citas programadas "
+                "para este día."
+            )
+        )
+
+
+    # ========================================================
+    # ACTUALIZAR ESTADO
+    # ========================================================
+    if citas_dia:
+
+        with st.container(
+            key="card_estado"
+        ):
+
+            st.markdown(
+                """
+                <div class="card-title">
+                    Actualizar cita
+                </div>
+
+                <div class="card-subtitle">
+                    Cambia el estado de una reserva del día seleccionado.
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+
+            etiquetas = {
+                (
+                    f"{ui.hora(r['bloque_horario']['hora_inicio'])}"
+                    f" · {r['cliente']['nombre_completo']}"
+                    f" · {r['codigo_reserva']}"
+                ): r
+                for r in citas_dia
+            }
+
+
+            with st.form(
+                "estado_cita"
+            ):
+
+                c1, c2 = st.columns(
+                    [3, 1]
+                )
+
+
+                elegida = c1.selectbox(
+                    "Cita",
+                    list(etiquetas)
+                )
+
+
+                nuevo = c2.selectbox(
+                    "Nuevo estado",
+                    ESTADOS_REUNION
+                )
+
+
+                guardar_estado = (
+                    st.form_submit_button(
+                        "Guardar estado",
+                        type="primary"
+                    )
+                )
+
+
+            if guardar_estado:
+
+                r = etiquetas[
+                    elegida
+                ]
+
+                try:
+
+                    db.actualizar(
+                        "reunion",
+                        "id_reunion",
+                        r["id_reunion"],
+                        {
+                            "estado": nuevo
+                        }
+                    )
+
+
+                    mensaje = (
+                        "Estado actualizado."
+                    )
+
+
+                    if nuevo == "cancelada":
+
+                        mensaje += (
+                            " El bloque quedó "
+                            "disponible nuevamente."
                         )
+
+
+                    st.success(
+                        mensaje
+                    )
+
+                    st.rerun()
+
+                except Exception as e:
+
+                    st.error(
+                        db.mensaje_error(e)
+                    )
 
 
 # ============================================================
@@ -705,7 +797,9 @@ with t_citas:
 # ============================================================
 with t_bloqueos:
 
-    with st.container(key="card_bloqueo"):
+    with st.container(
+        key="card_bloqueo"
+    ):
 
         st.markdown(
             """
@@ -733,9 +827,9 @@ with t_bloqueos:
         )
 
 
-        # ====================================================
+        # ----------------------------------------------------
         # POR HORAS
-        # ====================================================
+        # ----------------------------------------------------
         if tipo_bloqueo == "Por horas":
 
             with st.form(
@@ -805,8 +899,8 @@ with t_bloqueos:
                 if hf <= hi:
 
                     st.error(
-                        "La hora de término debe ser "
-                        "posterior a la hora de inicio."
+                        "La hora de término debe "
+                        "ser posterior a la hora de inicio."
                     )
 
                 else:
@@ -855,9 +949,9 @@ with t_bloqueos:
                             )
 
 
-        # ====================================================
+        # ----------------------------------------------------
         # DÍA COMPLETO
-        # ====================================================
+        # ----------------------------------------------------
         elif tipo_bloqueo == "Día completo":
 
             with st.form(
@@ -933,9 +1027,9 @@ with t_bloqueos:
                         )
 
 
-        # ====================================================
-        # RANGO
-        # ====================================================
+        # ----------------------------------------------------
+        # RANGO DE DÍAS
+        # ----------------------------------------------------
         else:
 
             with st.form(
@@ -1082,7 +1176,8 @@ with t_bloqueos:
                         else "Día completo"
                     ),
                     "motivo": (
-                        b["motivo"] or ""
+                        b["motivo"]
+                        or ""
                     ),
                 }
                 for b in bloqueos
