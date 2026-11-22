@@ -181,7 +181,7 @@ section[data-testid="stSidebar"] a:hover {
 
 
 /* =========================================================
-   FICHA CASO
+   FICHA DEL CASO
    ========================================================= */
 
 .case-header {
@@ -373,7 +373,7 @@ casos = db.leer(
 
 
 # ============================================================
-# CARGAR EVENTOS PARA PRÓXIMA FECHA
+# CARGAR EVENTOS
 # ============================================================
 eventos = db.leer(
     "evento_legal",
@@ -390,15 +390,17 @@ proximo_evento = {}
 
 for evento in eventos:
 
-    id_caso = evento.get(
+    id_caso_evento = evento.get(
         "id_caso"
     )
 
-    if not id_caso:
+    if not id_caso_evento:
         continue
 
 
-    if evento.get("estado") != "pendiente":
+    if evento.get(
+        "estado"
+    ) != "pendiente":
         continue
 
 
@@ -411,17 +413,17 @@ for evento in eventos:
         continue
 
 
-    if id_caso not in proximo_evento:
+    if id_caso_evento not in proximo_evento:
 
         proximo_evento[
-            id_caso
+            id_caso_evento
         ] = evento
 
     else:
 
         fecha_actual = ui.a_date(
             proximo_evento[
-                id_caso
+                id_caso_evento
             ][
                 "fecha"
             ]
@@ -431,7 +433,7 @@ for evento in eventos:
         if fecha_evento < fecha_actual:
 
             proximo_evento[
-                id_caso
+                id_caso_evento
             ] = evento
 
 
@@ -447,7 +449,7 @@ t_lista, t_nuevo = st.tabs(
 
 
 # ============================================================
-# LISTADO
+# LISTADO DE CASOS
 # ============================================================
 with t_lista:
 
@@ -461,27 +463,33 @@ with t_lista:
 
     activos = len(
         [
-            k
-            for k in casos
-            if k.get("estado") == "activo"
+            caso
+            for caso in casos
+            if caso.get(
+                "estado"
+            ) == "activo"
         ]
     )
 
 
     suspendidos = len(
         [
-            k
-            for k in casos
-            if k.get("estado") == "suspendido"
+            caso
+            for caso in casos
+            if caso.get(
+                "estado"
+            ) == "suspendido"
         ]
     )
 
 
     cerrados = len(
         [
-            k
-            for k in casos
-            if k.get("estado") == "cerrado"
+            caso
+            for caso in casos
+            if caso.get(
+                "estado"
+            ) == "cerrado"
         ]
     )
 
@@ -579,58 +587,70 @@ with t_lista:
 
         buscar = c1.text_input(
             "Buscar",
-            placeholder=(
-                "ROL, cliente o tribunal"
-            )
-        )
-
-
-        estados = c2.multiselect(
-            "Estado",
-            ESTADOS_CASO,
-            default=[
-                estado
-                for estado in [
-                    "activo",
-                    "suspendido",
-                ]
-                if estado in ESTADOS_CASO
-            ]
-        )
-
-
-        materias = c3.multiselect(
-            "Materia",
-            MATERIAS
+            placeholder="ROL, cliente o tribunal"
         )
 
 
         # ====================================================
-        # FILTRADO
+        # ESTADO:
+        # Todos por defecto para que los casos no desaparezcan
+        # al cambiar su estado.
+        # ====================================================
+        estado_filtro = c2.selectbox(
+            "Estado",
+            ["Todos"] + list(
+                ESTADOS_CASO
+            ),
+            index=0,
+            key="filtro_estado_casos"
+        )
+
+
+        materia_filtro = c3.selectbox(
+            "Materia",
+            ["Todas"] + list(
+                MATERIAS
+            ),
+            index=0,
+            key="filtro_materia_casos"
+        )
+
+
+        # ====================================================
+        # APLICAR FILTROS
         # ====================================================
         vis = []
 
 
         for caso in casos:
 
-            if estados:
+            # -----------------------------------------------
+            # ESTADO
+            # -----------------------------------------------
+            if estado_filtro != "Todos":
 
                 if caso.get(
                     "estado"
-                ) not in estados:
+                ) != estado_filtro:
 
                     continue
 
 
-            if materias:
+            # -----------------------------------------------
+            # MATERIA
+            # -----------------------------------------------
+            if materia_filtro != "Todas":
 
                 if caso.get(
                     "materia"
-                ) not in materias:
+                ) != materia_filtro:
 
                     continue
 
 
+            # -----------------------------------------------
+            # BÚSQUEDA
+            # -----------------------------------------------
             if buscar:
 
                 texto = (
@@ -685,7 +705,7 @@ with t_lista:
 
 
         # ====================================================
-        # RESULTADOS
+        # CONTADOR
         # ====================================================
         if buscar:
 
@@ -793,26 +813,27 @@ with t_lista:
                     "estado": "Estado",
                     "proxima": "Próxima fecha",
                 },
-                vacio=(
-                    "No hay casos con esos filtros."
-                )
+                vacio="No hay casos con esos filtros."
             )
 
         else:
 
+            # =================================================
+            # CORREGIDO:
+            # HTML completo en una sola cadena para evitar
+            # que Streamlit lo muestre como texto.
+            # =================================================
             st.markdown(
-                """
-                <div class="no-results">
-                    <div class="no-results-title">
-                        No se encontraron casos
-                    </div>
-
-                    <div class="no-results-text">
-                        Cambie los filtros o busque por ROL,
-                        cliente o tribunal.
-                    </div>
-                </div>
-                """,
+                (
+                    '<div class="no-results">'
+                    '<div class="no-results-title">'
+                    'No se encontraron casos'
+                    '</div>'
+                    '<div class="no-results-text">'
+                    'Cambie los filtros o busque por ROL, cliente o tribunal.'
+                    '</div>'
+                    '</div>'
+                ),
                 unsafe_allow_html=True
             )
 
@@ -824,11 +845,11 @@ with t_lista:
 
         etiquetas = {
             (
-                f"{k['rol_causa']} · "
-                f"{k['cliente']['nombre_completo']}"
-            ): k
+                f"{caso['rol_causa']} · "
+                f"{caso['cliente']['nombre_completo']}"
+            ): caso
 
-            for k in vis
+            for caso in vis
         }
 
 
@@ -836,7 +857,8 @@ with t_lista:
             "Abrir ficha de",
             list(
                 etiquetas
-            )
+            ),
+            key="abrir_ficha_caso"
         )
 
 
@@ -888,12 +910,32 @@ with t_lista:
             )
 
 
+            materia_segura = escape(
+                str(
+                    caso.get(
+                        "materia"
+                    )
+                    or ""
+                )
+            )
+
+
             tribunal_seguro = escape(
                 str(
                     caso.get(
                         "tribunal"
                     )
                     or "Por confirmar"
+                )
+            )
+
+
+            estado_seguro = escape(
+                str(
+                    caso.get(
+                        "estado"
+                    )
+                    or ""
                 )
             )
 
@@ -912,9 +954,9 @@ with t_lista:
 
                     '<div class="case-meta">'
                     f'RUT: {cliente_rut}'
-                    f' · Materia: {escape(str(caso["materia"]))}'
+                    f' · Materia: {materia_segura}'
                     f' · Tribunal: {tribunal_seguro}'
-                    f' · Estado: {escape(str(caso["estado"]))}'
+                    f' · Estado: {estado_seguro}'
                     '</div>'
 
                     '</div>'
@@ -956,12 +998,10 @@ with t_lista:
 
             if evento:
 
-                proxima_fecha = (
-                    ui.fecha_corta(
-                        evento[
-                            "fecha"
-                        ]
-                    )
+                proxima_fecha = ui.fecha_corta(
+                    evento[
+                        "fecha"
+                    ]
                 )
 
 
@@ -1007,19 +1047,19 @@ with t_lista:
 
 
             st.markdown(
-                """
-                <div class="case-note">
-                    Las audiencias, plazos y fechas importantes
-                    asociados a este caso se administran desde
-                    «Audiencias y fechas».
-                </div>
-                """,
+                (
+                    '<div class="case-note">'
+                    'Las audiencias, plazos y fechas importantes '
+                    'asociados a este caso se administran desde '
+                    '«Audiencias y fechas».'
+                    '</div>'
+                ),
                 unsafe_allow_html=True
             )
 
 
         # ====================================================
-        # CAMBIAR ESTADO
+        # ACTUALIZAR ESTADO
         # ====================================================
         with st.container(
             key="card_estado_caso"
@@ -1043,18 +1083,30 @@ with t_lista:
                 "estado_caso"
             ):
 
+                estado_actual = (
+                    caso.get(
+                        "estado"
+                    )
+                )
+
+
+                if estado_actual in ESTADOS_CASO:
+
+                    indice_estado = (
+                        ESTADOS_CASO.index(
+                            estado_actual
+                        )
+                    )
+
+                else:
+
+                    indice_estado = 0
+
+
                 nuevo = st.selectbox(
                     "Nuevo estado",
                     ESTADOS_CASO,
-                    index=(
-                        ESTADOS_CASO.index(
-                            caso["estado"]
-                        )
-                        if caso[
-                            "estado"
-                        ] in ESTADOS_CASO
-                        else 0
-                    )
+                    index=indice_estado
                 )
 
 
@@ -1143,9 +1195,7 @@ with t_nuevo:
                         clientes
                     ),
                     index=None,
-                    placeholder=(
-                        "Seleccione un cliente"
-                    )
+                    placeholder="Seleccione un cliente"
                 )
 
 
@@ -1156,9 +1206,7 @@ with t_nuevo:
 
                 rol = c1.text_input(
                     "ROL de la causa *",
-                    placeholder=(
-                        "C-1234-2026"
-                    )
+                    placeholder="C-1234-2026"
                 )
 
 
@@ -1166,17 +1214,13 @@ with t_nuevo:
                     "Materia *",
                     MATERIAS,
                     index=None,
-                    placeholder=(
-                        "Seleccione"
-                    )
+                    placeholder="Seleccione"
                 )
 
 
                 tribunal = c1.text_input(
                     "Tribunal",
-                    placeholder=(
-                        "Ej.: Juzgado de Familia"
-                    )
+                    placeholder="Ej.: Juzgado de Familia"
                 )
 
 
@@ -1187,7 +1231,10 @@ with t_nuevo:
                 )
 
 
-                estado = st.selectbox(
+                # =================================================
+                # ESTADO INICIAL
+                # =================================================
+                estado_inicial = st.selectbox(
                     "Estado *",
                     ESTADOS_CASO,
                     index=(
@@ -1209,11 +1256,9 @@ with t_nuevo:
                 )
 
 
-                crear = (
-                    st.form_submit_button(
-                        "Crear caso",
-                        type="primary"
-                    )
+                crear = st.form_submit_button(
+                    "Crear caso",
+                    type="primary"
                 )
 
 
@@ -1244,7 +1289,7 @@ with t_nuevo:
                     ),
 
                     "estado": (
-                        estado
+                        estado_inicial
                     ),
 
                     "descripcion": (
@@ -1256,12 +1301,12 @@ with t_nuevo:
 
                 roles_existentes = {
                     str(
-                        k[
+                        caso[
                             "rol_causa"
                         ]
                     ).upper()
 
-                    for k in casos
+                    for caso in casos
                 }
 
 
@@ -1295,6 +1340,8 @@ with t_nuevo:
                             )
                         )
 
+
+                        st.rerun()
 
                     except Exception as e:
 
