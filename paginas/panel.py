@@ -43,8 +43,21 @@ section[data-testid="stSidebar"] {
     border-right: none;
 }
 
-section[data-testid="stSidebar"] * {
+/* Texto normal del menú */
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] a {
     font-family: 'Manrope', sans-serif;
+}
+
+/* Mantener la fuente correcta de los íconos */
+section[data-testid="stSidebar"] [data-testid="stIconMaterial"] {
+    font-family: "Material Symbols Rounded" !important;
+    font-variation-settings:
+        'FILL' 0,
+        'wght' 400,
+        'GRAD' 0,
+        'opsz' 24;
 }
 
 section[data-testid="stSidebar"] p,
@@ -117,13 +130,9 @@ section[data-testid="stSidebar"] hr {
     background: #FFFFFF;
     border: 1px solid #E4E7EC;
     border-left: 4px solid #D4AF6A;
-
     border-radius: 16px;
-
     padding: 18px 20px;
-
     margin-bottom: 24px;
-
     box-shadow:
         0 3px 10px rgba(16,24,40,0.035);
 }
@@ -148,50 +157,34 @@ section[data-testid="stSidebar"] hr {
 
 .kpi-card {
     background: #FFFFFF;
-
     border: 1px solid #E4E7EC;
-
     border-radius: 16px;
-
     padding: 20px 20px 18px 20px;
-
     min-height: 126px;
-
     box-shadow:
         0 4px 14px rgba(16,24,40,0.04);
-
     margin-bottom: 12px;
 }
 
 .kpi-label {
     color: #667085;
-
     font-size: 12px;
-
     font-weight: 700;
-
     line-height: 1.45;
-
     margin-bottom: 12px;
 }
 
 .kpi-value {
     color: #12263F;
-
     font-size: 28px;
-
     font-weight: 800;
-
     line-height: 1.15;
-
     margin-bottom: 6px;
 }
 
 .kpi-detail {
     color: #98A2B3;
-
     font-size: 12px;
-
     line-height: 1.4;
 }
 
@@ -206,21 +199,15 @@ section[data-testid="stSidebar"] hr {
 
 .panel-section-title {
     color: #101828;
-
     font-size: 18px;
-
     font-weight: 800;
-
     line-height: 1.3;
-
     margin-bottom: 3px;
 }
 
 .panel-section-subtitle {
     color: #98A2B3;
-
     font-size: 12px;
-
     margin-bottom: 14px;
 }
 
@@ -234,16 +221,11 @@ section[data-testid="stSidebar"] hr {
 .st-key-card_audiencias,
 .st-key-card_cuotas {
     background: #FFFFFF;
-
     border: 1px solid #E4E7EC;
-
     border-radius: 16px;
-
     padding: 21px 22px 20px 22px;
-
     box-shadow:
         0 4px 14px rgba(16,24,40,0.035);
-
     margin-bottom: 20px;
 }
 
@@ -254,9 +236,7 @@ section[data-testid="stSidebar"] hr {
 
 [data-testid="stDataFrame"] {
     border: 1px solid #EAECF0;
-
     border-radius: 11px;
-
     overflow: hidden;
 }
 
@@ -332,7 +312,7 @@ tareas = db.leer(
 
 
 # ============================================================
-# CÁLCULOS DEL PANEL
+# CÁLCULOS
 # ============================================================
 proximas = sorted(
     [
@@ -381,7 +361,6 @@ vencidas = [
 ]
 
 
-# Ordenar tareas por fecha límite
 tareas_ordenadas = sorted(
     tareas,
     key=lambda t: (
@@ -392,7 +371,6 @@ tareas_ordenadas = sorted(
 )
 
 
-# Tareas con plazo vencido
 tareas_atrasadas = [
     t
     for t in tareas
@@ -401,11 +379,11 @@ tareas_atrasadas = [
 ]
 
 
-# Totales
 total_ingresos_mes = sum(
     i["monto"] or 0
     for i in ing_mes
 )
+
 
 saldo_vencido = sum(
     c["saldo_cuota"] or 0
@@ -440,9 +418,10 @@ st.markdown(
 
 
 # ============================================================
-# AVISOS DE HOY
+# AVISOS
 # ============================================================
 avisos = []
+
 
 if vencidas:
     avisos.append(
@@ -452,6 +431,7 @@ if vencidas:
         f"por un total de {ui.clp(saldo_vencido)}."
     )
 
+
 if tareas_atrasadas:
     avisos.append(
         f"{len(tareas_atrasadas)} tarea"
@@ -459,11 +439,13 @@ if tareas_atrasadas:
         f"con fecha límite vencida."
     )
 
+
 citas_hoy = [
     r
     for r in proximas
     if ui.a_date(r["bloque_horario"]["fecha"]) == hoy
 ]
+
 
 if citas_hoy:
     avisos.append(
@@ -473,11 +455,13 @@ if citas_hoy:
         f"{'s' if len(citas_hoy) != 1 else ''} para hoy."
     )
 
+
 audiencias_hoy = [
     e
     for e in audiencias
     if ui.a_date(e["fecha"]) == hoy
 ]
+
 
 if audiencias_hoy:
     avisos.append(
@@ -511,7 +495,7 @@ st.markdown(
 
 
 # ============================================================
-# RESUMEN KPI
+# KPIs
 # ============================================================
 k1, k2, k3, k4 = st.columns(4)
 
@@ -600,7 +584,7 @@ with k4:
 
 
 # ============================================================
-# CONTENIDO PRINCIPAL
+# COLUMNAS PRINCIPALES
 # ============================================================
 izq, der = st.columns(2, gap="large")
 
@@ -610,9 +594,6 @@ izq, der = st.columns(2, gap="large")
 # ============================================================
 with izq:
 
-    # --------------------------------------------------------
-    # PRÓXIMAS CITAS
-    # --------------------------------------------------------
     with st.container(key="card_citas"):
 
         st.markdown(
@@ -656,9 +637,6 @@ with izq:
         )
 
 
-    # --------------------------------------------------------
-    # TAREAS PENDIENTES
-    # --------------------------------------------------------
     with st.container(key="card_tareas"):
 
         st.markdown(
@@ -702,9 +680,6 @@ with izq:
 # ============================================================
 with der:
 
-    # --------------------------------------------------------
-    # AUDIENCIAS Y PLAZOS
-    # --------------------------------------------------------
     with st.container(key="card_audiencias"):
 
         st.markdown(
@@ -753,9 +728,6 @@ with der:
         )
 
 
-    # --------------------------------------------------------
-    # CUOTAS VENCIDAS
-    # --------------------------------------------------------
     with st.container(key="card_cuotas"):
 
         st.markdown(
@@ -801,7 +773,7 @@ with der:
 
 
 # ============================================================
-# PIE DEL PANEL
+# PIE
 # ============================================================
 st.caption(
     "Panel privado de NU Abogados · "
