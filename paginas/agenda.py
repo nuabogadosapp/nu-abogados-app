@@ -73,16 +73,24 @@ section[data-testid="stSidebar"] a:hover {
 
 
 /* =========================================================
-   PÁGINA
+   CONTENIDO PRINCIPAL
    ========================================================= */
 
 .block-container {
     max-width: 1500px;
-    padding-top: 34px;
+
+    /* Lo bajamos para que AGENDA no quede oculto */
+    padding-top: 65px;
+
     padding-bottom: 50px;
     padding-left: 38px;
     padding-right: 38px;
 }
+
+
+/* =========================================================
+   CABECERA
+   ========================================================= */
 
 .page-eyebrow {
     color: #667085;
@@ -117,21 +125,6 @@ div[data-baseweb="tab-list"] {
     gap: 8px;
     background: transparent;
     margin-bottom: 20px;
-}
-
-button[data-baseweb="tab"] {
-    background: #FFFFFF;
-    border: 1px solid #E4E7EC;
-    border-radius: 10px;
-    padding: 9px 18px;
-    color: #667085;
-    font-weight: 600;
-}
-
-button[data-baseweb="tab"][aria-selected="true"] {
-    background: #12263F;
-    color: #FFFFFF;
-    border-color: #12263F;
 }
 
 
@@ -170,7 +163,7 @@ button[data-baseweb="tab"][aria-selected="true"] {
 
 
 /* =========================================================
-   AVISO
+   AVISOS
    ========================================================= */
 
 .agenda-note {
@@ -254,7 +247,7 @@ div[data-testid="stAlert"] {
     .block-container {
         padding-left: 18px;
         padding-right: 18px;
-        padding-top: 24px;
+        padding-top: 55px;
     }
 
     .page-title {
@@ -273,7 +266,9 @@ div[data-testid="stAlert"] {
 # ============================================================
 st.markdown(
     """
-    <div class="page-eyebrow">AGENDA</div>
+    <div class="page-eyebrow">
+        AGENDA
+    </div>
 
     <div class="page-title">
         Citas y disponibilidad
@@ -312,6 +307,7 @@ with t_citas:
         "bloque_horario(fecha,hora_inicio)"
     )
 
+    # Solo reuniones que realmente tienen horario asociado
     reuniones = [
         r
         for r in reuniones
@@ -327,7 +323,7 @@ with t_citas:
 
 
     # --------------------------------------------------------
-    # FILTROS + LISTADO
+    # LISTADO Y FILTROS
     # --------------------------------------------------------
     with st.container(key="card_citas"):
 
@@ -413,7 +409,7 @@ with t_citas:
 
 
     # --------------------------------------------------------
-    # ACTUALIZAR ESTADO
+    # CAMBIAR ESTADO
     # --------------------------------------------------------
     if visibles:
 
@@ -502,9 +498,6 @@ with t_citas:
 # ============================================================
 with t_bloqueos:
 
-    # --------------------------------------------------------
-    # NUEVO BLOQUEO
-    # --------------------------------------------------------
     with st.container(key="card_bloqueo"):
 
         st.markdown(
@@ -514,8 +507,8 @@ with t_bloqueos:
             </div>
 
             <div class="card-subtitle">
-                Registra horas, días completos o periodos en los que
-                el estudio no tendrá disponibilidad.
+                Registra una hora específica, un día completo
+                o un rango de días sin disponibilidad.
             </div>
             """,
             unsafe_allow_html=True
@@ -525,7 +518,7 @@ with t_bloqueos:
         st.markdown(
             """
             <div class="agenda-note">
-                Los horarios bloqueados no se muestran como disponibles
+                Los horarios bloqueados dejan de mostrarse como disponibles
                 en la página pública de reservas.
             </div>
             """,
@@ -533,128 +526,306 @@ with t_bloqueos:
         )
 
 
-        with st.form(
-            "bloqueo",
-            clear_on_submit=True
-        ):
-
-            c1, c2 = st.columns(2)
-
-            fi = c1.date_input(
-                "Desde *",
-                hoy,
-                min_value=hoy,
-                format="DD-MM-YYYY"
-            )
-
-            ff = c2.date_input(
-                "Hasta *",
-                hoy,
-                min_value=hoy,
-                format="DD-MM-YYYY"
-            )
-
-
-            dia_completo = st.checkbox(
+        # ----------------------------------------------------
+        # TIPO DE BLOQUEO
+        #
+        # Queda fuera del formulario para que Streamlit
+        # actualice inmediatamente los campos visibles.
+        # ----------------------------------------------------
+        tipo_bloqueo = st.selectbox(
+            "Tipo de bloqueo",
+            [
+                "Por horas",
                 "Día completo",
-                value=True
-            )
+                "Rango de días",
+            ],
+            key="tipo_bloqueo"
+        )
 
 
-            horas = [
-                time(h)
-                for h in range(9, 17)
-            ]
+        # ====================================================
+        # BLOQUEO POR HORAS
+        # ====================================================
+        if tipo_bloqueo == "Por horas":
 
+            with st.form(
+                "bloqueo_horas",
+                clear_on_submit=True
+            ):
 
-            c3, c4 = st.columns(2)
-
-            hi = c3.selectbox(
-                "Hora inicio",
-                horas,
-                format_func=lambda t: t.strftime("%H:%M")
-            )
-
-            hf = c4.selectbox(
-                "Hora término",
-                horas,
-                index=1,
-                format_func=lambda t: t.strftime("%H:%M")
-            )
-
-
-            motivo = st.text_input(
-                "Motivo (opcional)",
-                max_chars=200,
-                placeholder=(
-                    "Ej.: audiencia, vacaciones, trámite..."
+                fecha_bloqueo = st.date_input(
+                    "Fecha *",
+                    hoy,
+                    min_value=hoy,
+                    format="DD-MM-YYYY"
                 )
-            )
 
 
-            bloquear = st.form_submit_button(
-                "Bloquear periodo",
-                type="primary"
-            )
+                c1, c2 = st.columns(2)
 
 
-        if bloquear:
+                horas_inicio = [
+                    time(h, 0)
+                    for h in range(9, 17)
+                ]
 
-            datos = {
-                "id_usuario": u["id"],
-                "fecha_inicio": fi,
-                "fecha_fin": ff,
-                "hora_inicio": (
-                    None
-                    if dia_completo
-                    else hi
-                ),
-                "hora_fin": (
-                    None
-                    if dia_completo
-                    else hf
-                ),
-                "motivo": (
-                    motivo.strip()
-                    or None
-                ),
-            }
+                horas_fin = [
+                    time(h, 0)
+                    for h in range(10, 18)
+                ]
 
 
-            errs = validar_bloqueo(
-                datos
-            )
+                hi = c1.selectbox(
+                    "Hora inicio *",
+                    horas_inicio,
+                    format_func=lambda t: t.strftime("%H:%M")
+                )
+
+                hf = c2.selectbox(
+                    "Hora término *",
+                    horas_fin,
+                    format_func=lambda t: t.strftime("%H:%M")
+                )
 
 
-            if errs:
-
-                ui.errores(errs)
-
-            else:
-
-                try:
-
-                    db.insertar(
-                        "bloqueo_agenda",
-                        datos
+                motivo = st.text_input(
+                    "Motivo (opcional)",
+                    max_chars=200,
+                    placeholder=(
+                        "Ej.: audiencia, trámite, reunión..."
                     )
+                )
 
-                    st.success(
-                        "Horario bloqueado correctamente."
-                    )
 
-                    st.rerun()
+                bloquear = st.form_submit_button(
+                    "Bloquear horario",
+                    type="primary"
+                )
 
-                except Exception as e:
+
+            if bloquear:
+
+                datos = {
+                    "id_usuario": u["id"],
+                    "fecha_inicio": fecha_bloqueo,
+                    "fecha_fin": fecha_bloqueo,
+                    "hora_inicio": hi,
+                    "hora_fin": hf,
+                    "motivo": motivo.strip() or None,
+                }
+
+
+                # Validación básica adicional
+                if hf <= hi:
 
                     st.error(
-                        db.mensaje_error(e)
+                        "La hora de término debe ser posterior "
+                        "a la hora de inicio."
                     )
 
+                else:
 
-    # --------------------------------------------------------
+                    errs = validar_bloqueo(datos)
+
+                    if errs:
+
+                        ui.errores(errs)
+
+                    else:
+
+                        try:
+
+                            db.insertar(
+                                "bloqueo_agenda",
+                                datos
+                            )
+
+                            st.success(
+                                "Horario bloqueado correctamente."
+                            )
+
+                            st.rerun()
+
+                        except Exception as e:
+
+                            st.error(
+                                db.mensaje_error(e)
+                            )
+
+
+        # ====================================================
+        # DÍA COMPLETO
+        # ====================================================
+        elif tipo_bloqueo == "Día completo":
+
+            with st.form(
+                "bloqueo_dia",
+                clear_on_submit=True
+            ):
+
+                fecha_bloqueo = st.date_input(
+                    "Fecha *",
+                    hoy,
+                    min_value=hoy,
+                    format="DD-MM-YYYY"
+                )
+
+
+                motivo = st.text_input(
+                    "Motivo (opcional)",
+                    max_chars=200,
+                    placeholder=(
+                        "Ej.: vacaciones, jornada administrativa..."
+                    )
+                )
+
+
+                bloquear = st.form_submit_button(
+                    "Bloquear día completo",
+                    type="primary"
+                )
+
+
+            if bloquear:
+
+                datos = {
+                    "id_usuario": u["id"],
+                    "fecha_inicio": fecha_bloqueo,
+                    "fecha_fin": fecha_bloqueo,
+                    "hora_inicio": None,
+                    "hora_fin": None,
+                    "motivo": motivo.strip() or None,
+                }
+
+
+                errs = validar_bloqueo(datos)
+
+
+                if errs:
+
+                    ui.errores(errs)
+
+                else:
+
+                    try:
+
+                        db.insertar(
+                            "bloqueo_agenda",
+                            datos
+                        )
+
+                        st.success(
+                            "Día completo bloqueado correctamente."
+                        )
+
+                        st.rerun()
+
+                    except Exception as e:
+
+                        st.error(
+                            db.mensaje_error(e)
+                        )
+
+
+        # ====================================================
+        # RANGO DE DÍAS
+        # ====================================================
+        else:
+
+            with st.form(
+                "bloqueo_rango",
+                clear_on_submit=True
+            ):
+
+                c1, c2 = st.columns(2)
+
+
+                fi = c1.date_input(
+                    "Desde *",
+                    hoy,
+                    min_value=hoy,
+                    format="DD-MM-YYYY",
+                    key="bloqueo_rango_desde"
+                )
+
+
+                ff = c2.date_input(
+                    "Hasta *",
+                    hoy,
+                    min_value=hoy,
+                    format="DD-MM-YYYY",
+                    key="bloqueo_rango_hasta"
+                )
+
+
+                motivo = st.text_input(
+                    "Motivo (opcional)",
+                    max_chars=200,
+                    placeholder=(
+                        "Ej.: vacaciones, capacitación..."
+                    )
+                )
+
+
+                bloquear = st.form_submit_button(
+                    "Bloquear periodo",
+                    type="primary"
+                )
+
+
+            if bloquear:
+
+                if ff < fi:
+
+                    st.error(
+                        "La fecha «Hasta» no puede ser "
+                        "anterior a «Desde»."
+                    )
+
+                else:
+
+                    datos = {
+                        "id_usuario": u["id"],
+                        "fecha_inicio": fi,
+                        "fecha_fin": ff,
+                        "hora_inicio": None,
+                        "hora_fin": None,
+                        "motivo": motivo.strip() or None,
+                    }
+
+
+                    errs = validar_bloqueo(datos)
+
+
+                    if errs:
+
+                        ui.errores(errs)
+
+                    else:
+
+                        try:
+
+                            db.insertar(
+                                "bloqueo_agenda",
+                                datos
+                            )
+
+                            st.success(
+                                "Periodo bloqueado correctamente."
+                            )
+
+                            st.rerun()
+
+                        except Exception as e:
+
+                            st.error(
+                                db.mensaje_error(e)
+                            )
+
+
+    # ========================================================
     # BLOQUEOS VIGENTES
-    # --------------------------------------------------------
+    # ========================================================
     bloqueos = [
         b
         for b in db.leer(
@@ -694,11 +865,14 @@ with t_bloqueos:
                     ),
                     "horario": (
                         f"{ui.hora(b['hora_inicio'])}"
-                        f"–{ui.hora(b['hora_fin'])}"
+                        f" – {ui.hora(b['hora_fin'])}"
                         if b["hora_inicio"]
                         else "Día completo"
                     ),
-                    "motivo": b["motivo"],
+                    "motivo": (
+                        b["motivo"]
+                        or ""
+                    ),
                 }
                 for b in bloqueos
             ],
@@ -728,9 +902,7 @@ with t_bloqueos:
                 "Quitar bloqueo",
                 list(etiquetas),
                 index=None,
-                placeholder=(
-                    "Seleccione un bloqueo"
-                )
+                placeholder="Seleccione un bloqueo"
             )
 
 
@@ -744,9 +916,7 @@ with t_bloqueos:
                         "bloqueo_agenda"
                     ).delete().eq(
                         "id_bloqueo",
-                        etiquetas[quitar][
-                            "id_bloqueo"
-                        ]
+                        etiquetas[quitar]["id_bloqueo"]
                     ).execute()
 
 
@@ -801,6 +971,7 @@ with t_bloques:
 
             c1, c2 = st.columns(2)
 
+
             desde_generar = c1.date_input(
                 "Desde",
                 hoy,
@@ -808,6 +979,7 @@ with t_bloques:
                 format="DD-MM-YYYY",
                 key="generar_desde"
             )
+
 
             hasta_generar = c2.date_input(
                 "Hasta",
