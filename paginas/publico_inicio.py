@@ -43,7 +43,7 @@ header[data-testid="stHeader"] {
 
 
 /* =========================================================
-   NAVEGACION
+   NAVEGACIÓN
    ========================================================= */
 
 .top-brand {
@@ -75,7 +75,9 @@ div[data-testid="stPageLink"] a:hover {
     transform: translateY(-1px);
 }
 
-.st-key-nav_reservar div[data-testid="stPageLink"] a {
+.st-key-nav_reservar_top div[data-testid="stPageLink"] a,
+.st-key-nav_reservar_hero div[data-testid="stPageLink"] a,
+.st-key-nav_reservar_final div[data-testid="stPageLink"] a {
     background: #C59B52 !important;
     border: 1px solid #C59B52 !important;
     color: white !important;
@@ -94,7 +96,12 @@ div[data-testid="stPageLink"] a:hover {
 
 .hero-wrap {
     background:
-        linear-gradient(125deg, #0D2239 0%, #122E4D 55%, #173C60 100%);
+        linear-gradient(
+            125deg,
+            #0D2239 0%,
+            #122E4D 55%,
+            #173C60 100%
+        );
     border-radius: 24px;
     padding: 58px 58px;
     position: relative;
@@ -239,13 +246,18 @@ div[data-testid="stPageLink"] a:hover {
     left: 0;
     right: 0;
     top: 0;
-    background: linear-gradient(90deg, #C59B52, #E1C481);
+    background: linear-gradient(
+        90deg,
+        #C59B52,
+        #E1C481
+    );
 }
 
 .service-icon {
     color: #C59B52;
     font-size: 22px;
     margin-bottom: 13px;
+    font-weight: 800;
 }
 
 .service-title {
@@ -263,7 +275,7 @@ div[data-testid="stPageLink"] a:hover {
 
 
 /* =========================================================
-   AREAS
+   ÁREAS
    ========================================================= */
 
 .area-card {
@@ -289,7 +301,7 @@ div[data-testid="stPageLink"] a:hover {
 
 
 /* =========================================================
-   COMO AGENDAR
+   CÓMO AGENDAR
    ========================================================= */
 
 .step-card {
@@ -304,7 +316,11 @@ div[data-testid="stPageLink"] a:hover {
     width: 38px;
     height: 38px;
     border-radius: 11px;
-    background: linear-gradient(135deg, #12263F, #254D74);
+    background: linear-gradient(
+        135deg,
+        #12263F,
+        #254D74
+    );
     color: white;
     display: flex;
     align-items: center;
@@ -335,7 +351,11 @@ div[data-testid="stPageLink"] a:hover {
 
 .about-panel {
     background:
-        linear-gradient(135deg, #12263F 0%, #183B5D 100%);
+        linear-gradient(
+            135deg,
+            #12263F 0%,
+            #183B5D 100%
+        );
     border-radius: 22px;
     padding: 34px;
     box-shadow: 0 15px 38px rgba(18,38,63,.12);
@@ -376,7 +396,7 @@ div[data-testid="stPageLink"] a:hover {
 }
 
 
-/* FOTO */
+/* FOTO SERGIO */
 .st-key-foto_sergio [data-testid="stImage"] {
     background: #D4AF6A;
     padding: 5px;
@@ -390,12 +410,16 @@ div[data-testid="stPageLink"] a:hover {
 
 
 /* =========================================================
-   CTA
+   CTA FINAL
    ========================================================= */
 
 .final-cta {
     background:
-        linear-gradient(115deg, #B78C45 0%, #D4AF6A 100%);
+        linear-gradient(
+            115deg,
+            #B78C45 0%,
+            #D4AF6A 100%
+        );
     border-radius: 20px;
     padding: 34px 38px;
     box-shadow: 0 15px 35px rgba(181,139,69,.16);
@@ -468,7 +492,7 @@ div[data-testid="stPageLink"] a:hover {
 
 
 # ============================================================
-# NAVEGACION
+# NAVEGACIÓN
 # ============================================================
 logo, espacio, reserva, acceso = st.columns(
     [1.55, 4.5, 1.35, 1.4],
@@ -476,17 +500,24 @@ logo, espacio, reserva, acceso = st.columns(
 )
 
 with logo:
+
     st.html("""
     <div class="top-brand">
         <span>NU</span> Abogados
     </div>
+
     <div class="top-sub">
         NAVARRO & URRA ABOGADOS
     </div>
     """)
 
+
 with reserva:
-    with st.container(key="nav_reservar"):
+
+    with st.container(
+        key="nav_reservar_top"
+    ):
+
         st.page_link(
             "paginas/publico_agendar.py",
             label="Agendar cita",
@@ -494,8 +525,13 @@ with reserva:
             use_container_width=True
         )
 
+
 with acceso:
-    with st.container(key="nav_acceso"):
+
+    with st.container(
+        key="nav_acceso"
+    ):
+
         st.page_link(
             "paginas/acceso.py",
             label="Acceso abogados",
@@ -507,7 +543,9 @@ with acceso:
 # ============================================================
 # HERO
 # ============================================================
-st.html("<div style='height:22px'></div>")
+st.html(
+    "<div style='height:22px'></div>"
+)
 
 hero_izq, hero_der = st.columns(
     [1.7, .75],
@@ -515,7 +553,9 @@ hero_izq, hero_der = st.columns(
     vertical_alignment="center"
 )
 
+
 with hero_izq:
+
     st.html("""
     <div class="hero-wrap">
 
@@ -535,16 +575,25 @@ with hero_izq:
         </div>
 
         <div class="hero-detail">
-            Lunes a viernes · 09:00 a 16:00 hrs. · Reuniones de 1 hora
+            Lunes a viernes · 09:00 a 16:00 hrs. ·
+            Reuniones de 1 hora
         </div>
 
     </div>
     """)
 
-    b1, b2 = st.columns([1.05, 1.4])
+
+    b1, b2 = st.columns(
+        [1.05, 1.4]
+    )
+
 
     with b1:
-        with st.container(key="nav_reservar"):
+
+        with st.container(
+            key="nav_reservar_hero"
+        ):
+
             st.page_link(
                 "paginas/publico_agendar.py",
                 label="Ver horarios y agendar",
@@ -552,9 +601,12 @@ with hero_izq:
                 use_container_width=True
             )
 
+
 with hero_der:
+
     st.html("""
     <div class="hero-side">
+
         <div class="hero-side-label">
             ATENCIÓN DEL ESTUDIO
         </div>
@@ -572,10 +624,15 @@ with hero_der:
             Lunes a viernes<br>
             09:00 – 16:00 hrs.
         </div>
+
     </div>
     """)
 
-    st.html("<div style='height:15px'></div>")
+
+    st.html(
+        "<div style='height:15px'></div>"
+    )
+
 
     st.image(
         "assets/logo_estudio.jpg",
@@ -586,7 +643,10 @@ with hero_der:
 # ============================================================
 # SERVICIOS
 # ============================================================
-st.html("<div style='height:55px'></div>")
+st.html(
+    "<div style='height:55px'></div>"
+)
+
 
 st.html("""
 <div class="section-kicker">
@@ -603,51 +663,91 @@ st.html("""
 </div>
 """)
 
-st.html("<div style='height:18px'></div>")
 
-s1, s2, s3 = st.columns(3, gap="medium")
+st.html(
+    "<div style='height:18px'></div>"
+)
+
+
+s1, s2, s3 = st.columns(
+    3,
+    gap="medium"
+)
+
 
 with s1:
+
     st.html("""
     <div class="service-card">
-        <div class="service-icon">01</div>
-        <div class="service-title">Consulta inicial</div>
+
+        <div class="service-icon">
+            01
+        </div>
+
+        <div class="service-title">
+            Consulta inicial
+        </div>
+
         <div class="service-text">
             Revisión de su situación, antecedentes
             y alternativas jurídicas disponibles.
         </div>
+
     </div>
     """)
 
+
 with s2:
+
     st.html("""
     <div class="service-card">
-        <div class="service-icon">02</div>
-        <div class="service-title">Seguimiento de casos</div>
+
+        <div class="service-icon">
+            02
+        </div>
+
+        <div class="service-title">
+            Seguimiento de casos
+        </div>
+
         <div class="service-text">
             Acompañamiento, reuniones y revisión
             de los avances de su asunto.
         </div>
+
     </div>
     """)
 
+
 with s3:
+
     st.html("""
     <div class="service-card">
-        <div class="service-icon">03</div>
-        <div class="service-title">Audiencias y trámites</div>
+
+        <div class="service-icon">
+            03
+        </div>
+
+        <div class="service-title">
+            Audiencias y trámites
+        </div>
+
         <div class="service-text">
             Representación y gestión de actuaciones,
             audiencias y plazos jurídicos.
         </div>
+
     </div>
     """)
 
 
 # ============================================================
-# AREAS
+# ÁREAS
 # ============================================================
-st.html("<div style='height:52px'></div>")
+st.html(
+    "<div style='height:52px'></div>"
+)
+
 
 st.html("""
 <div class="section-kicker">
@@ -659,59 +759,97 @@ st.html("""
 </div>
 """)
 
-st.html("<div style='height:16px'></div>")
 
-a1, a2, a3, a4 = st.columns(4, gap="medium")
+st.html(
+    "<div style='height:16px'></div>"
+)
+
+
+a1, a2, a3, a4 = st.columns(
+    4,
+    gap="medium"
+)
+
 
 with a1:
+
     st.html("""
     <div class="area-card">
-        <div class="area-title">Derecho Civil</div>
+
+        <div class="area-title">
+            Derecho Civil
+        </div>
+
         <div class="area-text">
             Asesoría y representación en asuntos
             y conflictos de carácter civil.
         </div>
+
     </div>
     """)
 
+
 with a2:
+
     st.html("""
     <div class="area-card">
-        <div class="area-title">Familia</div>
+
+        <div class="area-title">
+            Familia
+        </div>
+
         <div class="area-text">
             Orientación y representación
             en materias de derecho de familia.
         </div>
+
     </div>
     """)
 
+
 with a3:
+
     st.html("""
     <div class="area-card">
-        <div class="area-title">Laboral</div>
+
+        <div class="area-title">
+            Laboral
+        </div>
+
         <div class="area-text">
             Asesoría y representación
             en conflictos y materias laborales.
         </div>
+
     </div>
     """)
 
+
 with a4:
+
     st.html("""
     <div class="area-card">
-        <div class="area-title">Empresas y contratos</div>
+
+        <div class="area-title">
+            Empresas y contratos
+        </div>
+
         <div class="area-text">
             Asesoría jurídica empresarial,
             contratos y asuntos comerciales.
         </div>
+
     </div>
     """)
 
 
 # ============================================================
-# COMO AGENDAR
+# CÓMO AGENDAR
 # ============================================================
-st.html("<div style='height:55px'></div>")
+st.html(
+    "<div style='height:55px'></div>"
+)
+
 
 st.html("""
 <div class="section-kicker">
@@ -727,43 +865,80 @@ st.html("""
 </div>
 """)
 
-st.html("<div style='height:17px'></div>")
 
-p1, p2, p3 = st.columns(3, gap="medium")
+st.html(
+    "<div style='height:17px'></div>"
+)
+
+
+p1, p2, p3 = st.columns(
+    3,
+    gap="medium"
+)
+
 
 with p1:
+
     st.html("""
     <div class="step-card">
-        <div class="step-number">1</div>
-        <div class="step-title">Elija un horario</div>
+
+        <div class="step-number">
+            1
+        </div>
+
+        <div class="step-title">
+            Elija un horario
+        </div>
+
         <div class="step-text">
             Revise los bloques disponibles
             y seleccione el que más le acomode.
         </div>
+
     </div>
     """)
 
+
 with p2:
+
     st.html("""
     <div class="step-card">
-        <div class="step-number">2</div>
-        <div class="step-title">Complete sus datos</div>
+
+        <div class="step-number">
+            2
+        </div>
+
+        <div class="step-title">
+            Complete sus datos
+        </div>
+
         <div class="step-text">
             Ingrese su información de contacto,
             modalidad y motivo de consulta.
         </div>
+
     </div>
     """)
 
+
 with p3:
+
     st.html("""
     <div class="step-card">
-        <div class="step-number">3</div>
-        <div class="step-title">Reciba su confirmación</div>
+
+        <div class="step-number">
+            3
+        </div>
+
+        <div class="step-title">
+            Reciba su confirmación
+        </div>
+
         <div class="step-text">
             Al finalizar obtendrá el código
             y los datos de su reserva.
         </div>
+
     </div>
     """)
 
@@ -771,7 +946,10 @@ with p3:
 # ============================================================
 # SOBRE EL ESTUDIO
 # ============================================================
-st.html("<div style='height:60px'></div>")
+st.html(
+    "<div style='height:60px'></div>"
+)
+
 
 foto, perfil = st.columns(
     [.72, 1.55],
@@ -779,24 +957,36 @@ foto, perfil = st.columns(
     vertical_alignment="center"
 )
 
+
 with foto:
 
-    with st.container(key="foto_sergio"):
+    with st.container(
+        key="foto_sergio"
+    ):
 
-        ruta_foto = Path("assets/sergio_oficina.jpg")
+        ruta_foto = Path(
+            "assets/sergio_oficina.jpg"
+        )
+
 
         if ruta_foto.exists():
+
             st.image(
                 str(ruta_foto),
                 width="stretch"
             )
+
+
         else:
+
             st.warning(
                 "Falta subir la foto correcta como "
                 "assets/sergio_oficina.jpg"
             )
 
+
 with perfil:
+
     st.html("""
     <div class="about-panel">
 
@@ -817,7 +1007,9 @@ with perfil:
 
         <div class="about-text">
 
-            <span class="about-highlight">NU Abogados</span>
+            <span class="about-highlight">
+                NU Abogados
+            </span>
             es un estudio jurídico con más de quince años
             de experiencia dedicado a materias civiles,
             laborales, familia, asesoría a empresas y contratos.
@@ -838,7 +1030,10 @@ with perfil:
 # ============================================================
 # CTA FINAL
 # ============================================================
-st.html("<div style='height:55px'></div>")
+st.html(
+    "<div style='height:55px'></div>"
+)
+
 
 cta1, cta2 = st.columns(
     [2.1, 1],
@@ -846,7 +1041,9 @@ cta1, cta2 = st.columns(
     vertical_alignment="center"
 )
 
+
 with cta1:
+
     st.html("""
     <div class="final-cta">
 
@@ -866,8 +1063,13 @@ with cta1:
     </div>
     """)
 
+
 with cta2:
-    with st.container(key="nav_reservar"):
+
+    with st.container(
+        key="nav_reservar_final"
+    ):
+
         st.page_link(
             "paginas/publico_agendar.py",
             label="Ver horas disponibles",
@@ -882,10 +1084,16 @@ with cta2:
 st.html("""
 <div class="footer">
 
-    <strong>NU Abogados</strong><br>
+    <strong>
+        NU Abogados
+    </strong>
+
+    <br>
 
     Calle Pedro Pablo Muñoz N° 282,
-    Departamento B, La Serena<br>
+    Departamento B, La Serena
+
+    <br>
 
     +56 9 7879 7429 ·
     sergiourra.oficina@gmail.com
