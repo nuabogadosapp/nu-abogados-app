@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import streamlit as st
 
 
@@ -14,7 +16,9 @@ html, body, [class*="css"] {
 }
 
 .stApp {
-    background: #F6F8FB;
+    background:
+        radial-gradient(circle at top right, rgba(212,175,106,.12), transparent 30%),
+        #F7F8FA;
 }
 
 section[data-testid="stSidebar"] {
@@ -25,66 +29,182 @@ section[data-testid="stSidebar"] {
     display: none;
 }
 
+header[data-testid="stHeader"] {
+    background: transparent;
+}
+
 .block-container {
-    max-width: 1320px;
-    padding-top: 28px;
+    max-width: 1380px;
+    padding-top: 22px;
     padding-bottom: 55px;
-    padding-left: 36px;
-    padding-right: 36px;
+    padding-left: 38px;
+    padding-right: 38px;
 }
 
-.brand {
-    color: #12263F;
-    font-size: 19px;
+
+/* =========================================================
+   NAVEGACION
+   ========================================================= */
+
+.top-brand {
+    font-size: 21px;
     font-weight: 800;
+    color: #102A43;
+    line-height: 1.1;
 }
 
-.brand-sub {
-    color: #98A2B3;
+.top-brand span {
+    color: #C59B52;
+}
+
+.top-sub {
+    color: #8A94A6;
     font-size: 10px;
-    margin-top: 2px;
+    margin-top: 4px;
+    letter-spacing: .5px;
 }
 
-.hero {
-    background: #12263F;
-    border-radius: 18px;
-    padding: 48px 52px;
-    margin-top: 28px;
-    margin-bottom: 34px;
+div[data-testid="stPageLink"] a {
+    border-radius: 10px !important;
+    min-height: 42px;
+    font-weight: 700 !important;
+    transition: all .2s ease;
 }
 
-.hero-eyebrow {
-    color: #D4AF6A;
-    font-size: 11px;
+div[data-testid="stPageLink"] a:hover {
+    transform: translateY(-1px);
+}
+
+.st-key-nav_reservar div[data-testid="stPageLink"] a {
+    background: #C59B52 !important;
+    border: 1px solid #C59B52 !important;
+    color: white !important;
+}
+
+.st-key-nav_acceso div[data-testid="stPageLink"] a {
+    background: white !important;
+    border: 1px solid #D9DEE7 !important;
+    color: #12263F !important;
+}
+
+
+/* =========================================================
+   HERO
+   ========================================================= */
+
+.hero-wrap {
+    background:
+        linear-gradient(125deg, #0D2239 0%, #122E4D 55%, #173C60 100%);
+    border-radius: 24px;
+    padding: 58px 58px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(18,38,63,.14);
+}
+
+.hero-wrap:after {
+    content: "";
+    position: absolute;
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    background: rgba(212,175,106,.10);
+    right: -80px;
+    top: -90px;
+}
+
+.hero-tag {
+    display: inline-block;
+    background: rgba(212,175,106,.13);
+    color: #E6C987;
+    border: 1px solid rgba(212,175,106,.32);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.2px;
-    margin-bottom: 12px;
+    margin-bottom: 19px;
 }
 
 .hero-title {
     color: white;
-    font-size: 42px;
+    font-size: 48px;
+    line-height: 1.08;
     font-weight: 800;
-    line-height: 1.1;
-    margin-bottom: 16px;
+    max-width: 760px;
+    margin-bottom: 18px;
 }
 
-.hero-text {
-    color: #DCE6F0;
-    font-size: 14px;
-    line-height: 1.7;
-    max-width: 650px;
+.hero-title span {
+    color: #E2BE75;
 }
 
-.hero-small {
-    color: #AEBECD;
+.hero-description {
+    color: #D2DCE6;
+    font-size: 15px;
+    line-height: 1.8;
+    max-width: 670px;
+}
+
+.hero-detail {
+    color: #9FB3C7;
     font-size: 11px;
-    margin-top: 15px;
+    margin-top: 20px;
+}
+
+.hero-side {
+    background: white;
+    border-radius: 18px;
+    padding: 26px;
+    box-shadow: 0 14px 35px rgba(16,24,40,.10);
+}
+
+.hero-side-label {
+    color: #A9823B;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+    margin-bottom: 10px;
+}
+
+.hero-side-title {
+    color: #12263F;
+    font-size: 21px;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.hero-side-text {
+    color: #667085;
+    font-size: 12px;
+    line-height: 1.65;
+}
+
+.hero-side-time {
+    color: #12263F;
+    font-size: 14px;
+    font-weight: 800;
+    margin-top: 16px;
+    padding-top: 15px;
+    border-top: 1px solid #ECEFF3;
+}
+
+
+/* =========================================================
+   SECCIONES
+   ========================================================= */
+
+.section-kicker {
+    color: #B68C45;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.35px;
+    margin-bottom: 7px;
 }
 
 .section-title {
     color: #101828;
-    font-size: 28px;
+    font-size: 30px;
     font-weight: 800;
     margin-bottom: 8px;
 }
@@ -92,140 +212,239 @@ section[data-testid="stSidebar"] {
 .section-text {
     color: #667085;
     font-size: 13px;
-    line-height: 1.6;
-    margin-bottom: 20px;
+    line-height: 1.7;
+    max-width: 780px;
 }
 
-.card {
+
+/* =========================================================
+   SERVICIOS
+   ========================================================= */
+
+.service-card {
     background: white;
     border: 1px solid #E4E7EC;
-    border-radius: 14px;
-    padding: 20px;
-    min-height: 150px;
-    box-shadow: 0 4px 14px rgba(16,24,40,.025);
+    border-radius: 16px;
+    padding: 23px;
+    min-height: 175px;
+    box-shadow: 0 6px 18px rgba(16,24,40,.035);
+    position: relative;
+    overflow: hidden;
 }
 
-.card-title {
+.service-card:before {
+    content: "";
+    position: absolute;
+    height: 4px;
+    left: 0;
+    right: 0;
+    top: 0;
+    background: linear-gradient(90deg, #C59B52, #E1C481);
+}
+
+.service-icon {
+    color: #C59B52;
+    font-size: 22px;
+    margin-bottom: 13px;
+}
+
+.service-title {
     color: #12263F;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 800;
-    margin-bottom: 8px;
+    margin-bottom: 7px;
 }
 
-.card-text {
+.service-text {
     color: #667085;
     font-size: 11px;
     line-height: 1.65;
 }
 
-.number {
-    width: 29px;
-    height: 29px;
-    border-radius: 50%;
-    background: #12263F;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: 800;
-    margin-bottom: 12px;
-}
 
-.area {
-    background: white;
-    border: 1px solid #E4E7EC;
-    border-radius: 13px;
-    padding: 17px;
-    min-height: 105px;
+/* =========================================================
+   AREAS
+   ========================================================= */
+
+.area-card {
+    background: #12263F;
+    border-radius: 15px;
+    padding: 20px;
+    min-height: 130px;
+    border-bottom: 4px solid #D4AF6A;
 }
 
 .area-title {
-    color: #12263F;
-    font-size: 13px;
-    font-weight: 800;
-    margin-bottom: 6px;
-}
-
-.area-text {
-    color: #667085;
-    font-size: 10.5px;
-    line-height: 1.55;
-}
-
-.about {
-    background: white;
-    border: 1px solid #E4E7EC;
-    border-radius: 18px;
-    padding: 28px;
-}
-
-.about-eyebrow {
-    color: #A9823B;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 1.2px;
-    margin-bottom: 8px;
-}
-
-.about-title {
-    color: #12263F;
-    font-size: 25px;
-    font-weight: 800;
-    margin-bottom: 8px;
-}
-
-.about-role {
-    color: #667085;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.6;
-    margin-bottom: 16px;
-}
-
-.about-text {
-    color: #667085;
-    font-size: 12px;
-    line-height: 1.8;
-}
-
-.cta {
-    background: #12263F;
-    border-radius: 18px;
-    padding: 28px 32px;
-}
-
-.cta-title {
     color: white;
-    font-size: 23px;
+    font-size: 14px;
     font-weight: 800;
     margin-bottom: 7px;
 }
 
-.cta-text {
-    color: #C8D4DF;
+.area-text {
+    color: #C5D1DC;
+    font-size: 10.5px;
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   COMO AGENDAR
+   ========================================================= */
+
+.step-card {
+    background: white;
+    border: 1px solid #E4E7EC;
+    border-radius: 16px;
+    padding: 22px;
+    min-height: 165px;
+}
+
+.step-number {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #12263F, #254D74);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 15px;
+    box-shadow: 0 6px 14px rgba(18,38,63,.15);
+}
+
+.step-title {
+    color: #12263F;
+    font-size: 15px;
+    font-weight: 800;
+    margin-bottom: 7px;
+}
+
+.step-text {
+    color: #667085;
+    font-size: 11px;
+    line-height: 1.65;
+}
+
+
+/* =========================================================
+   SOBRE EL ESTUDIO
+   ========================================================= */
+
+.about-panel {
+    background:
+        linear-gradient(135deg, #12263F 0%, #183B5D 100%);
+    border-radius: 22px;
+    padding: 34px;
+    box-shadow: 0 15px 38px rgba(18,38,63,.12);
+}
+
+.about-kicker {
+    color: #DDBB76;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    margin-bottom: 8px;
+}
+
+.about-name {
+    color: white;
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 7px;
+}
+
+.about-role {
+    color: #C9D5DF;
+    font-size: 12px;
+    line-height: 1.65;
+    margin-bottom: 18px;
+    font-weight: 600;
+}
+
+.about-text {
+    color: #D3DCE5;
+    font-size: 12px;
+    line-height: 1.85;
+}
+
+.about-highlight {
+    color: #E2BE75;
+    font-weight: 700;
+}
+
+
+/* FOTO */
+.st-key-foto_sergio [data-testid="stImage"] {
+    background: #D4AF6A;
+    padding: 5px;
+    border-radius: 21px;
+    box-shadow: 0 14px 35px rgba(16,24,40,.12);
+}
+
+.st-key-foto_sergio [data-testid="stImage"] img {
+    border-radius: 16px;
+}
+
+
+/* =========================================================
+   CTA
+   ========================================================= */
+
+.final-cta {
+    background:
+        linear-gradient(115deg, #B78C45 0%, #D4AF6A 100%);
+    border-radius: 20px;
+    padding: 34px 38px;
+    box-shadow: 0 15px 35px rgba(181,139,69,.16);
+}
+
+.final-kicker {
+    color: #61471E;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    margin-bottom: 7px;
+}
+
+.final-title {
+    color: white;
+    font-size: 27px;
+    font-weight: 800;
+    margin-bottom: 7px;
+}
+
+.final-text {
+    color: #FFF9EC;
     font-size: 12px;
     line-height: 1.7;
 }
 
+
+/* =========================================================
+   FOOTER
+   ========================================================= */
+
 .footer {
-    border-top: 1px solid #E4E7EC;
-    padding-top: 20px;
-    margin-top: 40px;
-    color: #667085;
+    background: #10253B;
+    border-radius: 14px;
+    padding: 20px 24px;
+    color: #BFCAD5;
     font-size: 10.5px;
     line-height: 1.8;
+    margin-top: 42px;
 }
 
-[data-testid="stImage"] img {
-    border-radius: 16px;
+.footer strong {
+    color: white;
 }
 
-div[data-testid="stPageLink"] a {
-    border-radius: 9px !important;
-    font-weight: 700 !important;
-    min-height: 42px;
-}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
 
 @media(max-width:900px) {
 
@@ -234,13 +453,14 @@ div[data-testid="stPageLink"] a {
         padding-right: 18px;
     }
 
-    .hero {
-        padding: 32px 25px;
+    .hero-wrap {
+        padding: 38px 27px;
     }
 
     .hero-title {
-        font-size: 32px;
+        font-size: 34px;
     }
+
 }
 
 </style>
@@ -248,79 +468,115 @@ div[data-testid="stPageLink"] a {
 
 
 # ============================================================
-# CABECERA
+# NAVEGACION
 # ============================================================
-c1, c2, c3, c4 = st.columns(
-    [1.6, 4.2, 1.25, 1.4],
+logo, espacio, reserva, acceso = st.columns(
+    [1.55, 4.5, 1.35, 1.4],
     vertical_alignment="center"
 )
 
-with c1:
+with logo:
     st.html("""
-    <div class="brand">NU Abogados</div>
-    <div class="brand-sub">Navarro & Urra Abogados</div>
+    <div class="top-brand">
+        <span>NU</span> Abogados
+    </div>
+    <div class="top-sub">
+        NAVARRO & URRA ABOGADOS
+    </div>
     """)
 
-with c3:
-    st.page_link(
-        "paginas/publico_agendar.py",
-        label="Reservar hora",
-        icon=":material/calendar_month:",
-        use_container_width=True
-    )
+with reserva:
+    with st.container(key="nav_reservar"):
+        st.page_link(
+            "paginas/publico_agendar.py",
+            label="Agendar cita",
+            icon=":material/calendar_month:",
+            use_container_width=True
+        )
 
-with c4:
-    st.page_link(
-        "paginas/acceso.py",
-        label="Acceso abogados",
-        icon=":material/lock:",
-        use_container_width=True
-    )
+with acceso:
+    with st.container(key="nav_acceso"):
+        st.page_link(
+            "paginas/acceso.py",
+            label="Acceso abogados",
+            icon=":material/lock:",
+            use_container_width=True
+        )
 
 
 # ============================================================
 # HERO
 # ============================================================
-h1, h2 = st.columns(
-    [1.7, 0.75],
+st.html("<div style='height:22px'></div>")
+
+hero_izq, hero_der = st.columns(
+    [1.7, .75],
     gap="large",
     vertical_alignment="center"
 )
 
-with h1:
+with hero_izq:
     st.html("""
-    <div class="hero">
-        <div class="hero-eyebrow">
+    <div class="hero-wrap">
+
+        <div class="hero-tag">
             ESTUDIO JURÍDICO · ATENCIÓN PRESENCIAL Y ONLINE
         </div>
 
         <div class="hero-title">
-            Asesoría legal clara, con hora agendada en minutos
+            Asesoría legal clara,
+            <span>cercana y profesional</span>
         </div>
 
-        <div class="hero-text">
-            Elija un horario disponible, cuéntenos brevemente
-            su situación y reciba la confirmación de su reunión.
-            No necesita crear una cuenta.
+        <div class="hero-description">
+            Elija un horario disponible, explíquenos brevemente
+            su situación y reserve directamente una reunión
+            con el estudio. Sin crear una cuenta.
         </div>
 
-        <div class="hero-small">
+        <div class="hero-detail">
             Lunes a viernes · 09:00 a 16:00 hrs. · Reuniones de 1 hora
+        </div>
+
+    </div>
+    """)
+
+    b1, b2 = st.columns([1.05, 1.4])
+
+    with b1:
+        with st.container(key="nav_reservar"):
+            st.page_link(
+                "paginas/publico_agendar.py",
+                label="Ver horarios y agendar",
+                icon=":material/event_available:",
+                use_container_width=True
+            )
+
+with hero_der:
+    st.html("""
+    <div class="hero-side">
+        <div class="hero-side-label">
+            ATENCIÓN DEL ESTUDIO
+        </div>
+
+        <div class="hero-side-title">
+            Reserve su consulta
+        </div>
+
+        <div class="hero-side-text">
+            Atención presencial en La Serena
+            o mediante reunión online.
+        </div>
+
+        <div class="hero-side-time">
+            Lunes a viernes<br>
+            09:00 – 16:00 hrs.
         </div>
     </div>
     """)
 
-    b1, b2 = st.columns([1, 1.3])
+    st.html("<div style='height:15px'></div>")
 
-    with b1:
-        st.page_link(
-            "paginas/publico_agendar.py",
-            label="Ver horarios y agendar",
-            icon=":material/event_available:",
-            use_container_width=True
-        )
-
-with h2:
     st.image(
         "assets/logo_estudio.jpg",
         width="stretch"
@@ -330,137 +586,170 @@ with h2:
 # ============================================================
 # SERVICIOS
 # ============================================================
-st.html("<div style='height:32px'></div>")
+st.html("<div style='height:55px'></div>")
 
 st.html("""
-<div class="section-title">Servicios</div>
+<div class="section-kicker">
+    SERVICIOS
+</div>
+
+<div class="section-title">
+    ¿Cómo podemos ayudarle?
+</div>
+
 <div class="section-text">
-    Atención jurídica personalizada durante las distintas
-    etapas de cada asunto.
+    Atención jurídica personalizada desde la primera consulta
+    hasta el seguimiento y representación de cada asunto.
 </div>
 """)
+
+st.html("<div style='height:18px'></div>")
 
 s1, s2, s3 = st.columns(3, gap="medium")
 
 with s1:
     st.html("""
-    <div class="card">
-        <div class="card-title">Consulta inicial</div>
-        <div class="card-text">
-            Reunión de una hora para revisar su situación,
-            antecedentes y alternativas jurídicas disponibles.
+    <div class="service-card">
+        <div class="service-icon">01</div>
+        <div class="service-title">Consulta inicial</div>
+        <div class="service-text">
+            Revisión de su situación, antecedentes
+            y alternativas jurídicas disponibles.
         </div>
     </div>
     """)
 
 with s2:
     st.html("""
-    <div class="card">
-        <div class="card-title">Seguimiento de su caso</div>
-        <div class="card-text">
-            Acompañamiento durante el desarrollo del asunto,
-            reuniones periódicas y revisión de avances.
+    <div class="service-card">
+        <div class="service-icon">02</div>
+        <div class="service-title">Seguimiento de casos</div>
+        <div class="service-text">
+            Acompañamiento, reuniones y revisión
+            de los avances de su asunto.
         </div>
     </div>
     """)
 
 with s3:
     st.html("""
-    <div class="card">
-        <div class="card-title">Audiencias y trámites</div>
-        <div class="card-text">
-            Representación y gestión jurídica relacionada
-            con actuaciones, audiencias y plazos.
+    <div class="service-card">
+        <div class="service-icon">03</div>
+        <div class="service-title">Audiencias y trámites</div>
+        <div class="service-text">
+            Representación y gestión de actuaciones,
+            audiencias y plazos jurídicos.
         </div>
     </div>
     """)
 
 
 # ============================================================
-# ÁREAS
+# AREAS
 # ============================================================
-st.html("<div style='height:42px'></div>")
+st.html("<div style='height:52px'></div>")
 
 st.html("""
-<div class="section-title">Áreas de especialización</div>
+<div class="section-kicker">
+    ESPECIALIZACIÓN
+</div>
+
+<div class="section-title">
+    Áreas de atención
+</div>
 """)
+
+st.html("<div style='height:16px'></div>")
 
 a1, a2, a3, a4 = st.columns(4, gap="medium")
 
 with a1:
     st.html("""
-    <div class="area">
-        <div class="area-title">Civil</div>
+    <div class="area-card">
+        <div class="area-title">Derecho Civil</div>
         <div class="area-text">
-            Asesoría y representación en materias de carácter civil.
+            Asesoría y representación en asuntos
+            y conflictos de carácter civil.
         </div>
     </div>
     """)
 
 with a2:
     st.html("""
-    <div class="area">
+    <div class="area-card">
         <div class="area-title">Familia</div>
         <div class="area-text">
-            Orientación y representación en asuntos de familia.
+            Orientación y representación
+            en materias de derecho de familia.
         </div>
     </div>
     """)
 
 with a3:
     st.html("""
-    <div class="area">
+    <div class="area-card">
         <div class="area-title">Laboral</div>
         <div class="area-text">
-            Asesoría en conflictos y procedimientos laborales.
+            Asesoría y representación
+            en conflictos y materias laborales.
         </div>
     </div>
     """)
 
 with a4:
     st.html("""
-    <div class="area">
+    <div class="area-card">
         <div class="area-title">Empresas y contratos</div>
         <div class="area-text">
-            Asesoría a empresas y apoyo en materias contractuales.
+            Asesoría jurídica empresarial,
+            contratos y asuntos comerciales.
         </div>
     </div>
     """)
 
 
 # ============================================================
-# CÓMO AGENDAR
+# COMO AGENDAR
 # ============================================================
-st.html("<div style='height:42px'></div>")
+st.html("<div style='height:55px'></div>")
 
 st.html("""
-<div class="section-title">¿Cómo agendar?</div>
+<div class="section-kicker">
+    RESERVA ONLINE
+</div>
+
+<div class="section-title">
+    Reserve su reunión en tres pasos
+</div>
+
 <div class="section-text">
-    Reserve una reunión en tres pasos.
+    No necesita registrarse ni crear una cuenta.
 </div>
 """)
+
+st.html("<div style='height:17px'></div>")
 
 p1, p2, p3 = st.columns(3, gap="medium")
 
 with p1:
     st.html("""
-    <div class="card">
-        <div class="number">1</div>
-        <div class="card-title">Elija un horario</div>
-        <div class="card-text">
-            Seleccione uno de los bloques disponibles
-            de lunes a viernes.
+    <div class="step-card">
+        <div class="step-number">1</div>
+        <div class="step-title">Elija un horario</div>
+        <div class="step-text">
+            Revise los bloques disponibles
+            y seleccione el que más le acomode.
         </div>
     </div>
     """)
 
 with p2:
     st.html("""
-    <div class="card">
-        <div class="number">2</div>
-        <div class="card-title">Complete sus datos</div>
-        <div class="card-text">
-            Ingrese RUT, nombre, teléfono, correo,
+    <div class="step-card">
+        <div class="step-number">2</div>
+        <div class="step-title">Complete sus datos</div>
+        <div class="step-text">
+            Ingrese su información de contacto,
             modalidad y motivo de consulta.
         </div>
     </div>
@@ -468,12 +757,12 @@ with p2:
 
 with p3:
     st.html("""
-    <div class="card">
-        <div class="number">3</div>
-        <div class="card-title">Reciba su confirmación</div>
-        <div class="card-text">
-            Al finalizar verá los datos y el código
-            correspondiente a su reserva.
+    <div class="step-card">
+        <div class="step-number">3</div>
+        <div class="step-title">Reciba su confirmación</div>
+        <div class="step-text">
+            Al finalizar obtendrá el código
+            y los datos de su reserva.
         </div>
     </div>
     """)
@@ -482,29 +771,40 @@ with p3:
 # ============================================================
 # SOBRE EL ESTUDIO
 # ============================================================
-st.html("<div style='height:48px'></div>")
+st.html("<div style='height:60px'></div>")
 
-foto, info = st.columns(
-    [0.72, 1.65],
+foto, perfil = st.columns(
+    [.72, 1.55],
     gap="large",
     vertical_alignment="center"
 )
 
 with foto:
-    st.image(
-        "assets/sergio.jpg",
-        width="stretch"
-    )
 
-with info:
+    with st.container(key="foto_sergio"):
+
+        ruta_foto = Path("assets/sergio_oficina.jpg")
+
+        if ruta_foto.exists():
+            st.image(
+                str(ruta_foto),
+                width="stretch"
+            )
+        else:
+            st.warning(
+                "Falta subir la foto correcta como "
+                "assets/sergio_oficina.jpg"
+            )
+
+with perfil:
     st.html("""
-    <div class="about">
+    <div class="about-panel">
 
-        <div class="about-eyebrow">
+        <div class="about-kicker">
             SOBRE EL ESTUDIO
         </div>
 
-        <div class="about-title">
+        <div class="about-name">
             Sergio Felipe Urra Pizarro
         </div>
 
@@ -517,16 +817,17 @@ with info:
 
         <div class="about-text">
 
-            NU Abogados es un estudio jurídico con más de
-            quince años de experiencia dedicado a materias
-            civiles, laborales, familia, asesoría a empresas
-            y contratos.
+            <span class="about-highlight">NU Abogados</span>
+            es un estudio jurídico con más de quince años
+            de experiencia dedicado a materias civiles,
+            laborales, familia, asesoría a empresas y contratos.
 
             <br><br>
 
             Sergio Felipe Urra Pizarro ejerce como abogado
-            desde el año 2014 y desarrolla atención jurídica
-            personalizada para personas y empresas.
+            desde el año 2014 y desarrolla una atención
+            personalizada orientada a entregar soluciones
+            jurídicas claras y responsables.
 
         </div>
 
@@ -535,37 +836,44 @@ with info:
 
 
 # ============================================================
-# CTA
+# CTA FINAL
 # ============================================================
-st.html("<div style='height:45px'></div>")
+st.html("<div style='height:55px'></div>")
 
 cta1, cta2 = st.columns(
-    [2.2, 1],
+    [2.1, 1],
     gap="large",
     vertical_alignment="center"
 )
 
 with cta1:
     st.html("""
-    <div class="cta">
-        <div class="cta-title">
+    <div class="final-cta">
+
+        <div class="final-kicker">
+            AGENDE SU CONSULTA
+        </div>
+
+        <div class="final-title">
             ¿Necesita orientación jurídica?
         </div>
 
-        <div class="cta-text">
+        <div class="final-text">
             Revise los horarios disponibles y reserve
-            directamente una reunión presencial u online.
+            una reunión presencial u online con el estudio.
         </div>
+
     </div>
     """)
 
 with cta2:
-    st.page_link(
-        "paginas/publico_agendar.py",
-        label="Ver horas disponibles",
-        icon=":material/calendar_month:",
-        use_container_width=True
-    )
+    with st.container(key="nav_reservar"):
+        st.page_link(
+            "paginas/publico_agendar.py",
+            label="Ver horas disponibles",
+            icon=":material/calendar_month:",
+            use_container_width=True
+        )
 
 
 # ============================================================
@@ -573,11 +881,14 @@ with cta2:
 # ============================================================
 st.html("""
 <div class="footer">
-    <b>NU Abogados</b><br>
-    Calle Pedro Pablo Muñoz N° 282, Departamento B, La Serena<br>
-    +56 9 7879 7429 · sergiourra.oficina@gmail.com
-    <br><br>
-    Sus datos personales se utilizan únicamente
-    para gestionar la atención solicitada.
+
+    <strong>NU Abogados</strong><br>
+
+    Calle Pedro Pablo Muñoz N° 282,
+    Departamento B, La Serena<br>
+
+    +56 9 7879 7429 ·
+    sergiourra.oficina@gmail.com
+
 </div>
 """)
