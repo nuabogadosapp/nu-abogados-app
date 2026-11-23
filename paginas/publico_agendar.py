@@ -9,7 +9,6 @@ No consulta directamente tablas de clientes.
 """
 
 from datetime import date, timedelta
-from textwrap import dedent
 
 import streamlit as st
 
@@ -24,19 +23,11 @@ from lib.validaciones import MODALIDADES, normalizar_rut, validar_reserva
 VALOR_CONSULTA = "$30.000"
 
 
-def html(contenido: str):
-    """Renderiza HTML evitando que Streamlit lo muestre como código."""
-    st.markdown(
-        dedent(contenido).strip(),
-        unsafe_allow_html=True,
-    )
-
-
 # =========================================================
 # ESTILOS
 # =========================================================
 
-html(
+st.markdown(
     """
     <style>
 
@@ -44,28 +35,6 @@ html(
         max-width: 1180px;
         padding-top: 2rem;
         padding-bottom: 3rem;
-    }
-
-    .nu-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding-bottom: 18px;
-        border-bottom: 1px solid #e6e6e6;
-        margin-bottom: 32px;
-    }
-
-    .nu-brand {
-        font-size: 22px;
-        font-weight: 700;
-        color: #17233c;
-        letter-spacing: -0.3px;
-    }
-
-    .nu-step {
-        font-size: 13px;
-        color: #777;
-        text-align: right;
     }
 
     .section-title {
@@ -81,15 +50,6 @@ html(
         margin-bottom: 24px;
     }
 
-    .nu-card {
-        background: #ffffff;
-        border: 1px solid #e4e7eb;
-        border-radius: 14px;
-        padding: 22px 24px;
-        margin-bottom: 20px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
-    }
-
     .selected-box {
         background: #f7f8fa;
         border: 1px solid #e1e5ea;
@@ -99,7 +59,7 @@ html(
     }
 
     .selected-label {
-        color: #777;
+        color: #777777;
         font-size: 12px;
         margin-bottom: 3px;
     }
@@ -162,6 +122,15 @@ html(
         margin-top: 5px;
     }
 
+    .summary-card {
+        background: #ffffff;
+        border: 1px solid #e4e7eb;
+        border-radius: 14px;
+        padding: 22px 24px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+    }
+
     .summary-row {
         display: flex;
         justify-content: space-between;
@@ -170,8 +139,12 @@ html(
         border-bottom: 1px solid #eeeeee;
     }
 
+    .summary-row:last-child {
+        border-bottom: none;
+    }
+
     .summary-label {
-        color: #777;
+        color: #777777;
         font-size: 14px;
     }
 
@@ -241,14 +214,6 @@ html(
             padding-top: 1rem;
         }
 
-        .nu-header {
-            align-items: flex-start;
-        }
-
-        .nu-step {
-            font-size: 11px;
-        }
-
         .success-title {
             font-size: 25px;
         }
@@ -264,8 +229,44 @@ html(
     }
 
     </style>
-    """
+    """,
+    unsafe_allow_html=True,
 )
+
+
+# =========================================================
+# FUNCIÓN CABECERA
+# =========================================================
+
+def mostrar_cabecera(confirmacion=False):
+
+    col_logo, col_info = st.columns([1, 1])
+
+    with col_logo:
+        st.markdown("### NU Abogados")
+
+    with col_info:
+
+        if confirmacion:
+
+            st.markdown(
+                "<div style='text-align:right; color:#777; font-size:13px;'>"
+                "Paso 3 de 3 · Confirmación"
+                "</div>",
+                unsafe_allow_html=True,
+            )
+
+        else:
+
+            st.markdown(
+                "<div style='text-align:right; color:#777; font-size:13px;'>"
+                "Paso 1 y 2 de 3 · Reuniones de 1 hora<br>"
+                "Lunes a viernes · 9:00 a 16:00"
+                "</div>",
+                unsafe_allow_html=True,
+            )
+
+    st.divider()
 
 
 # =========================================================
@@ -276,44 +277,42 @@ if st.session_state.get("reserva_ok"):
 
     r = st.session_state.reserva_ok
 
-    html(
-        """
-        <div class="nu-header">
-            <div class="nu-brand">NU Abogados</div>
-            <div class="nu-step">
-                Paso 3 de 3 · Confirmación
-            </div>
-        </div>
-        """
+    mostrar_cabecera(confirmacion=True)
+
+    st.markdown(
+        "<div class='success-icon'>✓</div>",
+        unsafe_allow_html=True,
     )
 
-    html(
-        """
-        <div class="success-icon">✓</div>
-
-        <div class="success-title">
-            Tu reunión está agendada
-        </div>
-
-        <div class="success-subtitle">
-            Tu hora quedó reservada. Guarda este resumen de tu reserva.
-        </div>
-        """
+    st.markdown(
+        "<div class='success-title'>Tu reunión está agendada</div>",
+        unsafe_allow_html=True,
     )
 
-    html(
+    st.markdown(
+        "<div class='success-subtitle'>"
+        "Tu hora quedó reservada. Guarda este resumen de tu reserva."
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
         f"""
         <div class="reservation-code">
             <div class="reservation-code-label">
                 N° de reserva
             </div>
-
             <div class="reservation-code-value">
                 {r["codigo"]}
             </div>
         </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-        <div class="nu-card">
+    st.markdown(
+        f"""
+        <div class="summary-card">
 
             <div class="summary-row">
                 <div class="summary-label">Fecha</div>
@@ -344,10 +343,11 @@ if st.session_state.get("reserva_ok"):
             </div>
 
         </div>
-        """
+        """,
+        unsafe_allow_html=True,
     )
 
-    html(
+    st.markdown(
         f"""
         <div class="price-box">
             <div class="price-title">
@@ -360,7 +360,8 @@ if st.session_state.get("reserva_ok"):
                 la confirmación.
             </div>
         </div>
-        """
+        """,
+        unsafe_allow_html=True,
     )
 
     st.info(
@@ -371,43 +372,38 @@ if st.session_state.get("reserva_ok"):
     c1, c2 = st.columns(2)
 
     with c1:
+
         if st.button(
             "← Volver al inicio",
             use_container_width=True,
         ):
+
             del st.session_state.reserva_ok
-            st.switch_page("pages/publico_inicio.py")
+
+            st.switch_page(
+                "pages/publico_inicio.py"
+            )
 
     with c2:
+
         if st.button(
             "Agendar otra reunión",
             type="primary",
             use_container_width=True,
         ):
+
             del st.session_state.reserva_ok
+
             st.rerun()
 
     st.stop()
 
 
 # =========================================================
-# CABECERA DE RESERVA
+# CABECERA
 # =========================================================
 
-html(
-    """
-    <div class="nu-header">
-        <div class="nu-brand">
-            NU Abogados
-        </div>
-
-        <div class="nu-step">
-            Paso 1 y 2 de 3 · Reuniones de 1 hora<br>
-            Lunes a viernes · 9:00 a 16:00
-        </div>
-    </div>
-    """
-)
+mostrar_cabecera()
 
 
 # =========================================================
@@ -417,6 +413,7 @@ html(
 hoy = date.today()
 
 try:
+
     bloques = db.rpc(
         "bloques_disponibles",
         {
@@ -425,19 +422,27 @@ try:
         },
     )
 
-except Exception as e:
+except Exception:
+
     st.error(
         "No se pudo cargar la disponibilidad. "
         "Intente nuevamente en unos minutos."
     )
+
     st.stop()
 
 
+# =========================================================
+# SIN HORARIOS DISPONIBLES
+# =========================================================
+
 if not bloques:
+
     st.info(
         "No hay horarios disponibles en los próximos 30 días. "
         "Comuníquese directamente con el estudio."
     )
+
     st.stop()
 
 
@@ -448,6 +453,7 @@ if not bloques:
 por_dia: dict[str, list[dict]] = {}
 
 for bloque_db in bloques:
+
     por_dia.setdefault(
         bloque_db["fecha"],
         [],
@@ -465,21 +471,21 @@ col_horario, col_datos = st.columns(
 
 
 # =========================================================
-# PASO 1 — HORARIO
+# PASO 1 — ELEGIR HORARIO
 # =========================================================
 
 with col_horario:
 
-    html(
-        """
-        <div class="section-title">
-            1. Elige un horario
-        </div>
+    st.markdown(
+        "<div class='section-title'>1. Elige un horario</div>",
+        unsafe_allow_html=True,
+    )
 
-        <div class="section-subtitle">
-            Selecciona el día y una hora disponible para tu reunión.
-        </div>
-        """
+    st.markdown(
+        "<div class='section-subtitle'>"
+        "Selecciona el día y una hora disponible para tu reunión."
+        "</div>",
+        unsafe_allow_html=True,
     )
 
     dia = st.selectbox(
@@ -507,24 +513,24 @@ with col_horario:
 
 
 # =========================================================
-# PASO 2 — DATOS PERSONALES
+# PASO 2 — DATOS
 # =========================================================
 
 with col_datos:
 
-    html(
-        """
-        <div class="section-title">
-            2. Tus datos
-        </div>
-
-        <div class="section-subtitle">
-            Completa la información para reservar tu reunión.
-        </div>
-        """
+    st.markdown(
+        "<div class='section-title'>2. Tus datos</div>",
+        unsafe_allow_html=True,
     )
 
-    html(
+    st.markdown(
+        "<div class='section-subtitle'>"
+        "Completa la información para reservar tu reunión."
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
         f"""
         <div class="selected-box">
             <div class="selected-label">
@@ -539,7 +545,8 @@ with col_datos:
                 {ui.hora(bloque["hora_fin"])}
             </div>
         </div>
-        """
+        """,
+        unsafe_allow_html=True,
     )
 
     with st.form(
@@ -584,7 +591,7 @@ with col_datos:
             height=110,
         )
 
-        html(
+        st.markdown(
             f"""
             <div style="
                 margin-top:12px;
@@ -602,7 +609,8 @@ with col_datos:
 
                 El pago se realiza por transferencia.
             </div>
-            """
+            """,
+            unsafe_allow_html=True,
         )
 
         enviar = st.form_submit_button(
@@ -636,10 +644,13 @@ if enviar:
     errores = validar_reserva(datos)
 
     if errores:
+
         ui.errores(errores)
 
     else:
+
         try:
+
             codigo = db.rpc(
                 "agendar_reunion",
                 {
@@ -654,11 +665,13 @@ if enviar:
             )
 
         except Exception as e:
+
             st.error(
                 db.mensaje_error(e)
             )
 
         else:
+
             st.session_state.reserva_ok = {
                 "codigo": codigo,
                 "fecha": bloque["fecha"],
