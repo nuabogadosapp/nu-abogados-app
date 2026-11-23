@@ -1,11 +1,6 @@
 """
-Reserva pública NU Abogados.
-
-Usa únicamente las funciones públicas:
-- bloques_disponibles()
-- agendar_reunion()
-
-No consulta directamente tablas de clientes.
+Reserva pública: usa solo las funciones bloques_disponibles() y agendar_reunion(),
+que Supabase permite a visitantes sin sesión. No lee ninguna tabla de clientes.
 """
 
 from datetime import date, timedelta
@@ -157,6 +152,7 @@ st.markdown(
 
     .price-box {
         background: #f8f8f8;
+        border: 1px solid #eeeeee;
         border-radius: 10px;
         padding: 16px;
         margin-top: 18px;
@@ -235,31 +231,28 @@ st.markdown(
 
 
 # =========================================================
-# FUNCIÓN CABECERA
+# CABECERA
 # =========================================================
 
 def mostrar_cabecera(confirmacion=False):
-
     col_logo, col_info = st.columns([1, 1])
 
     with col_logo:
         st.markdown("### NU Abogados")
 
     with col_info:
-
         if confirmacion:
-
             st.markdown(
-                "<div style='text-align:right; color:#777; font-size:13px;'>"
+                "<div style='text-align:right;color:#777;font-size:13px;"
+                "line-height:1.6;padding-top:10px;'>"
                 "Paso 3 de 3 · Confirmación"
                 "</div>",
                 unsafe_allow_html=True,
             )
-
         else:
-
             st.markdown(
-                "<div style='text-align:right; color:#777; font-size:13px;'>"
+                "<div style='text-align:right;color:#777;font-size:13px;"
+                "line-height:1.6;padding-top:8px;'>"
                 "Paso 1 y 2 de 3 · Reuniones de 1 hora<br>"
                 "Lunes a viernes · 9:00 a 16:00"
                 "</div>",
@@ -274,7 +267,6 @@ def mostrar_cabecera(confirmacion=False):
 # =========================================================
 
 if st.session_state.get("reserva_ok"):
-
     r = st.session_state.reserva_ok
 
     mostrar_cabecera(confirmacion=True)
@@ -297,70 +289,46 @@ if st.session_state.get("reserva_ok"):
     )
 
     st.markdown(
-        f"""
-        <div class="reservation-code">
-            <div class="reservation-code-label">
-                N° de reserva
-            </div>
-            <div class="reservation-code-value">
-                {r["codigo"]}
-            </div>
-        </div>
-        """,
+        f"<div class='reservation-code'>"
+        f"<div class='reservation-code-label'>N° de reserva</div>"
+        f"<div class='reservation-code-value'>{r['codigo']}</div>"
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+
+    nombre_reserva = r.get("nombre", "")
+
+    st.markdown(
+        f"<div class='summary-card'>"
+        f"<div class='summary-row'>"
+        f"<div class='summary-label'>Fecha</div>"
+        f"<div class='summary-value'>{ui.fecha_larga(r['fecha'])}</div>"
+        f"</div>"
+        f"<div class='summary-row'>"
+        f"<div class='summary-label'>Horario</div>"
+        f"<div class='summary-value'>{ui.hora(r['inicio'])} a {ui.hora(r['fin'])}</div>"
+        f"</div>"
+        f"<div class='summary-row'>"
+        f"<div class='summary-label'>Modalidad</div>"
+        f"<div class='summary-value'>{str(r['modalidad']).capitalize()}</div>"
+        f"</div>"
+        f"<div class='summary-row'>"
+        f"<div class='summary-label'>A nombre de</div>"
+        f"<div class='summary-value'>{nombre_reserva}</div>"
+        f"</div>"
+        f"</div>",
         unsafe_allow_html=True,
     )
 
     st.markdown(
-        f"""
-        <div class="summary-card">
-
-            <div class="summary-row">
-                <div class="summary-label">Fecha</div>
-                <div class="summary-value">
-                    {ui.fecha_larga(r["fecha"])}
-                </div>
-            </div>
-
-            <div class="summary-row">
-                <div class="summary-label">Horario</div>
-                <div class="summary-value">
-                    {ui.hora(r["inicio"])} a {ui.hora(r["fin"])}
-                </div>
-            </div>
-
-            <div class="summary-row">
-                <div class="summary-label">Modalidad</div>
-                <div class="summary-value">
-                    {str(r["modalidad"]).capitalize()}
-                </div>
-            </div>
-
-            <div class="summary-row">
-                <div class="summary-label">A nombre de</div>
-                <div class="summary-value">
-                    {r["nombre"]}
-                </div>
-            </div>
-
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.markdown(
-        f"""
-        <div class="price-box">
-            <div class="price-title">
-                Valor de la consulta: {VALOR_CONSULTA}
-            </div>
-
-            <div class="price-text">
-                Si corresponde realizar el pago mediante transferencia,
-                el estudio le indicará los datos necesarios para completar
-                la confirmación.
-            </div>
-        </div>
-        """,
+        f"<div class='price-box'>"
+        f"<div class='price-title'>Valor de la consulta: {VALOR_CONSULTA}</div>"
+        f"<div class='price-text'>"
+        f"Si corresponde realizar el pago mediante transferencia, "
+        f"el estudio le indicará los datos necesarios para completar "
+        f"la confirmación."
+        f"</div>"
+        f"</div>",
         unsafe_allow_html=True,
     )
 
@@ -372,35 +340,27 @@ if st.session_state.get("reserva_ok"):
     c1, c2 = st.columns(2)
 
     with c1:
-
         if st.button(
             "← Volver al inicio",
             use_container_width=True,
         ):
-
             del st.session_state.reserva_ok
-
-            st.switch_page(
-                "pages/publico_inicio.py"
-            )
+            st.switch_page("pages/publico_inicio.py")
 
     with c2:
-
         if st.button(
             "Agendar otra reunión",
             type="primary",
             use_container_width=True,
         ):
-
             del st.session_state.reserva_ok
-
             st.rerun()
 
     st.stop()
 
 
 # =========================================================
-# CABECERA
+# CABECERA PÁGINA DE RESERVA
 # =========================================================
 
 mostrar_cabecera()
@@ -413,7 +373,6 @@ mostrar_cabecera()
 hoy = date.today()
 
 try:
-
     bloques = db.rpc(
         "bloques_disponibles",
         {
@@ -423,12 +382,10 @@ try:
     )
 
 except Exception:
-
     st.error(
         "No se pudo cargar la disponibilidad. "
         "Intente nuevamente en unos minutos."
     )
-
     st.stop()
 
 
@@ -437,27 +394,24 @@ except Exception:
 # =========================================================
 
 if not bloques:
-
     st.info(
         "No hay horarios disponibles en los próximos 30 días. "
         "Comuníquese directamente con el estudio."
     )
-
     st.stop()
 
 
 # =========================================================
-# AGRUPAR BLOQUES POR DÍA
+# AGRUPAR HORARIOS POR DÍA
 # =========================================================
 
 por_dia: dict[str, list[dict]] = {}
 
-for bloque_db in bloques:
-
+for b in bloques:
     por_dia.setdefault(
-        bloque_db["fecha"],
+        b["fecha"],
         [],
-    ).append(bloque_db)
+    ).append(b)
 
 
 # =========================================================
@@ -475,7 +429,6 @@ col_horario, col_datos = st.columns(
 # =========================================================
 
 with col_horario:
-
     st.markdown(
         "<div class='section-title'>1. Elige un horario</div>",
         unsafe_allow_html=True,
@@ -490,7 +443,7 @@ with col_horario:
 
     dia = st.selectbox(
         "Día",
-        list(por_dia.keys()),
+        list(por_dia),
         format_func=ui.fecha_larga,
     )
 
@@ -501,7 +454,7 @@ with col_horario:
 
     etiqueta = st.radio(
         "Hora disponible",
-        list(opciones.keys()),
+        list(opciones),
     )
 
     bloque = opciones[etiqueta]
@@ -513,11 +466,10 @@ with col_horario:
 
 
 # =========================================================
-# PASO 2 — DATOS
+# PASO 2 — DATOS DEL CLIENTE
 # =========================================================
 
 with col_datos:
-
     st.markdown(
         "<div class='section-title'>2. Tus datos</div>",
         unsafe_allow_html=True,
@@ -531,21 +483,14 @@ with col_datos:
     )
 
     st.markdown(
-        f"""
-        <div class="selected-box">
-            <div class="selected-label">
-                Horario seleccionado
-            </div>
-
-            <div class="selected-value">
-                {ui.fecha_larga(bloque["fecha"])}
-                ·
-                {ui.hora(bloque["hora_inicio"])}
-                a
-                {ui.hora(bloque["hora_fin"])}
-            </div>
-        </div>
-        """,
+        f"<div class='selected-box'>"
+        f"<div class='selected-label'>Horario seleccionado</div>"
+        f"<div class='selected-value'>"
+        f"{ui.fecha_larga(bloque['fecha'])} · "
+        f"{ui.hora(bloque['hora_inicio'])} a "
+        f"{ui.hora(bloque['hora_fin'])}"
+        f"</div>"
+        f"</div>",
         unsafe_allow_html=True,
     )
 
@@ -553,11 +498,10 @@ with col_datos:
         "reserva",
         clear_on_submit=False,
     ):
-
         rut = st.text_input(
             "RUT *",
             placeholder="12345678-9",
-            help="Ingrese su RUT sin puntos y con guion.",
+            help="Sin puntos y con guion",
         )
 
         nombre = st.text_input(
@@ -592,24 +536,11 @@ with col_datos:
         )
 
         st.markdown(
-            f"""
-            <div style="
-                margin-top:12px;
-                margin-bottom:16px;
-                color:#555;
-                font-size:13px;
-            ">
-                <strong>
-                    Valor de la consulta:
-                </strong>
-
-                {VALOR_CONSULTA}
-
-                <br>
-
-                El pago se realiza por transferencia.
-            </div>
-            """,
+            f"<div style='margin-top:12px;margin-bottom:16px;"
+            f"color:#555;font-size:13px;'>"
+            f"<strong>Valor de la consulta:</strong> {VALOR_CONSULTA}<br>"
+            f"El pago se realiza por transferencia."
+            f"</div>",
             unsafe_allow_html=True,
         )
 
@@ -630,7 +561,6 @@ with col_datos:
 # =========================================================
 
 if enviar:
-
     datos = {
         "id_bloque": bloque["id_bloque"],
         "rut": normalizar_rut(rut),
@@ -641,16 +571,13 @@ if enviar:
         "motivo": motivo.strip(),
     }
 
-    errores = validar_reserva(datos)
+    errs = validar_reserva(datos)
 
-    if errores:
-
-        ui.errores(errores)
+    if errs:
+        ui.errores(errs)
 
     else:
-
         try:
-
             codigo = db.rpc(
                 "agendar_reunion",
                 {
@@ -665,13 +592,11 @@ if enviar:
             )
 
         except Exception as e:
-
             st.error(
                 db.mensaje_error(e)
             )
 
         else:
-
             st.session_state.reserva_ok = {
                 "codigo": codigo,
                 "fecha": bloque["fecha"],
