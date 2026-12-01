@@ -26,10 +26,7 @@ html, body, [class*="css"] {
         #F7F8FA;
 }
 
-section[data-testid="stSidebar"] {
-    display: none;
-}
-
+section[data-testid="stSidebar"],
 [data-testid="stSidebarCollapsedControl"] {
     display: none;
 }
@@ -40,10 +37,7 @@ header[data-testid="stHeader"] {
 
 .block-container {
     max-width: 1380px;
-    padding-top: 22px;
-    padding-bottom: 55px;
-    padding-left: 38px;
-    padding-right: 38px;
+    padding: 22px 38px 55px 38px;
 }
 
 
@@ -69,56 +63,66 @@ header[data-testid="stHeader"] {
     letter-spacing: .5px;
 }
 
-
-/* Page links */
-
-div[data-testid="stPageLink"] a {
-    border-radius: 10px !important;
-    min-height: 42px !important;
-    font-weight: 700 !important;
-    transition: all .2s ease !important;
-    text-decoration: none !important;
+.nav-publica {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    width: 100%;
 }
 
-div[data-testid="stPageLink"] a:hover {
+.nav-publica-marca {
+    flex: 1;
+}
+
+.nav-publica-botones {
+    display: flex;
+    gap: 12px;
+}
+
+.nav-link,
+.action-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 20px;
+    border-radius: 10px;
+    text-decoration: none !important;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all .2s ease;
+    box-sizing: border-box;
+}
+
+.nav-link:hover,
+.action-link:hover {
     transform: translateY(-1px);
 }
 
-
-/* AGENDAR — DORADO */
-
-.st-key-nav_reservar_top div[data-testid="stPageLink"] a,
-.st-key-nav_reservar_hero div[data-testid="stPageLink"] a,
-.st-key-nav_reservar_final div[data-testid="stPageLink"] a {
-
-    background: #C59B52 !important;
-    border: 1px solid #C59B52 !important;
-    color: #FFFFFF !important;
+.nav-link-agendar,
+.action-link {
+    background: #C59B52;
+    border: 1px solid #C59B52;
+    color: white !important;
 }
 
-.st-key-nav_reservar_top div[data-testid="stPageLink"] a:hover,
-.st-key-nav_reservar_hero div[data-testid="stPageLink"] a:hover,
-.st-key-nav_reservar_final div[data-testid="stPageLink"] a:hover {
-
-    background: #B78C45 !important;
-    border-color: #B78C45 !important;
-    color: #FFFFFF !important;
+.nav-link-agendar:hover,
+.action-link:hover {
+    background: #B78C45;
+    border-color: #B78C45;
+    color: white !important;
 }
 
-
-/* ACCESO ABOGADOS */
-
-.st-key-nav_acceso div[data-testid="stPageLink"] a {
-
-    background: #FFFFFF !important;
-    border: 1px solid #D9DEE7 !important;
+.nav-link-acceso {
+    background: white;
+    border: 1px solid #D9DEE7;
     color: #12263F !important;
 }
 
-.st-key-nav_acceso div[data-testid="stPageLink"] a:hover {
-
-    background: #FFF9EC !important;
-    border-color: #C59B52 !important;
+.nav-link-acceso:hover {
+    background: #FFF9EC;
+    border-color: #C59B52;
     color: #A9823B !important;
 }
 
@@ -137,67 +141,42 @@ div[data-testid="stPageLink"] a:hover {
         );
 
     border-radius: 24px;
-    padding: 58px 58px;
+    padding: 58px;
     position: relative;
     overflow: hidden;
-
-    box-shadow:
-        0 18px 50px
-        rgba(18,38,63,.14);
+    box-shadow: 0 18px 50px rgba(18,38,63,.14);
 }
 
 .hero-wrap:after {
-
     content: "";
-
     position: absolute;
-
     width: 280px;
     height: 280px;
-
     border-radius: 50%;
-
-    background:
-        rgba(212,175,106,.10);
-
+    background: rgba(212,175,106,.10);
     right: -80px;
     top: -90px;
 }
 
 .hero-tag {
-
     display: inline-block;
-
-    background:
-        rgba(212,175,106,.13);
-
+    background: rgba(212,175,106,.13);
     color: #E6C987;
-
-    border:
-        1px solid
-        rgba(212,175,106,.32);
-
+    border: 1px solid rgba(212,175,106,.32);
     border-radius: 999px;
-
     padding: 7px 12px;
-
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.2px;
-
     margin-bottom: 19px;
 }
 
 .hero-title {
-
     color: white;
-
     font-size: 48px;
     line-height: 1.08;
     font-weight: 800;
-
     max-width: 760px;
-
     margin-bottom: 18px;
 }
 
@@ -206,78 +185,53 @@ div[data-testid="stPageLink"] a:hover {
 }
 
 .hero-description {
-
     color: #D2DCE6;
-
     font-size: 15px;
     line-height: 1.8;
-
     max-width: 670px;
 }
 
 .hero-detail {
-
     color: #9FB3C7;
-
     font-size: 11px;
-
     margin-top: 20px;
 }
 
 .hero-side {
-
     background: white;
-
     border-radius: 18px;
-
     padding: 26px;
-
-    box-shadow:
-        0 14px 35px
-        rgba(16,24,40,.10);
+    box-shadow: 0 14px 35px rgba(16,24,40,.10);
 }
 
 .hero-side-label {
-
     color: #A9823B;
-
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.1px;
-
     margin-bottom: 10px;
 }
 
 .hero-side-title {
-
     color: #12263F;
-
     font-size: 21px;
     font-weight: 800;
-
     margin-bottom: 8px;
 }
 
 .hero-side-text {
-
     color: #667085;
-
     font-size: 12px;
     line-height: 1.65;
 }
 
 .hero-side-time {
-
     color: #12263F;
-
     font-size: 14px;
     font-weight: 800;
-
     margin-top: 16px;
     padding-top: 15px;
-
-    border-top:
-        1px solid #ECEFF3;
+    border-top: 1px solid #ECEFF3;
 }
 
 
@@ -286,33 +240,24 @@ div[data-testid="stPageLink"] a:hover {
    ========================================================= */
 
 .section-kicker {
-
     color: #B68C45;
-
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.35px;
-
     margin-bottom: 7px;
 }
 
 .section-title {
-
     color: #101828;
-
     font-size: 30px;
     font-weight: 800;
-
     margin-bottom: 8px;
 }
 
 .section-text {
-
     color: #667085;
-
     font-size: 13px;
     line-height: 1.7;
-
     max-width: 780px;
 }
 
@@ -322,72 +267,42 @@ div[data-testid="stPageLink"] a:hover {
    ========================================================= */
 
 .service-card {
-
     background: white;
-
-    border:
-        1px solid #E4E7EC;
-
+    border: 1px solid #E4E7EC;
     border-radius: 16px;
-
     padding: 23px;
-
     min-height: 175px;
-
-    box-shadow:
-        0 6px 18px
-        rgba(16,24,40,.035);
-
+    box-shadow: 0 6px 18px rgba(16,24,40,.035);
     position: relative;
-
     overflow: hidden;
 }
 
 .service-card:before {
-
     content: "";
-
     position: absolute;
-
     height: 4px;
-
     left: 0;
     right: 0;
     top: 0;
-
-    background:
-        linear-gradient(
-            90deg,
-            #C59B52,
-            #E1C481
-        );
+    background: linear-gradient(90deg,#C59B52,#E1C481);
 }
 
 .service-icon {
-
     color: #C59B52;
-
     font-size: 22px;
-
     margin-bottom: 13px;
-
     font-weight: 800;
 }
 
 .service-title {
-
     color: #12263F;
-
     font-size: 16px;
     font-weight: 800;
-
     margin-bottom: 7px;
 }
 
 .service-text {
-
     color: #667085;
-
     font-size: 11px;
     line-height: 1.65;
 }
@@ -398,101 +313,62 @@ div[data-testid="stPageLink"] a:hover {
    ========================================================= */
 
 .area-card {
-
     background: #12263F;
-
     border-radius: 15px;
-
     padding: 20px;
-
     min-height: 130px;
-
-    border-bottom:
-        4px solid #D4AF6A;
+    border-bottom: 4px solid #D4AF6A;
 }
 
 .area-title {
-
     color: white;
-
     font-size: 14px;
     font-weight: 800;
-
     margin-bottom: 7px;
 }
 
 .area-text {
-
     color: #C5D1DC;
-
     font-size: 10.5px;
     line-height: 1.6;
 }
 
 
 /* =========================================================
-   CÓMO AGENDAR
+   PASOS
    ========================================================= */
 
 .step-card {
-
     background: white;
-
-    border:
-        1px solid #E4E7EC;
-
+    border: 1px solid #E4E7EC;
     border-radius: 16px;
-
     padding: 22px;
-
     min-height: 165px;
 }
 
 .step-number {
-
     width: 38px;
     height: 38px;
-
     border-radius: 11px;
-
-    background:
-        linear-gradient(
-            135deg,
-            #12263F,
-            #254D74
-        );
-
+    background: linear-gradient(135deg,#12263F,#254D74);
     color: white;
-
     display: flex;
-
     align-items: center;
     justify-content: center;
-
     font-size: 13px;
     font-weight: 800;
-
     margin-bottom: 15px;
-
-    box-shadow:
-        0 6px 14px
-        rgba(18,38,63,.15);
 }
 
 .step-title {
-
     color: #12263F;
-
     font-size: 15px;
     font-weight: 800;
-
     margin-bottom: 7px;
 }
 
 .step-text {
-
     color: #667085;
-
     font-size: 11px;
     line-height: 1.65;
 }
@@ -503,140 +379,84 @@ div[data-testid="stPageLink"] a:hover {
    ========================================================= */
 
 .about-panel {
-
-    background:
-        linear-gradient(
-            135deg,
-            #12263F 0%,
-            #183B5D 100%
-        );
-
+    background: linear-gradient(135deg,#12263F,#183B5D);
     border-radius: 22px;
-
     padding: 34px;
-
-    box-shadow:
-        0 15px 38px
-        rgba(18,38,63,.12);
+    box-shadow: 0 15px 38px rgba(18,38,63,.12);
 }
 
 .about-kicker {
-
     color: #DDBB76;
-
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.3px;
-
     margin-bottom: 8px;
 }
 
 .about-name {
-
     color: white;
-
     font-size: 28px;
     font-weight: 800;
-
     margin-bottom: 7px;
 }
 
 .about-role {
-
     color: #C9D5DF;
-
     font-size: 12px;
     line-height: 1.65;
-
     margin-bottom: 18px;
-
     font-weight: 600;
 }
 
 .about-text {
-
     color: #D3DCE5;
-
     font-size: 12px;
     line-height: 1.85;
 }
 
 .about-highlight {
-
     color: #E2BE75;
-
     font-weight: 700;
 }
 
-
-/* FOTO SERGIO */
-
 .st-key-foto_sergio [data-testid="stImage"] {
-
     background: #D4AF6A;
-
     padding: 5px;
-
     border-radius: 21px;
-
-    box-shadow:
-        0 14px 35px
-        rgba(16,24,40,.12);
 }
 
 .st-key-foto_sergio [data-testid="stImage"] img {
-
     border-radius: 16px;
 }
 
 
 /* =========================================================
-   CTA FINAL
+   CTA
    ========================================================= */
 
 .final-cta {
-
-    background:
-        linear-gradient(
-            115deg,
-            #B78C45 0%,
-            #D4AF6A 100%
-        );
-
+    background: linear-gradient(115deg,#B78C45,#D4AF6A);
     border-radius: 20px;
-
     padding: 34px 38px;
-
-    box-shadow:
-        0 15px 35px
-        rgba(181,139,69,.16);
 }
 
 .final-kicker {
-
     color: #61471E;
-
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.2px;
-
     margin-bottom: 7px;
 }
 
 .final-title {
-
     color: white;
-
     font-size: 27px;
     font-weight: 800;
-
     margin-bottom: 7px;
 }
 
 .final-text {
-
     color: #FFF9EC;
-
     font-size: 12px;
     line-height: 1.7;
 }
@@ -647,18 +467,12 @@ div[data-testid="stPageLink"] a:hover {
    ========================================================= */
 
 .footer {
-
     background: #10253B;
-
     border-radius: 14px;
-
     padding: 20px 24px;
-
     color: #BFCAD5;
-
     font-size: 10.5px;
     line-height: 1.8;
-
     margin-top: 42px;
 }
 
@@ -667,26 +481,32 @@ div[data-testid="stPageLink"] a:hover {
 }
 
 
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
-
 @media(max-width:900px) {
 
     .block-container {
-
         padding-left: 18px;
         padding-right: 18px;
     }
 
     .hero-wrap {
-
         padding: 38px 27px;
     }
 
     .hero-title {
-
         font-size: 34px;
+    }
+
+    .nav-publica {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .nav-publica-botones {
+        width: 100%;
+    }
+
+    .nav-link {
+        flex: 1;
     }
 }
 
@@ -698,69 +518,50 @@ div[data-testid="stPageLink"] a:hover {
 # NAVEGACIÓN
 # ============================================================
 
-logo, espacio, reserva, acceso = st.columns(
-    [1.55, 4.5, 1.35, 1.4],
-    vertical_alignment="center"
-)
+st.html("""
+<div class="nav-publica">
 
+    <div class="nav-publica-marca">
 
-with logo:
+        <div class="top-brand">
+            <span>NU</span> Abogados
+        </div>
 
-    st.html("""
-    <div class="top-brand">
-        <span>NU</span> Abogados
+        <div class="top-sub">
+            NAVARRO & URRA ABOGADOS
+        </div>
+
     </div>
 
-    <div class="top-sub">
-        NAVARRO & URRA ABOGADOS
+    <div class="nav-publica-botones">
+
+        <a
+            class="nav-link nav-link-agendar"
+            href="/publico_agendar"
+            target="_self"
+        >
+            📅 Agendar cita
+        </a>
+
+        <a
+            class="nav-link nav-link-acceso"
+            href="/acceso"
+            target="_self"
+        >
+            🔒 Acceso abogados
+        </a>
+
     </div>
-    """)
 
-
-# ============================================================
-# AGENDAR CITA
-# ============================================================
-
-with reserva:
-
-    with st.container(
-        key="nav_reservar_top"
-    ):
-
-        st.page_link(
-            "paginas/publico_agendar.py",
-            label="Agendar cita",
-            icon=":material/calendar_month:",
-            use_container_width=True
-        )
-
-
-# ============================================================
-# ACCESO ABOGADOS
-# ============================================================
-
-with acceso:
-
-    with st.container(
-        key="nav_acceso"
-    ):
-
-        st.page_link(
-            "paginas/acceso.py",
-            label="Acceso abogados",
-            icon=":material/lock:",
-            use_container_width=True
-        )
+</div>
+""")
 
 
 # ============================================================
 # HERO
 # ============================================================
 
-st.html(
-    "<div style='height:22px'></div>"
-)
-
+st.html("<div style='height:22px'></div>")
 
 hero_izq, hero_der = st.columns(
     [1.7, .75],
@@ -797,24 +598,18 @@ with hero_izq:
     </div>
     """)
 
+    st.html("<div style='height:12px'></div>")
 
-    b1, b2 = st.columns(
-        [1.05, 1.4]
-    )
-
-
-    with b1:
-
-        with st.container(
-            key="nav_reservar_hero"
-        ):
-
-            st.page_link(
-                "paginas/publico_agendar.py",
-                label="Ver horarios y agendar",
-                icon=":material/event_available:",
-                use_container_width=True
-            )
+    st.html("""
+    <a
+        class="action-link"
+        href="/publico_agendar"
+        target="_self"
+        style="max-width:300px;"
+    >
+        📅 Ver horarios y agendar
+    </a>
+    """)
 
 
 with hero_der:
@@ -843,11 +638,7 @@ with hero_der:
     </div>
     """)
 
-
-    st.html(
-        "<div style='height:15px'></div>"
-    )
-
+    st.html("<div style='height:15px'></div>")
 
     st.image(
         "assets/logo_estudio.jpg",
@@ -859,10 +650,7 @@ with hero_der:
 # SERVICIOS
 # ============================================================
 
-st.html(
-    "<div style='height:55px'></div>"
-)
-
+st.html("<div style='height:55px'></div>")
 
 st.html("""
 <div class="section-kicker">
@@ -879,11 +667,7 @@ st.html("""
 </div>
 """)
 
-
-st.html(
-    "<div style='height:18px'></div>"
-)
-
+st.html("<div style='height:18px'></div>")
 
 s1, s2, s3 = st.columns(
     3,
@@ -896,9 +680,7 @@ with s1:
     st.html("""
     <div class="service-card">
 
-        <div class="service-icon">
-            01
-        </div>
+        <div class="service-icon">01</div>
 
         <div class="service-title">
             Consulta inicial
@@ -918,9 +700,7 @@ with s2:
     st.html("""
     <div class="service-card">
 
-        <div class="service-icon">
-            02
-        </div>
+        <div class="service-icon">02</div>
 
         <div class="service-title">
             Seguimiento de casos
@@ -940,9 +720,7 @@ with s3:
     st.html("""
     <div class="service-card">
 
-        <div class="service-icon">
-            03
-        </div>
+        <div class="service-icon">03</div>
 
         <div class="service-title">
             Audiencias y trámites
@@ -961,10 +739,7 @@ with s3:
 # ÁREAS
 # ============================================================
 
-st.html(
-    "<div style='height:52px'></div>"
-)
-
+st.html("<div style='height:52px'></div>")
 
 st.html("""
 <div class="section-kicker">
@@ -976,11 +751,7 @@ st.html("""
 </div>
 """)
 
-
-st.html(
-    "<div style='height:16px'></div>"
-)
-
+st.html("<div style='height:16px'></div>")
 
 a1, a2, a3, a4 = st.columns(
     4,
@@ -1064,10 +835,7 @@ with a4:
 # CÓMO AGENDAR
 # ============================================================
 
-st.html(
-    "<div style='height:55px'></div>"
-)
-
+st.html("<div style='height:55px'></div>")
 
 st.html("""
 <div class="section-kicker">
@@ -1083,11 +851,7 @@ st.html("""
 </div>
 """)
 
-
-st.html(
-    "<div style='height:17px'></div>"
-)
-
+st.html("<div style='height:17px'></div>")
 
 p1, p2, p3 = st.columns(
     3,
@@ -1100,9 +864,7 @@ with p1:
     st.html("""
     <div class="step-card">
 
-        <div class="step-number">
-            1
-        </div>
+        <div class="step-number">1</div>
 
         <div class="step-title">
             Elija un horario
@@ -1122,9 +884,7 @@ with p2:
     st.html("""
     <div class="step-card">
 
-        <div class="step-number">
-            2
-        </div>
+        <div class="step-number">2</div>
 
         <div class="step-title">
             Complete sus datos
@@ -1144,9 +904,7 @@ with p3:
     st.html("""
     <div class="step-card">
 
-        <div class="step-number">
-            3
-        </div>
+        <div class="step-number">3</div>
 
         <div class="step-title">
             Reciba su confirmación
@@ -1165,10 +923,7 @@ with p3:
 # SOBRE EL ESTUDIO
 # ============================================================
 
-st.html(
-    "<div style='height:60px'></div>"
-)
-
+st.html("<div style='height:60px'></div>")
 
 foto, perfil = st.columns(
     [.72, 1.55],
@@ -1187,14 +942,12 @@ with foto:
             "assets/sergio_oficina.jpg"
         )
 
-
         if ruta_foto.exists():
 
             st.image(
                 str(ruta_foto),
                 width="stretch"
             )
-
 
         else:
 
@@ -1251,10 +1004,7 @@ with perfil:
 # CTA FINAL
 # ============================================================
 
-st.html(
-    "<div style='height:55px'></div>"
-)
-
+st.html("<div style='height:55px'></div>")
 
 cta1, cta2 = st.columns(
     [2.1, 1],
@@ -1287,16 +1037,15 @@ with cta1:
 
 with cta2:
 
-    with st.container(
-        key="nav_reservar_final"
-    ):
-
-        st.page_link(
-            "paginas/publico_agendar.py",
-            label="Ver horas disponibles",
-            icon=":material/calendar_month:",
-            use_container_width=True
-        )
+    st.html("""
+    <a
+        class="action-link"
+        href="/publico_agendar"
+        target="_self"
+    >
+        📅 Ver horas disponibles
+    </a>
+    """)
 
 
 # ============================================================
