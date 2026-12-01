@@ -1,6 +1,11 @@
 """
-Reserva pública: usa solo las funciones bloques_disponibles() y agendar_reunion(),
-que Supabase permite a visitantes sin sesión. No lee ninguna tabla de clientes.
+Reserva pública NU Abogados.
+
+La página pública utiliza únicamente:
+- bloques_disponibles()
+- agendar_reunion()
+
+No consulta directamente información privada de clientes.
 """
 
 import calendar
@@ -12,12 +17,12 @@ from lib import db, ui
 from lib.validaciones import MODALIDADES, normalizar_rut, validar_reserva
 
 
-# =========================================================
+# ============================================================
 # CONFIGURACIÓN
-# =========================================================
+# ============================================================
 
 VALOR_CONSULTA = "$30.000"
-DIAS_DISPONIBILIDAD = 30
+DIAS_DISPONIBILIDAD = 60
 
 MESES = {
     1: "Enero",
@@ -45,12 +50,11 @@ DIAS_SEMANA = [
 ]
 
 
-# =========================================================
+# ============================================================
 # FUNCIONES AUXILIARES
-# =========================================================
+# ============================================================
 
 def convertir_fecha(valor):
-    """Convierte una fecha recibida desde Supabase a date."""
 
     if isinstance(valor, datetime):
         return valor.date()
@@ -58,10 +62,13 @@ def convertir_fecha(valor):
     if isinstance(valor, date):
         return valor
 
-    return date.fromisoformat(str(valor)[:10])
+    return date.fromisoformat(
+        str(valor)[:10]
+    )
 
 
 def primer_dia_mes(fecha):
+
     return date(
         fecha.year,
         fecha.month,
@@ -70,7 +77,9 @@ def primer_dia_mes(fecha):
 
 
 def mes_anterior(fecha):
+
     if fecha.month == 1:
+
         return date(
             fecha.year - 1,
             12,
@@ -85,7 +94,9 @@ def mes_anterior(fecha):
 
 
 def mes_siguiente(fecha):
+
     if fecha.month == 12:
+
         return date(
             fecha.year + 1,
             1,
@@ -99,301 +110,525 @@ def mes_siguiente(fecha):
     )
 
 
-def fecha_del_bloque(bloque):
-    return convertir_fecha(
-        bloque["fecha"]
-    )
-
-
-# =========================================================
+# ============================================================
 # ESTILOS
-# =========================================================
+# ============================================================
 
-st.markdown(
-    """
-    <style>
+st.html("""
+<style>
+
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Manrope', sans-serif;
+}
+
+
+/* =========================================================
+   GENERAL
+   ========================================================= */
+
+.stApp {
+    background:
+        radial-gradient(
+            circle at top right,
+            rgba(212,175,106,.10),
+            transparent 30%
+        ),
+        #F7F8FA;
+}
+
+
+section[data-testid="stSidebar"] {
+    display: none;
+}
+
+
+[data-testid="stSidebarCollapsedControl"] {
+    display: none;
+}
+
+
+header[data-testid="stHeader"] {
+    background: transparent;
+}
+
+
+.block-container {
+    max-width: 1380px;
+    padding-top: 22px;
+    padding-bottom: 55px;
+    padding-left: 38px;
+    padding-right: 38px;
+}
+
+
+/* =========================================================
+   CABECERA
+   ========================================================= */
+
+.agenda-brand {
+    font-size: 21px;
+    font-weight: 800;
+    color: #102A43;
+    line-height: 1.1;
+}
+
+
+.agenda-brand span {
+    color: #C59B52;
+}
+
+
+.agenda-sub {
+    color: #8A94A6;
+    font-size: 10px;
+    margin-top: 4px;
+    letter-spacing: .5px;
+}
+
+
+.agenda-step {
+    text-align: right;
+    color: #667085;
+    font-size: 11px;
+    line-height: 1.7;
+    font-weight: 600;
+}
+
+
+.agenda-line {
+    height: 1px;
+    background: #E4E7EC;
+    margin-top: 18px;
+    margin-bottom: 30px;
+}
+
+
+/* =========================================================
+   TÍTULOS
+   ========================================================= */
+
+.section-kicker {
+    color: #B68C45;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.35px;
+    margin-bottom: 7px;
+}
+
+
+.section-title {
+    color: #101828;
+    font-size: 27px;
+    font-weight: 800;
+    margin-bottom: 7px;
+}
+
+
+.section-text {
+    color: #667085;
+    font-size: 12px;
+    line-height: 1.7;
+    margin-bottom: 21px;
+}
+
+
+/* =========================================================
+   PANEL CALENDARIO
+   ========================================================= */
+
+.calendar-panel {
+    background: white;
+    border: 1px solid #E4E7EC;
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 8px 25px rgba(16,24,40,.045);
+}
+
+
+.calendar-month {
+    color: #12263F;
+    text-align: center;
+    font-size: 19px;
+    font-weight: 800;
+    padding-top: 8px;
+}
+
+
+.calendar-day-name {
+    color: #8A94A6;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .6px;
+    padding: 10px 0 7px 0;
+}
+
+
+.calendar-legend {
+    color: #8A94A6;
+    font-size: 10.5px;
+    line-height: 1.6;
+    margin-top: 15px;
+}
+
+
+.hours-heading {
+    color: #12263F;
+    font-size: 14px;
+    font-weight: 800;
+    margin-top: 22px;
+    margin-bottom: 10px;
+}
+
+
+/* =========================================================
+   BOTONES CALENDARIO
+   ========================================================= */
+
+div.stButton > button {
+    border-radius: 10px;
+    min-height: 42px;
+    font-weight: 700;
+    transition: all .15s ease;
+}
+
+
+div.stButton > button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: #C59B52;
+    color: #9A742F;
+}
+
+
+div.stButton > button[kind="secondary"] {
+    background: white;
+    border: 1px solid #D9DEE7;
+    color: #12263F;
+}
+
+
+div.stButton > button[kind="primary"] {
+    background:
+        linear-gradient(
+            135deg,
+            #B78C45,
+            #D4AF6A
+        );
+    border: 1px solid #C59B52;
+    color: white;
+}
+
+
+div.stButton > button:disabled {
+    background: #F7F8FA;
+    border: 1px solid #EAECF0;
+    color: #B3BAC5;
+    opacity: 1;
+}
+
+
+/* =========================================================
+   FORMULARIO
+   ========================================================= */
+
+.form-panel {
+    background: #12263F;
+    border-radius: 18px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+}
+
+
+.form-panel-kicker {
+    color: #DDBB76;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    margin-bottom: 6px;
+}
+
+
+.form-panel-title {
+    color: white;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+
+.form-panel-text {
+    color: #C9D5DF;
+    font-size: 11px;
+    line-height: 1.6;
+    margin-top: 5px;
+}
+
+
+.selected-box {
+    background: #FFF9EC;
+    border: 1px solid #E9D6A8;
+    border-radius: 12px;
+    padding: 15px 17px;
+    margin-bottom: 18px;
+}
+
+
+.selected-label {
+    color: #A9823B;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .7px;
+    margin-bottom: 4px;
+}
+
+
+.selected-value {
+    color: #12263F;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+
+div[data-testid="stForm"] {
+    background: white;
+    border: 1px solid #E4E7EC;
+    border-radius: 16px;
+    padding: 22px;
+}
+
+
+div[data-baseweb="input"] > div {
+    border-radius: 9px;
+}
+
+
+textarea {
+    border-radius: 9px !important;
+}
+
+
+div[data-testid="stFormSubmitButton"] button {
+    min-height: 44px;
+    border-radius: 10px;
+    font-weight: 800;
+}
+
+
+div[data-testid="stFormSubmitButton"] button[kind="primary"] {
+    background:
+        linear-gradient(
+            115deg,
+            #B78C45 0%,
+            #D4AF6A 100%
+        );
+    border: 1px solid #C59B52;
+    color: white;
+}
+
+
+div[data-testid="stFormSubmitButton"] button[kind="primary"]:hover {
+    background:
+        linear-gradient(
+            115deg,
+            #A97F3B 0%,
+            #C59B52 100%
+        );
+    border-color: #B78C45;
+}
+
+
+/* =========================================================
+   VALOR CONSULTA
+   ========================================================= */
+
+.price-box {
+    background: #F7F8FA;
+    border: 1px solid #E4E7EC;
+    border-radius: 11px;
+    padding: 13px 15px;
+    margin-top: 13px;
+    margin-bottom: 15px;
+}
+
+
+.price-title {
+    color: #12263F;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+
+.price-text {
+    color: #667085;
+    font-size: 10px;
+    margin-top: 3px;
+}
+
+
+/* =========================================================
+   CONFIRMACIÓN
+   ========================================================= */
+
+.success-card {
+    background:
+        linear-gradient(
+            125deg,
+            #0D2239 0%,
+            #122E4D 55%,
+            #173C60 100%
+        );
+    border-radius: 22px;
+    padding: 36px;
+    color: white;
+    box-shadow: 0 16px 40px rgba(18,38,63,.12);
+}
+
+
+.success-kicker {
+    color: #DDBB76;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    margin-bottom: 8px;
+}
+
+
+.success-title {
+    color: white;
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 7px;
+}
+
+
+.success-text {
+    color: #C9D5DF;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+
+.reservation-code {
+    background: #FFF9EC;
+    border: 1px solid #E7D09E;
+    border-radius: 14px;
+    padding: 18px;
+    margin-top: 20px;
+    margin-bottom: 20px;
+}
+
+
+.code-label {
+    color: #A9823B;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+
+.code-value {
+    color: #12263F;
+    font-size: 24px;
+    font-weight: 800;
+    margin-top: 3px;
+}
+
+
+.summary-card {
+    background: white;
+    border: 1px solid #E4E7EC;
+    border-radius: 16px;
+    padding: 22px;
+}
+
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 12px 0;
+    border-bottom: 1px solid #EAECF0;
+}
+
+
+.summary-row:last-child {
+    border-bottom: none;
+}
+
+
+.summary-label {
+    color: #667085;
+    font-size: 11px;
+}
+
+
+.summary-value {
+    color: #12263F;
+    font-size: 11px;
+    font-weight: 800;
+    text-align: right;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media(max-width:900px) {
 
     .block-container {
-        max-width: 1250px;
-        padding-top: 2rem;
-        padding-bottom: 3rem;
+        padding-left: 18px;
+        padding-right: 18px;
     }
 
-    .section-title {
-        font-size: 22px;
-        font-weight: 700;
-        color: #17233c;
-        margin-bottom: 4px;
-    }
+}
 
-    .section-subtitle {
-        font-size: 14px;
-        color: #727272;
-        margin-bottom: 22px;
-    }
+</style>
+""")
 
-    .calendar-title {
-        text-align: center;
-        font-size: 18px;
-        font-weight: 700;
-        color: #17233c;
-        padding-top: 9px;
-    }
 
-    .calendar-day-name {
-        text-align: center;
-        font-size: 12px;
-        font-weight: 700;
-        color: #777777;
-        padding: 8px 0;
-    }
+# ============================================================
+# CABECERA
+# ============================================================
 
-    .hours-title {
-        font-size: 15px;
-        font-weight: 700;
-        color: #17233c;
-        margin-top: 18px;
-        margin-bottom: 10px;
-    }
-
-    .selected-box {
-        background: #f7f8fa;
-        border: 1px solid #e1e5ea;
-        border-radius: 10px;
-        padding: 15px 17px;
-        margin-bottom: 20px;
-    }
-
-    .selected-label {
-        color: #777777;
-        font-size: 12px;
-        margin-bottom: 3px;
-    }
-
-    .selected-value {
-        color: #17233c;
-        font-size: 15px;
-        font-weight: 600;
-    }
-
-    .calendar-legend {
-        font-size: 12px;
-        color: #777777;
-        margin-top: 12px;
-    }
-
-    .success-icon {
-        width: 58px;
-        height: 58px;
-        border-radius: 50%;
-        background: #edf7f1;
-        color: #27794b;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 29px;
-        font-weight: 600;
-        margin: 5px auto 18px auto;
-    }
-
-    .success-title {
-        text-align: center;
-        font-size: 30px;
-        font-weight: 700;
-        color: #17233c;
-        margin-bottom: 6px;
-    }
-
-    .success-subtitle {
-        text-align: center;
-        color: #747474;
-        font-size: 15px;
-        margin-bottom: 30px;
-    }
-
-    .reservation-code {
-        text-align: center;
-        background: #f6f7f9;
-        border: 1px solid #e1e4e8;
-        border-radius: 12px;
-        padding: 18px;
-        margin-bottom: 25px;
-    }
-
-    .reservation-code-label {
-        color: #737373;
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-    }
-
-    .reservation-code-value {
-        color: #17233c;
-        font-size: 25px;
-        font-weight: 700;
-        margin-top: 5px;
-    }
-
-    .summary-card {
-        background: #ffffff;
-        border: 1px solid #e4e7eb;
-        border-radius: 14px;
-        padding: 22px 24px;
-        margin-bottom: 20px;
-    }
-
-    .summary-row {
-        display: flex;
-        justify-content: space-between;
-        gap: 20px;
-        padding: 13px 0;
-        border-bottom: 1px solid #eeeeee;
-    }
-
-    .summary-row:last-child {
-        border-bottom: none;
-    }
-
-    .summary-label {
-        color: #777777;
-        font-size: 14px;
-    }
-
-    .summary-value {
-        color: #20242c;
-        font-size: 14px;
-        font-weight: 600;
-        text-align: right;
-    }
-
-    .price-box {
-        background: #f8f8f8;
-        border: 1px solid #eeeeee;
-        border-radius: 10px;
-        padding: 16px;
-        margin-top: 18px;
-        margin-bottom: 18px;
-    }
-
-    .price-title {
-        font-weight: 600;
-        color: #17233c;
-        margin-bottom: 5px;
-    }
-
-    .price-text {
-        font-size: 13px;
-        color: #686868;
-    }
-
-    div[data-testid="stForm"] {
-        border: none;
-        padding: 0;
-    }
-
-    div[data-baseweb="input"] > div {
-        border-radius: 8px;
-    }
-
-    textarea {
-        border-radius: 8px !important;
-    }
-
-    div.stButton > button,
-    div[data-testid="stFormSubmitButton"] button {
-        border-radius: 8px;
-        min-height: 42px;
-        font-weight: 600;
-    }
-
-    div[data-testid="stFormSubmitButton"] button[kind="primary"] {
-        background: #17233c;
-        border-color: #17233c;
-    }
-
-    div[data-testid="stFormSubmitButton"] button[kind="primary"]:hover {
-        background: #223252;
-        border-color: #223252;
-    }
-
-    @media (max-width: 700px) {
-
-        .block-container {
-            padding-top: 1rem;
-        }
-
-        .success-title {
-            font-size: 25px;
-        }
-
-        .summary-row {
-            flex-direction: column;
-            gap: 3px;
-        }
-
-        .summary-value {
-            text-align: left;
-        }
-    }
-
-    </style>
-    """,
-    unsafe_allow_html=True,
+logo, espacio, paso = st.columns(
+    [1.6, 3.4, 2],
+    vertical_alignment="center",
 )
 
 
-# =========================================================
-# CABECERA
-# =========================================================
+with logo:
 
-def mostrar_cabecera(confirmacion=False):
+    st.html("""
+    <div class="agenda-brand">
+        <span>NU</span> Abogados
+    </div>
 
-    col_logo, col_info = st.columns(
-        [1, 1]
-    )
-
-    with col_logo:
-        st.markdown(
-            "### NU Abogados"
-        )
-
-    with col_info:
-
-        if confirmacion:
-
-            st.markdown(
-                "<div style='"
-                "text-align:right;"
-                "color:#777;"
-                "font-size:13px;"
-                "line-height:1.6;"
-                "padding-top:10px;'>"
-                "Paso 3 de 3 · Confirmación"
-                "</div>",
-                unsafe_allow_html=True,
-            )
-
-        else:
-
-            st.markdown(
-                "<div style='"
-                "text-align:right;"
-                "color:#777;"
-                "font-size:13px;"
-                "line-height:1.6;"
-                "padding-top:8px;'>"
-                "Paso 1 y 2 de 3 · Reuniones de 1 hora<br>"
-                "Lunes a viernes · 9:00 a 16:00"
-                "</div>",
-                unsafe_allow_html=True,
-            )
-
-    st.divider()
+    <div class="agenda-sub">
+        NAVARRO & URRA ABOGADOS
+    </div>
+    """)
 
 
-# =========================================================
+with paso:
+
+    st.html("""
+    <div class="agenda-step">
+        PASO 1 Y 2 DE 3<br>
+        Reuniones de 1 hora · Lunes a viernes · 09:00 a 16:00 hrs.
+    </div>
+    """)
+
+
+st.html(
+    '<div class="agenda-line"></div>'
+)
+
+
+# ============================================================
 # CONFIRMACIÓN
-# =========================================================
+# ============================================================
 
 if st.session_state.get(
     "reserva_ok"
@@ -401,130 +636,111 @@ if st.session_state.get(
 
     r = st.session_state.reserva_ok
 
-    mostrar_cabecera(
-        confirmacion=True
+    st.html("""
+    <div class="success-card">
+
+        <div class="success-kicker">
+            RESERVA CONFIRMADA
+        </div>
+
+        <div class="success-title">
+            Tu reunión está agendada
+        </div>
+
+        <div class="success-text">
+            Guarda este resumen. El horario ya quedó
+            reservado para ti.
+        </div>
+
+    </div>
+    """)
+
+    st.html(
+        f"""
+        <div class="reservation-code">
+
+            <div class="code-label">
+                N° DE RESERVA
+            </div>
+
+            <div class="code-value">
+                {r["codigo"]}
+            </div>
+
+        </div>
+        """
     )
 
-    st.markdown(
-        "<div class='success-icon'>✓</div>",
-        unsafe_allow_html=True,
+    st.html(
+        f"""
+        <div class="summary-card">
+
+            <div class="summary-row">
+                <div class="summary-label">
+                    Fecha
+                </div>
+
+                <div class="summary-value">
+                    {ui.fecha_larga(r["fecha"])}
+                </div>
+            </div>
+
+            <div class="summary-row">
+                <div class="summary-label">
+                    Horario
+                </div>
+
+                <div class="summary-value">
+                    {ui.hora(r["inicio"])}
+                    a
+                    {ui.hora(r["fin"])}
+                </div>
+            </div>
+
+            <div class="summary-row">
+                <div class="summary-label">
+                    Modalidad
+                </div>
+
+                <div class="summary-value">
+                    {str(r["modalidad"]).capitalize()}
+                </div>
+            </div>
+
+            <div class="summary-row">
+                <div class="summary-label">
+                    A nombre de
+                </div>
+
+                <div class="summary-value">
+                    {r.get("nombre", "")}
+                </div>
+            </div>
+
+        </div>
+        """
     )
 
-    st.markdown(
-        "<div class='success-title'>"
-        "Tu reunión está agendada"
-        "</div>",
-        unsafe_allow_html=True,
-    )
-
-    st.markdown(
-        "<div class='success-subtitle'>"
-        "Tu hora quedó reservada. "
-        "Guarda este resumen de tu reserva."
-        "</div>",
-        unsafe_allow_html=True,
-    )
-
-    st.markdown(
-        f"<div class='reservation-code'>"
-        f"<div class='reservation-code-label'>"
-        f"N° de reserva"
-        f"</div>"
-        f"<div class='reservation-code-value'>"
-        f"{r['codigo']}"
-        f"</div>"
-        f"</div>",
-        unsafe_allow_html=True,
-    )
-
-    st.markdown(
-        f"<div class='summary-card'>"
-
-        f"<div class='summary-row'>"
-        f"<div class='summary-label'>"
-        f"Fecha"
-        f"</div>"
-        f"<div class='summary-value'>"
-        f"{ui.fecha_larga(r['fecha'])}"
-        f"</div>"
-        f"</div>"
-
-        f"<div class='summary-row'>"
-        f"<div class='summary-label'>"
-        f"Horario"
-        f"</div>"
-        f"<div class='summary-value'>"
-        f"{ui.hora(r['inicio'])} "
-        f"a "
-        f"{ui.hora(r['fin'])}"
-        f"</div>"
-        f"</div>"
-
-        f"<div class='summary-row'>"
-        f"<div class='summary-label'>"
-        f"Modalidad"
-        f"</div>"
-        f"<div class='summary-value'>"
-        f"{str(r['modalidad']).capitalize()}"
-        f"</div>"
-        f"</div>"
-
-        f"<div class='summary-row'>"
-        f"<div class='summary-label'>"
-        f"A nombre de"
-        f"</div>"
-        f"<div class='summary-value'>"
-        f"{r.get('nombre', '')}"
-        f"</div>"
-        f"</div>"
-
-        f"</div>",
-        unsafe_allow_html=True,
-    )
-
-    st.markdown(
-        f"<div class='price-box'>"
-        f"<div class='price-title'>"
-        f"Valor de la consulta: "
-        f"{VALOR_CONSULTA}"
-        f"</div>"
-        f"<div class='price-text'>"
-        f"El pago se realiza por transferencia."
-        f"</div>"
-        f"</div>",
-        unsafe_allow_html=True,
+    st.html(
+        "<div style='height:18px'></div>"
     )
 
     st.info(
-        "Si necesita cambiar o cancelar su hora, "
-        "comuníquese directamente con el estudio "
-        "e indique su número de reserva."
+        "Si necesitas cambiar o cancelar tu hora, "
+        "comunícate directamente con el estudio "
+        "e indica tu número de reserva."
     )
 
     c1, c2 = st.columns(2)
 
     with c1:
 
-        if st.button(
-            "← Volver al inicio",
+        st.page_link(
+            "publico_inicio.py",
+            label="Volver al inicio",
+            icon=":material/home:",
             use_container_width=True,
-        ):
-
-            del st.session_state.reserva_ok
-
-            st.session_state.pop(
-                "fecha_seleccionada",
-                None,
-            )
-
-            st.session_state.pop(
-                "bloque_seleccionado",
-                None,
-            )
-
-            st.switch_page(
-                "pages/publico_inicio.py"
-            )
+        )
 
     with c2:
 
@@ -551,16 +767,9 @@ if st.session_state.get(
     st.stop()
 
 
-# =========================================================
-# CABECERA PRINCIPAL
-# =========================================================
-
-mostrar_cabecera()
-
-
-# =========================================================
-# CARGAR DISPONIBILIDAD
-# =========================================================
+# ============================================================
+# CONSULTAR DISPONIBILIDAD
+# ============================================================
 
 hoy = date.today()
 
@@ -570,6 +779,7 @@ hasta = (
         days=DIAS_DISPONIBILIDAD
     )
 )
+
 
 try:
 
@@ -594,16 +804,17 @@ except Exception:
 bloques = bloques or []
 
 
-# =========================================================
-# AGRUPAR BLOQUES POR FECHA
-# =========================================================
+# ============================================================
+# AGRUPAR BLOQUES
+# ============================================================
 
 por_fecha = {}
 
+
 for bloque_db in bloques:
 
-    fecha = fecha_del_bloque(
-        bloque_db
+    fecha = convertir_fecha(
+        bloque_db["fecha"]
     )
 
     por_fecha.setdefault(
@@ -623,9 +834,9 @@ for fecha in por_fecha:
     )
 
 
-# =========================================================
-# INICIALIZAR MES DEL CALENDARIO
-# =========================================================
+# ============================================================
+# CONFIGURAR MES
+# ============================================================
 
 mes_minimo = primer_dia_mes(
     hoy
@@ -662,9 +873,9 @@ mes_actual = (
 )
 
 
-# =========================================================
-# VALIDAR FECHA SELECCIONADA
-# =========================================================
+# ============================================================
+# FECHA SELECCIONADA
+# ============================================================
 
 fecha_seleccionada = (
     st.session_state.get(
@@ -678,9 +889,11 @@ fechas_del_mes = sorted(
         fecha
         for fecha in por_fecha
         if (
-            fecha.year == mes_actual.year
+            fecha.year
+            == mes_actual.year
             and
-            fecha.month == mes_actual.month
+            fecha.month
+            == mes_actual.month
         )
     ]
 )
@@ -688,12 +901,9 @@ fechas_del_mes = sorted(
 
 if (
     fecha_seleccionada is None
-    or fecha_seleccionada
-    not in por_fecha
-    or fecha_seleccionada.year
-    != mes_actual.year
-    or fecha_seleccionada.month
-    != mes_actual.month
+    or fecha_seleccionada not in por_fecha
+    or fecha_seleccionada.year != mes_actual.year
+    or fecha_seleccionada.month != mes_actual.month
 ):
 
     if fechas_del_mes:
@@ -716,446 +926,429 @@ fecha_seleccionada = (
 )
 
 
-# =========================================================
-# CONTENIDO PRINCIPAL
-# =========================================================
+# ============================================================
+# CONTENIDO
+# ============================================================
 
-col_calendario, col_datos = st.columns(
-    [1.15, 0.85],
+col_calendario, col_formulario = st.columns(
+    [1.25, .85],
     gap="large",
 )
 
 
-# =========================================================
-# PASO 1 — CALENDARIO MENSUAL
-# =========================================================
+# ============================================================
+# PASO 1
+# ============================================================
 
 with col_calendario:
 
-    st.markdown(
-        "<div class='section-title'>"
-        "1. Elige un horario"
-        "</div>",
-        unsafe_allow_html=True,
-    )
+    st.html("""
+    <div class="section-kicker">
+        DISPONIBILIDAD
+    </div>
 
-    st.markdown(
-        "<div class='section-subtitle'>"
-        "Selecciona una fecha del calendario "
-        "para ver sus horarios disponibles."
-        "</div>",
-        unsafe_allow_html=True,
-    )
+    <div class="section-title">
+        1. Elige un horario
+    </div>
 
+    <div class="section-text">
+        Selecciona una fecha del calendario para revisar
+        sus horas disponibles.
+    </div>
+    """)
 
-    # -----------------------------------------------------
-    # NAVEGACIÓN DEL MES
-    # -----------------------------------------------------
+    with st.container(
+        border=True
+    ):
 
-    nav_izq, nav_centro, nav_der = (
-        st.columns(
+        # ----------------------------------------------------
+        # NAVEGACIÓN DEL MES
+        # ----------------------------------------------------
+
+        nav1, nav2, nav3 = st.columns(
             [1, 4, 1]
         )
-    )
 
-    with nav_izq:
+        with nav1:
 
-        if st.button(
-            "‹",
-            key="mes_anterior",
-            disabled=(
-                mes_actual
-                <= mes_minimo
-            ),
-            use_container_width=True,
+            if st.button(
+                "‹",
+                key="mes_anterior",
+                disabled=(
+                    mes_actual
+                    <= mes_minimo
+                ),
+                use_container_width=True,
+            ):
+
+                st.session_state[
+                    "mes_calendario"
+                ] = mes_anterior(
+                    mes_actual
+                )
+
+                st.session_state.pop(
+                    "bloque_seleccionado",
+                    None,
+                )
+
+                st.rerun()
+
+
+        with nav2:
+
+            st.html(
+                f"""
+                <div class="calendar-month">
+                    {MESES[mes_actual.month]} {mes_actual.year}
+                </div>
+                """
+            )
+
+
+        with nav3:
+
+            if st.button(
+                "›",
+                key="mes_siguiente",
+                disabled=(
+                    mes_actual
+                    >= mes_maximo
+                ),
+                use_container_width=True,
+            ):
+
+                st.session_state[
+                    "mes_calendario"
+                ] = mes_siguiente(
+                    mes_actual
+                )
+
+                st.session_state.pop(
+                    "bloque_seleccionado",
+                    None,
+                )
+
+                st.rerun()
+
+
+        # ----------------------------------------------------
+        # ENCABEZADOS
+        # ----------------------------------------------------
+
+        encabezados = st.columns(7)
+
+
+        for i, nombre in enumerate(
+            DIAS_SEMANA
         ):
 
-            st.session_state[
-                "mes_calendario"
-            ] = mes_anterior(
-                mes_actual
-            )
+            with encabezados[i]:
 
-            st.session_state.pop(
-                "bloque_seleccionado",
-                None,
-            )
-
-            st.rerun()
+                st.html(
+                    f"""
+                    <div class="calendar-day-name">
+                        {nombre}
+                    </div>
+                    """
+                )
 
 
-    with nav_centro:
+        # ----------------------------------------------------
+        # CALENDARIO
+        # ----------------------------------------------------
 
-        st.markdown(
-            f"<div class='calendar-title'>"
-            f"{MESES[mes_actual.month]} "
-            f"{mes_actual.year}"
-            f"</div>",
-            unsafe_allow_html=True,
+        calendario = calendar.Calendar(
+            firstweekday=0
         )
 
 
-    with nav_der:
-
-        if st.button(
-            "›",
-            key="mes_siguiente",
-            disabled=(
-                mes_actual
-                >= mes_maximo
-            ),
-            use_container_width=True,
-        ):
-
-            st.session_state[
-                "mes_calendario"
-            ] = mes_siguiente(
-                mes_actual
+        semanas = (
+            calendario.monthdayscalendar(
+                mes_actual.year,
+                mes_actual.month,
             )
-
-            st.session_state.pop(
-                "bloque_seleccionado",
-                None,
-            )
-
-            st.rerun()
-
-
-    # -----------------------------------------------------
-    # NOMBRES DE LOS DÍAS
-    # -----------------------------------------------------
-
-    columnas_semana = st.columns(7)
-
-    for indice, nombre_dia in enumerate(
-        DIAS_SEMANA
-    ):
-
-        with columnas_semana[indice]:
-
-            st.markdown(
-                f"<div class='calendar-day-name'>"
-                f"{nombre_dia}"
-                f"</div>",
-                unsafe_allow_html=True,
-            )
-
-
-    # -----------------------------------------------------
-    # CALENDARIO
-    # -----------------------------------------------------
-
-    calendario = calendar.Calendar(
-        firstweekday=0
-    )
-
-    semanas = (
-        calendario.monthdayscalendar(
-            mes_actual.year,
-            mes_actual.month,
         )
-    )
 
 
-    for numero_semana, semana in enumerate(
-        semanas
-    ):
+        for semana in semanas:
 
-        columnas = st.columns(7)
-
-        for indice_dia, numero_dia in enumerate(
-            semana
-        ):
-
-            with columnas[indice_dia]:
-
-                if numero_dia == 0:
-
-                    st.write("")
-
-                    continue
+            columnas = st.columns(7)
 
 
-                fecha_dia = date(
-                    mes_actual.year,
-                    mes_actual.month,
-                    numero_dia,
-                )
+            for indice, numero_dia in enumerate(
+                semana
+            ):
+
+                with columnas[indice]:
+
+                    if numero_dia == 0:
+
+                        st.write("")
+
+                        continue
 
 
-                bloques_dia = por_fecha.get(
-                    fecha_dia,
-                    [],
-                )
+                    fecha_dia = date(
+                        mes_actual.year,
+                        mes_actual.month,
+                        numero_dia,
+                    )
 
 
-                tiene_horas = (
-                    len(bloques_dia) > 0
-                )
-
-
-                seleccionada = (
-                    fecha_seleccionada
-                    == fecha_dia
-                )
-
-
-                dentro_rango = (
-                    hoy
-                    <= fecha_dia
-                    <= hasta
-                )
-
-
-                if tiene_horas:
-
-                    if seleccionada:
-
-                        texto_boton = (
-                            f"✓ {numero_dia}"
+                    bloques_dia = (
+                        por_fecha.get(
+                            fecha_dia,
+                            [],
                         )
+                    )
 
-                    else:
 
-                        texto_boton = str(
+                    disponible = (
+                        len(bloques_dia)
+                        > 0
+                    )
+
+
+                    seleccionada = (
+                        fecha_dia
+                        == fecha_seleccionada
+                    )
+
+
+                    if disponible:
+
+                        texto = str(
                             numero_dia
                         )
 
 
-                    if st.button(
-                        texto_boton,
-                        key=(
-                            f"dia_"
-                            f"{fecha_dia.isoformat()}"
-                        ),
-                        use_container_width=True,
-                    ):
+                        if st.button(
+                            texto,
+                            key=(
+                                f"dia_"
+                                f"{fecha_dia.isoformat()}"
+                            ),
+                            type=(
+                                "primary"
+                                if seleccionada
+                                else "secondary"
+                            ),
+                            use_container_width=True,
+                        ):
 
-                        st.session_state[
-                            "fecha_seleccionada"
-                        ] = fecha_dia
+                            st.session_state[
+                                "fecha_seleccionada"
+                            ] = fecha_dia
 
-                        st.session_state.pop(
-                            "bloque_seleccionado",
-                            None,
+                            st.session_state.pop(
+                                "bloque_seleccionado",
+                                None,
+                            )
+
+                            st.rerun()
+
+
+                        cantidad = len(
+                            bloques_dia
                         )
 
-                        st.rerun()
+
+                        st.caption(
+                            f"{cantidad} "
+                            f"{'hora' if cantidad == 1 else 'horas'}"
+                        )
 
 
-                    cantidad = len(
-                        bloques_dia
-                    )
+                    else:
 
-
-                    st.caption(
-                        f"{cantidad} "
-                        f"{'hora' if cantidad == 1 else 'horas'}"
-                    )
-
-
-                else:
-
-                    st.button(
-                        str(numero_dia),
-                        key=(
-                            f"dia_disabled_"
-                            f"{fecha_dia.isoformat()}"
-                        ),
-                        disabled=True,
-                        use_container_width=True,
-                    )
-
-                    if dentro_rango:
+                        st.button(
+                            str(numero_dia),
+                            key=(
+                                "no_disponible_"
+                                f"{fecha_dia.isoformat()}"
+                            ),
+                            disabled=True,
+                            use_container_width=True,
+                        )
 
                         st.caption(
                             "Sin horas"
                         )
 
-                    else:
 
-                        st.caption("")
-
-
-    st.markdown(
-        "<div class='calendar-legend'>"
-        "Los días habilitados tienen horas "
-        "disponibles para reservar."
-        "</div>",
-        unsafe_allow_html=True,
-    )
+        st.html("""
+        <div class="calendar-legend">
+            Los días destacados en dorado tienen
+            horarios disponibles para reservar.
+        </div>
+        """)
 
 
-    # -----------------------------------------------------
-    # HORARIOS DE LA FECHA
-    # -----------------------------------------------------
-
-    if fecha_seleccionada:
-
-        st.markdown(
-            f"<div class='hours-title'>"
-            f"Horarios para "
-            f"{ui.fecha_larga(fecha_seleccionada)}"
-            f"</div>",
-            unsafe_allow_html=True,
-        )
-
-
-        bloques_dia = por_fecha.get(
-            fecha_seleccionada,
-            [],
-        )
-
-
-        if bloques_dia:
-
-            columnas_horas = st.columns(
-                2
-            )
-
-
-            for indice, b in enumerate(
-                bloques_dia
-            ):
-
-                id_bloque = str(
-                    b["id_bloque"]
-                )
-
-
-                seleccionado = (
-                    st.session_state.get(
-                        "bloque_seleccionado"
-                    )
-                    is not None
-                    and
-                    str(
-                        st.session_state[
-                            "bloque_seleccionado"
-                        ]["id_bloque"]
-                    )
-                    == id_bloque
-                )
-
-
-                etiqueta = (
-                    f"{ui.hora(b['hora_inicio'])}"
-                    f" – "
-                    f"{ui.hora(b['hora_fin'])}"
-                )
-
-
-                if seleccionado:
-
-                    etiqueta = (
-                        f"✓ {etiqueta}"
-                    )
-
-
-                with columnas_horas[
-                    indice % 2
-                ]:
-
-                    if st.button(
-                        etiqueta,
-                        key=(
-                            f"hora_"
-                            f"{id_bloque}"
-                        ),
-                        use_container_width=True,
-                    ):
-
-                        st.session_state[
-                            "bloque_seleccionado"
-                        ] = b
-
-                        st.rerun()
-
-
-        else:
-
-            st.info(
-                "No hay horarios disponibles "
-                "para esta fecha."
-            )
-
-
-    elif not bloques:
-
-        st.info(
-            "Actualmente no hay horas disponibles "
-            "en los próximos 30 días."
-        )
-
-
-# =========================================================
-# PASO 2 — DATOS
-# =========================================================
-
-with col_datos:
-
-    st.markdown(
-        "<div class='section-title'>"
-        "2. Tus datos"
-        "</div>",
-        unsafe_allow_html=True,
-    )
-
-    st.markdown(
-        "<div class='section-subtitle'>"
-        "Completa la información para "
-        "reservar tu reunión."
-        "</div>",
-        unsafe_allow_html=True,
-    )
-
-
-    bloque = st.session_state.get(
-        "bloque_seleccionado"
-    )
-
-
-    # -----------------------------------------------------
-    # SIN HORA SELECCIONADA
-    # -----------------------------------------------------
-
-    if not bloque:
+        # ----------------------------------------------------
+        # HORAS
+        # ----------------------------------------------------
 
         if fecha_seleccionada:
 
-            st.info(
-                "Ahora selecciona uno de los "
-                "horarios disponibles del día."
-            )
-
-        else:
-
-            st.info(
-                "Selecciona primero una fecha "
-                "con disponibilidad."
+            st.html(
+                f"""
+                <div class="hours-heading">
+                    Horarios disponibles ·
+                    {ui.fecha_larga(fecha_seleccionada)}
+                </div>
+                """
             )
 
 
-    # -----------------------------------------------------
-    # HORA SELECCIONADA
-    # -----------------------------------------------------
+            bloques_dia = (
+                por_fecha.get(
+                    fecha_seleccionada,
+                    [],
+                )
+            )
+
+
+            if bloques_dia:
+
+                columnas_horas = (
+                    st.columns(2)
+                )
+
+
+                for i, b in enumerate(
+                    bloques_dia
+                ):
+
+                    seleccionado = (
+                        st.session_state.get(
+                            "bloque_seleccionado"
+                        )
+                        is not None
+                        and
+                        str(
+                            st.session_state[
+                                "bloque_seleccionado"
+                            ]["id_bloque"]
+                        )
+                        ==
+                        str(
+                            b["id_bloque"]
+                        )
+                    )
+
+
+                    texto_hora = (
+                        f"{ui.hora(b['hora_inicio'])}"
+                        f" – "
+                        f"{ui.hora(b['hora_fin'])}"
+                    )
+
+
+                    with columnas_horas[
+                        i % 2
+                    ]:
+
+                        if st.button(
+                            texto_hora,
+                            key=(
+                                "hora_"
+                                f"{b['id_bloque']}"
+                            ),
+                            type=(
+                                "primary"
+                                if seleccionado
+                                else "secondary"
+                            ),
+                            use_container_width=True,
+                        ):
+
+                            st.session_state[
+                                "bloque_seleccionado"
+                            ] = b
+
+                            st.rerun()
+
+
+        elif not bloques:
+
+            st.info(
+                "Actualmente no hay horarios "
+                "disponibles para reservar."
+            )
+
+
+# ============================================================
+# PASO 2
+# ============================================================
+
+with col_formulario:
+
+    st.html("""
+    <div class="section-kicker">
+        DATOS DE RESERVA
+    </div>
+
+    <div class="section-title">
+        2. Tus datos
+    </div>
+
+    <div class="section-text">
+        Completa la información necesaria para
+        reservar tu reunión con el estudio.
+    </div>
+    """)
+
+
+    bloque = (
+        st.session_state.get(
+            "bloque_seleccionado"
+        )
+    )
+
+
+    if not bloque:
+
+        st.html("""
+        <div class="form-panel">
+
+            <div class="form-panel-kicker">
+                SELECCIONA UNA HORA
+            </div>
+
+            <div class="form-panel-title">
+                Aún no has elegido un horario
+            </div>
+
+            <div class="form-panel-text">
+                Selecciona primero una fecha y luego
+                una de las horas disponibles del calendario.
+            </div>
+
+        </div>
+        """)
+
 
     else:
 
-        st.markdown(
-            f"<div class='selected-box'>"
-            f"<div class='selected-label'>"
-            f"Horario seleccionado"
-            f"</div>"
-            f"<div class='selected-value'>"
-            f"{ui.fecha_larga(bloque['fecha'])}"
-            f" · "
-            f"{ui.hora(bloque['hora_inicio'])}"
-            f" a "
-            f"{ui.hora(bloque['hora_fin'])}"
-            f"</div>"
-            f"</div>",
-            unsafe_allow_html=True,
+        st.html(
+            f"""
+            <div class="selected-box">
+
+                <div class="selected-label">
+                    HORARIO SELECCIONADO
+                </div>
+
+                <div class="selected-value">
+                    {ui.fecha_larga(bloque["fecha"])}
+                    ·
+                    {ui.hora(bloque["hora_inicio"])}
+                    a
+                    {ui.hora(bloque["hora_fin"])}
+                </div>
+
+            </div>
+            """
         )
 
 
@@ -1220,25 +1413,21 @@ with col_datos:
             )
 
 
-            st.markdown(
-                f"<div style='"
-                f"margin-top:12px;"
-                f"margin-bottom:16px;"
-                f"color:#555;"
-                f"font-size:13px;'>"
+            st.html(
+                f"""
+                <div class="price-box">
 
-                f"<strong>"
-                f"Valor de la consulta:"
-                f"</strong> "
-                f"{VALOR_CONSULTA}"
+                    <div class="price-title">
+                        Valor de la consulta:
+                        {VALOR_CONSULTA}
+                    </div>
 
-                f"<br>"
+                    <div class="price-text">
+                        El pago se realiza mediante transferencia.
+                    </div>
 
-                f"El pago se realiza por "
-                f"transferencia."
-
-                f"</div>",
-                unsafe_allow_html=True,
+                </div>
+                """
             )
 
 
@@ -1253,20 +1442,22 @@ with col_datos:
 
             st.caption(
                 "No necesitas crear una cuenta. "
-                "Al confirmar, el horario queda "
+                "Al confirmar, el horario quedará "
                 "reservado para ti."
             )
 
 
-        # =================================================
+        # ====================================================
         # PROCESAR RESERVA
-        # =================================================
+        # ====================================================
 
         if enviar:
 
             datos = {
                 "id_bloque": (
-                    bloque["id_bloque"]
+                    bloque[
+                        "id_bloque"
+                    ]
                 ),
                 "rut": normalizar_rut(
                     rut
