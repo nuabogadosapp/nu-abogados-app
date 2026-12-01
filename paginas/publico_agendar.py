@@ -235,17 +235,8 @@ header[data-testid="stHeader"] {
 
 
 /* =========================================================
-   PANEL CALENDARIO
+   CALENDARIO
    ========================================================= */
-
-.calendar-panel {
-    background: white;
-    border: 1px solid #E4E7EC;
-    border-radius: 18px;
-    padding: 24px;
-    box-shadow: 0 8px 25px rgba(16,24,40,.045);
-}
-
 
 .calendar-month {
     color: #12263F;
@@ -284,7 +275,7 @@ header[data-testid="stHeader"] {
 
 
 /* =========================================================
-   BOTONES CALENDARIO
+   BOTONES
    ========================================================= */
 
 div.stButton > button {
@@ -297,8 +288,6 @@ div.stButton > button {
 
 div.stButton > button:hover:not(:disabled) {
     transform: translateY(-1px);
-    border-color: #C59B52;
-    color: #9A742F;
 }
 
 
@@ -309,15 +298,35 @@ div.stButton > button[kind="secondary"] {
 }
 
 
+div.stButton > button[kind="secondary"]:hover {
+    border-color: #C59B52;
+    color: #9A742F;
+}
+
+
 div.stButton > button[kind="primary"] {
     background:
         linear-gradient(
             135deg,
             #B78C45,
             #D4AF6A
-        );
-    border: 1px solid #C59B52;
-    color: white;
+        ) !important;
+
+    border: 1px solid #C59B52 !important;
+    color: white !important;
+}
+
+
+div.stButton > button[kind="primary"]:hover {
+    background:
+        linear-gradient(
+            135deg,
+            #A97F3B,
+            #C59B52
+        ) !important;
+
+    border-color: #B78C45 !important;
+    color: white !important;
 }
 
 
@@ -408,33 +417,32 @@ textarea {
 }
 
 
-div[data-testid="stFormSubmitButton"] button {
-    min-height: 44px;
-    border-radius: 10px;
-    font-weight: 800;
+/* =========================================================
+   RADIO BUTTONS
+   ========================================================= */
+
+div[role="radiogroup"] {
+    gap: 14px;
 }
 
 
-div[data-testid="stFormSubmitButton"] button[kind="primary"] {
-    background:
-        linear-gradient(
-            115deg,
-            #B78C45 0%,
-            #D4AF6A 100%
-        );
-    border: 1px solid #C59B52;
-    color: white;
+/* círculo exterior */
+div[role="radiogroup"] label[data-baseweb="radio"] > div:first-child {
+    border-color: #C59B52 !important;
 }
 
 
-div[data-testid="stFormSubmitButton"] button[kind="primary"]:hover {
-    background:
-        linear-gradient(
-            115deg,
-            #A97F3B 0%,
-            #C59B52 100%
-        );
-    border-color: #B78C45;
+/* radio seleccionado */
+div[role="radiogroup"] label[data-baseweb="radio"] input:checked + div {
+    background-color: #C59B52 !important;
+    border-color: #C59B52 !important;
+}
+
+
+/* alternativa adicional para versiones nuevas de Streamlit */
+div[role="radiogroup"] svg {
+    color: #C59B52 !important;
+    fill: #C59B52 !important;
 }
 
 
@@ -443,8 +451,8 @@ div[data-testid="stFormSubmitButton"] button[kind="primary"]:hover {
    ========================================================= */
 
 .price-box {
-    background: #F7F8FA;
-    border: 1px solid #E4E7EC;
+    background: #FFF9EC !important;
+    border: 1px solid #E9D6A8 !important;
     border-radius: 11px;
     padding: 13px 15px;
     margin-top: 13px;
@@ -453,16 +461,57 @@ div[data-testid="stFormSubmitButton"] button[kind="primary"]:hover {
 
 
 .price-title {
-    color: #12263F;
+    color: #12263F !important;
     font-size: 11px;
     font-weight: 800;
 }
 
 
 .price-text {
-    color: #667085;
+    color: #667085 !important;
     font-size: 10px;
     margin-top: 3px;
+}
+
+
+/* =========================================================
+   BOTÓN CONFIRMAR
+   ========================================================= */
+
+div[data-testid="stFormSubmitButton"] button {
+    min-height: 44px;
+    border-radius: 10px;
+    font-weight: 800;
+}
+
+
+div[data-testid="stFormSubmitButton"] button[kind="primary"] {
+
+    background:
+        linear-gradient(
+            115deg,
+            #B78C45 0%,
+            #D4AF6A 100%
+        ) !important;
+
+    border: 1px solid #C59B52 !important;
+
+    color: white !important;
+}
+
+
+div[data-testid="stFormSubmitButton"] button[kind="primary"]:hover {
+
+    background:
+        linear-gradient(
+            115deg,
+            #A97F3B 0%,
+            #C59B52 100%
+        ) !important;
+
+    border-color: #B78C45 !important;
+
+    color: white !important;
 }
 
 
@@ -478,10 +527,14 @@ div[data-testid="stFormSubmitButton"] button[kind="primary"]:hover {
             #122E4D 55%,
             #173C60 100%
         );
+
     border-radius: 22px;
     padding: 36px;
     color: white;
-    box-shadow: 0 16px 40px rgba(18,38,63,.12);
+
+    box-shadow:
+        0 16px 40px
+        rgba(18,38,63,.12);
 }
 
 
@@ -927,7 +980,7 @@ fecha_seleccionada = (
 
 
 # ============================================================
-# CONTENIDO
+# CONTENIDO PRINCIPAL
 # ============================================================
 
 col_calendario, col_formulario = st.columns(
@@ -937,7 +990,7 @@ col_calendario, col_formulario = st.columns(
 
 
 # ============================================================
-# PASO 1
+# PASO 1 — CALENDARIO
 # ============================================================
 
 with col_calendario:
@@ -960,10 +1013,6 @@ with col_calendario:
     with st.container(
         border=True
     ):
-
-        # ----------------------------------------------------
-        # NAVEGACIÓN DEL MES
-        # ----------------------------------------------------
 
         nav1, nav2, nav3 = st.columns(
             [1, 4, 1]
@@ -1032,9 +1081,9 @@ with col_calendario:
                 st.rerun()
 
 
-        # ----------------------------------------------------
-        # ENCABEZADOS
-        # ----------------------------------------------------
+        # ====================================================
+        # ENCABEZADOS DE SEMANA
+        # ====================================================
 
         encabezados = st.columns(7)
 
@@ -1054,9 +1103,9 @@ with col_calendario:
                 )
 
 
-        # ----------------------------------------------------
+        # ====================================================
         # CALENDARIO
-        # ----------------------------------------------------
+        # ====================================================
 
         calendario = calendar.Calendar(
             firstweekday=0
@@ -1118,13 +1167,8 @@ with col_calendario:
 
                     if disponible:
 
-                        texto = str(
-                            numero_dia
-                        )
-
-
                         if st.button(
-                            texto,
+                            str(numero_dia),
                             key=(
                                 f"dia_"
                                 f"{fecha_dia.isoformat()}"
@@ -1185,9 +1229,9 @@ with col_calendario:
         """)
 
 
-        # ----------------------------------------------------
-        # HORAS
-        # ----------------------------------------------------
+        # ====================================================
+        # HORAS DISPONIBLES
+        # ====================================================
 
         if fecha_seleccionada:
 
@@ -1279,7 +1323,7 @@ with col_calendario:
 
 
 # ============================================================
-# PASO 2
+# PASO 2 — FORMULARIO
 # ============================================================
 
 with col_formulario:
