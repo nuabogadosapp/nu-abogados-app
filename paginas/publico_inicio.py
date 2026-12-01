@@ -6,6 +6,7 @@ import streamlit as st
 # ============================================================
 # ESTILOS
 # ============================================================
+
 st.html("""
 <style>
 
@@ -29,8 +30,21 @@ section[data-testid="stSidebar"] {
     display: none;
 }
 
+/* =========================================================
+   IMPORTANTE:
+   ELIMINA COMPLETAMENTE LA BARRA SUPERIOR DE STREAMLIT
+   ========================================================= */
+
 header[data-testid="stHeader"] {
-    background: transparent;
+    display: none !important;
+}
+
+[data-testid="stToolbar"] {
+    display: none !important;
+}
+
+[data-testid="stDecoration"] {
+    display: none !important;
 }
 
 .block-container {
@@ -111,7 +125,7 @@ div[data-testid="stPageLink"] a:hover {
 }
 
 
-/* BOTONES DE AGENDAR INFERIORES */
+/* BOTONES INFERIORES */
 
 .st-key-nav_reservar_hero div[data-testid="stPageLink"] a,
 .st-key-nav_reservar_final div[data-testid="stPageLink"] a {
@@ -140,6 +154,7 @@ div[data-testid="stPageLink"] a:hover {
             #122E4D 55%,
             #173C60 100%
         );
+
     border-radius: 24px;
     padding: 58px 58px;
     position: relative;
@@ -588,6 +603,7 @@ with acceso:
 st.html(
     "<div style='height:22px'></div>"
 )
+
 
 hero_izq, hero_der = st.columns(
     [1.7, .75],
