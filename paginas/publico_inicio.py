@@ -64,6 +64,47 @@ header[data-testid="stHeader"] {
     letter-spacing: .5px;
 }
 
+
+/* Botones superiores */
+
+.st-key-nav_reservar_top_btn button {
+    background: #C59B52 !important;
+    border: 1px solid #C59B52 !important;
+    color: white !important;
+    border-radius: 10px !important;
+    min-height: 42px !important;
+    font-weight: 700 !important;
+    transition: all .2s ease;
+}
+
+.st-key-nav_reservar_top_btn button:hover {
+    background: #B78C45 !important;
+    border-color: #B78C45 !important;
+    color: white !important;
+    transform: translateY(-1px);
+}
+
+
+.st-key-nav_acceso_btn button {
+    background: white !important;
+    border: 1px solid #D9DEE7 !important;
+    color: #12263F !important;
+    border-radius: 10px !important;
+    min-height: 42px !important;
+    font-weight: 700 !important;
+    transition: all .2s ease;
+}
+
+.st-key-nav_acceso_btn button:hover {
+    background: #FFF9EC !important;
+    border-color: #C59B52 !important;
+    color: #A9823B !important;
+    transform: translateY(-1px);
+}
+
+
+/* Page links que se mantienen en HERO y CTA final */
+
 div[data-testid="stPageLink"] a {
     border-radius: 10px !important;
     min-height: 42px;
@@ -75,18 +116,11 @@ div[data-testid="stPageLink"] a:hover {
     transform: translateY(-1px);
 }
 
-.st-key-nav_reservar_top div[data-testid="stPageLink"] a,
 .st-key-nav_reservar_hero div[data-testid="stPageLink"] a,
 .st-key-nav_reservar_final div[data-testid="stPageLink"] a {
     background: #C59B52 !important;
     border: 1px solid #C59B52 !important;
     color: white !important;
-}
-
-.st-key-nav_acceso div[data-testid="stPageLink"] a {
-    background: white !important;
-    border: 1px solid #D9DEE7 !important;
-    color: #12263F !important;
 }
 
 
@@ -397,6 +431,7 @@ div[data-testid="stPageLink"] a:hover {
 
 
 /* FOTO SERGIO */
+
 .st-key-foto_sergio [data-testid="stImage"] {
     background: #D4AF6A;
     padding: 5px;
@@ -494,10 +529,12 @@ div[data-testid="stPageLink"] a:hover {
 # ============================================================
 # NAVEGACIÓN
 # ============================================================
+
 logo, espacio, reserva, acceso = st.columns(
     [1.55, 4.5, 1.35, 1.4],
     vertical_alignment="center"
 )
+
 
 with logo:
 
@@ -514,38 +551,40 @@ with logo:
 
 with reserva:
 
-    with st.container(
-        key="nav_reservar_top"
+    if st.button(
+        "Agendar cita",
+        icon=":material/calendar_month:",
+        key="nav_reservar_top_btn",
+        use_container_width=True
     ):
 
-        st.page_link(
-            "paginas/publico_agendar.py",
-            label="Agendar cita",
-            icon=":material/calendar_month:",
-            use_container_width=True
+        st.switch_page(
+            "paginas/publico_agendar.py"
         )
 
 
 with acceso:
 
-    with st.container(
-        key="nav_acceso"
+    if st.button(
+        "Acceso abogados",
+        icon=":material/lock:",
+        key="nav_acceso_btn",
+        use_container_width=True
     ):
 
-        st.page_link(
-            "paginas/acceso.py",
-            label="Acceso abogados",
-            icon=":material/lock:",
-            use_container_width=True
+        st.switch_page(
+            "paginas/acceso.py"
         )
 
 
 # ============================================================
 # HERO
 # ============================================================
+
 st.html(
     "<div style='height:22px'></div>"
 )
+
 
 hero_izq, hero_der = st.columns(
     [1.7, .75],
@@ -643,6 +682,7 @@ with hero_der:
 # ============================================================
 # SERVICIOS
 # ============================================================
+
 st.html(
     "<div style='height:55px'></div>"
 )
@@ -744,6 +784,7 @@ with s3:
 # ============================================================
 # ÁREAS
 # ============================================================
+
 st.html(
     "<div style='height:52px'></div>"
 )
@@ -846,6 +887,7 @@ with a4:
 # ============================================================
 # CÓMO AGENDAR
 # ============================================================
+
 st.html(
     "<div style='height:55px'></div>"
 )
@@ -946,6 +988,7 @@ with p3:
 # ============================================================
 # SOBRE EL ESTUDIO
 # ============================================================
+
 st.html(
     "<div style='height:60px'></div>"
 )
@@ -1030,6 +1073,7 @@ with perfil:
 # ============================================================
 # CTA FINAL
 # ============================================================
+
 st.html(
     "<div style='height:55px'></div>"
 )
@@ -1081,6 +1125,7 @@ with cta2:
 # ============================================================
 # FOOTER
 # ============================================================
+
 st.html("""
 <div class="footer">
 
