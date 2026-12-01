@@ -455,23 +455,19 @@ textarea:focus {
 
 /* =========================================================
    RADIO PRESENCIAL / ONLINE
-   Elimina el rojo del tema por defecto de Streamlit
    ========================================================= */
 
-/* HTML radio */
 div[data-testid="stRadio"] input[type="radio"] {
     accent-color: #C59B52 !important;
 }
 
 
-/* BaseWeb */
 div[data-testid="stRadio"]
 [data-baseweb="radio"] > div:first-child {
     border-color: #C59B52 !important;
 }
 
 
-/* Círculo seleccionado */
 div[data-testid="stRadio"]
 [data-baseweb="radio"]
 div[aria-hidden="true"] {
@@ -479,21 +475,18 @@ div[aria-hidden="true"] {
 }
 
 
-/* Elementos SVG internos */
 div[data-testid="stRadio"] svg {
     color: #C59B52 !important;
     fill: #C59B52 !important;
 }
 
 
-/* Selector adicional para versiones de Streamlit */
 div[data-testid="stRadio"]
 input:checked ~ div {
     border-color: #C59B52 !important;
 }
 
 
-/* Marca interior */
 div[data-testid="stRadio"]
 input:checked + div {
     background-color: #C59B52 !important;
@@ -531,7 +524,6 @@ input:checked + div {
 
 /* =========================================================
    BOTÓN CONFIRMAR REUNIÓN
-   Selectores más específicos para eliminar el rojo
    ========================================================= */
 
 div[data-testid="stFormSubmitButton"] {
@@ -593,7 +585,6 @@ form button[kind="primary"]:hover {
 }
 
 
-/* Texto dentro del botón */
 div[data-testid="stFormSubmitButton"] button p {
     color: #FFFFFF !important;
 }
@@ -709,6 +700,30 @@ div[data-testid="stFormSubmitButton"] button p {
 
 
 /* =========================================================
+   VOLVER AL INICIO
+   ========================================================= */
+
+.st-key-volver_inicio_top div[data-testid="stPageLink"] a {
+    background: #FFFFFF !important;
+    border: 1px solid #D9DEE7 !important;
+    color: #12263F !important;
+    border-radius: 10px !important;
+    min-height: 42px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    transition: all .15s ease !important;
+}
+
+
+.st-key-volver_inicio_top div[data-testid="stPageLink"] a:hover {
+    background: #FFF9EC !important;
+    border-color: #C59B52 !important;
+    color: #A9823B !important;
+    transform: translateY(-1px);
+}
+
+
+/* =========================================================
    RESPONSIVE
    ========================================================= */
 
@@ -729,8 +744,8 @@ div[data-testid="stFormSubmitButton"] button p {
 # CABECERA
 # ============================================================
 
-logo, espacio, paso = st.columns(
-    [1.6, 3.4, 2],
+logo, espacio, volver, paso = st.columns(
+    [1.6, 2.2, 1.15, 2],
     vertical_alignment="center",
 )
 
@@ -746,6 +761,20 @@ with logo:
         NAVARRO & URRA ABOGADOS
     </div>
     """)
+
+
+with volver:
+
+    with st.container(
+        key="volver_inicio_top"
+    ):
+
+        st.page_link(
+            "paginas/publico_inicio.py",
+            label="Volver al inicio",
+            icon=":material/arrow_back:",
+            use_container_width=True,
+        )
 
 
 with paso:
