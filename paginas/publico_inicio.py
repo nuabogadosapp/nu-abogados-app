@@ -6,6 +6,7 @@ import streamlit as st
 # ============================================================
 # ESTILOS
 # ============================================================
+
 st.html("""
 <style>
 
@@ -17,7 +18,11 @@ html, body, [class*="css"] {
 
 .stApp {
     background:
-        radial-gradient(circle at top right, rgba(212,175,106,.12), transparent 30%),
+        radial-gradient(
+            circle at top right,
+            rgba(212,175,106,.12),
+            transparent 30%
+        ),
         #F7F8FA;
 }
 
@@ -65,62 +70,56 @@ header[data-testid="stHeader"] {
 }
 
 
-/* Botones superiores */
-
-.st-key-nav_reservar_top_btn button {
-    background: #C59B52 !important;
-    border: 1px solid #C59B52 !important;
-    color: white !important;
-    border-radius: 10px !important;
-    min-height: 42px !important;
-    font-weight: 700 !important;
-    transition: all .2s ease;
-}
-
-.st-key-nav_reservar_top_btn button:hover {
-    background: #B78C45 !important;
-    border-color: #B78C45 !important;
-    color: white !important;
-    transform: translateY(-1px);
-}
-
-
-.st-key-nav_acceso_btn button {
-    background: white !important;
-    border: 1px solid #D9DEE7 !important;
-    color: #12263F !important;
-    border-radius: 10px !important;
-    min-height: 42px !important;
-    font-weight: 700 !important;
-    transition: all .2s ease;
-}
-
-.st-key-nav_acceso_btn button:hover {
-    background: #FFF9EC !important;
-    border-color: #C59B52 !important;
-    color: #A9823B !important;
-    transform: translateY(-1px);
-}
-
-
-/* Page links que se mantienen en HERO y CTA final */
+/* Page links */
 
 div[data-testid="stPageLink"] a {
     border-radius: 10px !important;
-    min-height: 42px;
+    min-height: 42px !important;
     font-weight: 700 !important;
-    transition: all .2s ease;
+    transition: all .2s ease !important;
+    text-decoration: none !important;
 }
 
 div[data-testid="stPageLink"] a:hover {
     transform: translateY(-1px);
 }
 
+
+/* AGENDAR — DORADO */
+
+.st-key-nav_reservar_top div[data-testid="stPageLink"] a,
 .st-key-nav_reservar_hero div[data-testid="stPageLink"] a,
 .st-key-nav_reservar_final div[data-testid="stPageLink"] a {
+
     background: #C59B52 !important;
     border: 1px solid #C59B52 !important;
-    color: white !important;
+    color: #FFFFFF !important;
+}
+
+.st-key-nav_reservar_top div[data-testid="stPageLink"] a:hover,
+.st-key-nav_reservar_hero div[data-testid="stPageLink"] a:hover,
+.st-key-nav_reservar_final div[data-testid="stPageLink"] a:hover {
+
+    background: #B78C45 !important;
+    border-color: #B78C45 !important;
+    color: #FFFFFF !important;
+}
+
+
+/* ACCESO ABOGADOS */
+
+.st-key-nav_acceso div[data-testid="stPageLink"] a {
+
+    background: #FFFFFF !important;
+    border: 1px solid #D9DEE7 !important;
+    color: #12263F !important;
+}
+
+.st-key-nav_acceso div[data-testid="stPageLink"] a:hover {
+
+    background: #FFF9EC !important;
+    border-color: #C59B52 !important;
+    color: #A9823B !important;
 }
 
 
@@ -136,43 +135,69 @@ div[data-testid="stPageLink"] a:hover {
             #122E4D 55%,
             #173C60 100%
         );
+
     border-radius: 24px;
     padding: 58px 58px;
     position: relative;
     overflow: hidden;
-    box-shadow: 0 18px 50px rgba(18,38,63,.14);
+
+    box-shadow:
+        0 18px 50px
+        rgba(18,38,63,.14);
 }
 
 .hero-wrap:after {
+
     content: "";
+
     position: absolute;
+
     width: 280px;
     height: 280px;
+
     border-radius: 50%;
-    background: rgba(212,175,106,.10);
+
+    background:
+        rgba(212,175,106,.10);
+
     right: -80px;
     top: -90px;
 }
 
 .hero-tag {
+
     display: inline-block;
-    background: rgba(212,175,106,.13);
+
+    background:
+        rgba(212,175,106,.13);
+
     color: #E6C987;
-    border: 1px solid rgba(212,175,106,.32);
+
+    border:
+        1px solid
+        rgba(212,175,106,.32);
+
     border-radius: 999px;
+
     padding: 7px 12px;
+
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.2px;
+
     margin-bottom: 19px;
 }
 
 .hero-title {
+
     color: white;
+
     font-size: 48px;
     line-height: 1.08;
     font-weight: 800;
+
     max-width: 760px;
+
     margin-bottom: 18px;
 }
 
@@ -181,53 +206,78 @@ div[data-testid="stPageLink"] a:hover {
 }
 
 .hero-description {
+
     color: #D2DCE6;
+
     font-size: 15px;
     line-height: 1.8;
+
     max-width: 670px;
 }
 
 .hero-detail {
+
     color: #9FB3C7;
+
     font-size: 11px;
+
     margin-top: 20px;
 }
 
 .hero-side {
+
     background: white;
+
     border-radius: 18px;
+
     padding: 26px;
-    box-shadow: 0 14px 35px rgba(16,24,40,.10);
+
+    box-shadow:
+        0 14px 35px
+        rgba(16,24,40,.10);
 }
 
 .hero-side-label {
+
     color: #A9823B;
+
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.1px;
+
     margin-bottom: 10px;
 }
 
 .hero-side-title {
+
     color: #12263F;
+
     font-size: 21px;
     font-weight: 800;
+
     margin-bottom: 8px;
 }
 
 .hero-side-text {
+
     color: #667085;
+
     font-size: 12px;
     line-height: 1.65;
 }
 
 .hero-side-time {
+
     color: #12263F;
+
     font-size: 14px;
     font-weight: 800;
+
     margin-top: 16px;
     padding-top: 15px;
-    border-top: 1px solid #ECEFF3;
+
+    border-top:
+        1px solid #ECEFF3;
 }
 
 
@@ -236,24 +286,33 @@ div[data-testid="stPageLink"] a:hover {
    ========================================================= */
 
 .section-kicker {
+
     color: #B68C45;
+
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.35px;
+
     margin-bottom: 7px;
 }
 
 .section-title {
+
     color: #101828;
+
     font-size: 30px;
     font-weight: 800;
+
     margin-bottom: 8px;
 }
 
 .section-text {
+
     color: #667085;
+
     font-size: 13px;
     line-height: 1.7;
+
     max-width: 780px;
 }
 
@@ -263,46 +322,72 @@ div[data-testid="stPageLink"] a:hover {
    ========================================================= */
 
 .service-card {
+
     background: white;
-    border: 1px solid #E4E7EC;
+
+    border:
+        1px solid #E4E7EC;
+
     border-radius: 16px;
+
     padding: 23px;
+
     min-height: 175px;
-    box-shadow: 0 6px 18px rgba(16,24,40,.035);
+
+    box-shadow:
+        0 6px 18px
+        rgba(16,24,40,.035);
+
     position: relative;
+
     overflow: hidden;
 }
 
 .service-card:before {
+
     content: "";
+
     position: absolute;
+
     height: 4px;
+
     left: 0;
     right: 0;
     top: 0;
-    background: linear-gradient(
-        90deg,
-        #C59B52,
-        #E1C481
-    );
+
+    background:
+        linear-gradient(
+            90deg,
+            #C59B52,
+            #E1C481
+        );
 }
 
 .service-icon {
+
     color: #C59B52;
+
     font-size: 22px;
+
     margin-bottom: 13px;
+
     font-weight: 800;
 }
 
 .service-title {
+
     color: #12263F;
+
     font-size: 16px;
     font-weight: 800;
+
     margin-bottom: 7px;
 }
 
 .service-text {
+
     color: #667085;
+
     font-size: 11px;
     line-height: 1.65;
 }
@@ -313,22 +398,33 @@ div[data-testid="stPageLink"] a:hover {
    ========================================================= */
 
 .area-card {
+
     background: #12263F;
+
     border-radius: 15px;
+
     padding: 20px;
+
     min-height: 130px;
-    border-bottom: 4px solid #D4AF6A;
+
+    border-bottom:
+        4px solid #D4AF6A;
 }
 
 .area-title {
+
     color: white;
+
     font-size: 14px;
     font-weight: 800;
+
     margin-bottom: 7px;
 }
 
 .area-text {
+
     color: #C5D1DC;
+
     font-size: 10.5px;
     line-height: 1.6;
 }
@@ -339,41 +435,64 @@ div[data-testid="stPageLink"] a:hover {
    ========================================================= */
 
 .step-card {
+
     background: white;
-    border: 1px solid #E4E7EC;
+
+    border:
+        1px solid #E4E7EC;
+
     border-radius: 16px;
+
     padding: 22px;
+
     min-height: 165px;
 }
 
 .step-number {
+
     width: 38px;
     height: 38px;
+
     border-radius: 11px;
-    background: linear-gradient(
-        135deg,
-        #12263F,
-        #254D74
-    );
+
+    background:
+        linear-gradient(
+            135deg,
+            #12263F,
+            #254D74
+        );
+
     color: white;
+
     display: flex;
+
     align-items: center;
     justify-content: center;
+
     font-size: 13px;
     font-weight: 800;
+
     margin-bottom: 15px;
-    box-shadow: 0 6px 14px rgba(18,38,63,.15);
+
+    box-shadow:
+        0 6px 14px
+        rgba(18,38,63,.15);
 }
 
 .step-title {
+
     color: #12263F;
+
     font-size: 15px;
     font-weight: 800;
+
     margin-bottom: 7px;
 }
 
 .step-text {
+
     color: #667085;
+
     font-size: 11px;
     line-height: 1.65;
 }
@@ -384,48 +503,68 @@ div[data-testid="stPageLink"] a:hover {
    ========================================================= */
 
 .about-panel {
+
     background:
         linear-gradient(
             135deg,
             #12263F 0%,
             #183B5D 100%
         );
+
     border-radius: 22px;
+
     padding: 34px;
-    box-shadow: 0 15px 38px rgba(18,38,63,.12);
+
+    box-shadow:
+        0 15px 38px
+        rgba(18,38,63,.12);
 }
 
 .about-kicker {
+
     color: #DDBB76;
+
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.3px;
+
     margin-bottom: 8px;
 }
 
 .about-name {
+
     color: white;
+
     font-size: 28px;
     font-weight: 800;
+
     margin-bottom: 7px;
 }
 
 .about-role {
+
     color: #C9D5DF;
+
     font-size: 12px;
     line-height: 1.65;
+
     margin-bottom: 18px;
+
     font-weight: 600;
 }
 
 .about-text {
+
     color: #D3DCE5;
+
     font-size: 12px;
     line-height: 1.85;
 }
 
 .about-highlight {
+
     color: #E2BE75;
+
     font-weight: 700;
 }
 
@@ -433,13 +572,20 @@ div[data-testid="stPageLink"] a:hover {
 /* FOTO SERGIO */
 
 .st-key-foto_sergio [data-testid="stImage"] {
+
     background: #D4AF6A;
+
     padding: 5px;
+
     border-radius: 21px;
-    box-shadow: 0 14px 35px rgba(16,24,40,.12);
+
+    box-shadow:
+        0 14px 35px
+        rgba(16,24,40,.12);
 }
 
 .st-key-foto_sergio [data-testid="stImage"] img {
+
     border-radius: 16px;
 }
 
@@ -449,34 +595,48 @@ div[data-testid="stPageLink"] a:hover {
    ========================================================= */
 
 .final-cta {
+
     background:
         linear-gradient(
             115deg,
             #B78C45 0%,
             #D4AF6A 100%
         );
+
     border-radius: 20px;
+
     padding: 34px 38px;
-    box-shadow: 0 15px 35px rgba(181,139,69,.16);
+
+    box-shadow:
+        0 15px 35px
+        rgba(181,139,69,.16);
 }
 
 .final-kicker {
+
     color: #61471E;
+
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.2px;
+
     margin-bottom: 7px;
 }
 
 .final-title {
+
     color: white;
+
     font-size: 27px;
     font-weight: 800;
+
     margin-bottom: 7px;
 }
 
 .final-text {
+
     color: #FFF9EC;
+
     font-size: 12px;
     line-height: 1.7;
 }
@@ -487,12 +647,18 @@ div[data-testid="stPageLink"] a:hover {
    ========================================================= */
 
 .footer {
+
     background: #10253B;
+
     border-radius: 14px;
+
     padding: 20px 24px;
+
     color: #BFCAD5;
+
     font-size: 10.5px;
     line-height: 1.8;
+
     margin-top: 42px;
 }
 
@@ -508,18 +674,20 @@ div[data-testid="stPageLink"] a:hover {
 @media(max-width:900px) {
 
     .block-container {
+
         padding-left: 18px;
         padding-right: 18px;
     }
 
     .hero-wrap {
+
         padding: 38px 27px;
     }
 
     .hero-title {
+
         font-size: 34px;
     }
-
 }
 
 </style>
@@ -549,31 +717,39 @@ with logo:
     """)
 
 
+# ============================================================
+# AGENDAR CITA
+# ============================================================
+
 with reserva:
 
-    if st.button(
-        "Agendar cita",
-        icon=":material/calendar_month:",
-        key="nav_reservar_top_btn",
-        use_container_width=True
+    with st.container(
+        key="nav_reservar_top"
     ):
 
-        st.switch_page(
-            "paginas/publico_agendar.py"
+        st.page_link(
+            "paginas/publico_agendar.py",
+            label="Agendar cita",
+            icon=":material/calendar_month:",
+            use_container_width=True
         )
 
 
+# ============================================================
+# ACCESO ABOGADOS
+# ============================================================
+
 with acceso:
 
-    if st.button(
-        "Acceso abogados",
-        icon=":material/lock:",
-        key="nav_acceso_btn",
-        use_container_width=True
+    with st.container(
+        key="nav_acceso"
     ):
 
-        st.switch_page(
-            "paginas/acceso.py"
+        st.page_link(
+            "paginas/acceso.py",
+            label="Acceso abogados",
+            icon=":material/lock:",
+            use_container_width=True
         )
 
 
@@ -1053,6 +1229,7 @@ with perfil:
             <span class="about-highlight">
                 NU Abogados
             </span>
+
             es un estudio jurídico con más de quince años
             de experiencia dedicado a materias civiles,
             laborales, familia, asesoría a empresas y contratos.
