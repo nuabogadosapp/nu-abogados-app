@@ -114,14 +114,12 @@ div[data-testid="stPageLink"] a:hover {
 
 /* BOTONES INTERNOS */
 
-.st-key-nav_reservar_hero div[data-testid="stPageLink"] a,
 .st-key-nav_reservar_final div[data-testid="stPageLink"] a {
     background: #C59B52 !important;
     border: 1px solid #C59B52 !important;
     color: #FFFFFF !important;
 }
 
-.st-key-nav_reservar_hero div[data-testid="stPageLink"] a:hover,
 .st-key-nav_reservar_final div[data-testid="stPageLink"] a:hover {
     background: #B78C45 !important;
     border-color: #B78C45 !important;
@@ -606,15 +604,7 @@ with hero_izq:
     </div>
     """)
 
-    st.html("<div style='height:10px'></div>")
-
-    with st.container(key="nav_reservar_hero"):
-        st.page_link(
-            "paginas/publico_agendar.py",
-            label="Ver horarios y agendar",
-            icon=":material/event_available:",
-            use_container_width=False
-        )
+    
 
 with hero_der:
 
