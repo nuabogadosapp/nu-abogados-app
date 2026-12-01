@@ -86,7 +86,7 @@ section[data-testid="stSidebar"] hr {
 
 .block-container {
     max-width: 1500px;
-    padding-top: 34px;
+    padding-top: 58px;
     padding-bottom: 50px;
     padding-left: 38px;
     padding-right: 38px;
@@ -102,6 +102,7 @@ section[data-testid="stSidebar"] hr {
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 1.2px;
+    margin-top: 4px;
     margin-bottom: 7px;
 }
 
@@ -259,7 +260,7 @@ div[data-testid="stHorizontalBlock"] {
     .block-container {
         padding-left: 18px;
         padding-right: 18px;
-        padding-top: 24px;
+        padding-top: 42px;
     }
 
     .panel-title {
