@@ -120,7 +120,6 @@ st.html("""
 
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
-
 html,
 body,
 [class*="css"] {
@@ -153,8 +152,21 @@ section[data-testid="stSidebar"] {
 }
 
 
+/* =========================================================
+   IMPORTANTE:
+   ELIMINA LA BARRA SUPERIOR DE STREAMLIT
+   ========================================================= */
+
 header[data-testid="stHeader"] {
-    background: transparent;
+    display: none !important;
+}
+
+[data-testid="stToolbar"] {
+    display: none !important;
+}
+
+[data-testid="stDecoration"] {
+    display: none !important;
 }
 
 
@@ -178,11 +190,9 @@ header[data-testid="stHeader"] {
     line-height: 1.1;
 }
 
-
 .agenda-brand span {
     color: #C59B52;
 }
-
 
 .agenda-sub {
     color: #8A94A6;
@@ -191,7 +201,6 @@ header[data-testid="stHeader"] {
     letter-spacing: .5px;
 }
 
-
 .agenda-step {
     text-align: right;
     color: #667085;
@@ -199,7 +208,6 @@ header[data-testid="stHeader"] {
     line-height: 1.7;
     font-weight: 600;
 }
-
 
 .agenda-line {
     height: 1px;
@@ -225,7 +233,6 @@ header[data-testid="stHeader"] {
     transition: all .15s ease !important;
 }
 
-
 .st-key-volver_inicio_top div[data-testid="stPageLink"] a:hover {
     background: #FFF9EC !important;
     border-color: #C59B52 !important;
@@ -246,14 +253,12 @@ header[data-testid="stHeader"] {
     margin-bottom: 7px;
 }
 
-
 .section-title {
     color: #101828;
     font-size: 27px;
     font-weight: 800;
     margin-bottom: 7px;
 }
-
 
 .section-text {
     color: #667085;
@@ -275,7 +280,6 @@ header[data-testid="stHeader"] {
     padding-top: 8px;
 }
 
-
 .calendar-day-name {
     color: #8A94A6;
     text-align: center;
@@ -285,14 +289,12 @@ header[data-testid="stHeader"] {
     padding: 10px 0 7px 0;
 }
 
-
 .calendar-legend {
     color: #8A94A6;
     font-size: 10.5px;
     line-height: 1.6;
     margin-top: 15px;
 }
-
 
 .hours-heading {
     color: #12263F;
@@ -304,7 +306,7 @@ header[data-testid="stHeader"] {
 
 
 /* =========================================================
-   BOTONES GENERALES
+   BOTONES
    ========================================================= */
 
 div.stButton > button {
@@ -314,11 +316,9 @@ div.stButton > button {
     transition: all .15s ease;
 }
 
-
 div.stButton > button:hover:not(:disabled) {
     transform: translateY(-1px);
 }
-
 
 div.stButton > button[kind="secondary"] {
     background: #FFFFFF !important;
@@ -326,13 +326,11 @@ div.stButton > button[kind="secondary"] {
     color: #12263F !important;
 }
 
-
 div.stButton > button[kind="secondary"]:hover {
     background: #FFF9EC !important;
     border-color: #C59B52 !important;
     color: #9A742F !important;
 }
-
 
 div.stButton > button[kind="primary"] {
     background:
@@ -347,7 +345,6 @@ div.stButton > button[kind="primary"] {
     color: #FFFFFF !important;
 }
 
-
 div.stButton > button[kind="primary"]:hover {
     background:
         linear-gradient(
@@ -360,7 +357,6 @@ div.stButton > button[kind="primary"]:hover {
     color: #FFFFFF !important;
 }
 
-
 div.stButton > button:disabled {
     background: #F7F8FA !important;
     border: 1px solid #EAECF0 !important;
@@ -370,7 +366,7 @@ div.stButton > button:disabled {
 
 
 /* =========================================================
-   PANEL SIN HORA
+   FORM PANEL
    ========================================================= */
 
 .form-panel {
@@ -386,7 +382,6 @@ div.stButton > button:disabled {
     margin-bottom: 18px;
 }
 
-
 .form-panel-kicker {
     color: #DDBB76;
     font-size: 9px;
@@ -395,13 +390,11 @@ div.stButton > button:disabled {
     margin-bottom: 6px;
 }
 
-
 .form-panel-title {
     color: #FFFFFF;
     font-size: 16px;
     font-weight: 800;
 }
-
 
 .form-panel-text {
     color: #C9D5DF;
@@ -412,7 +405,7 @@ div.stButton > button:disabled {
 
 
 /* =========================================================
-   HORARIO SELECCIONADO
+   SELECCIONADO
    ========================================================= */
 
 .selected-box {
@@ -423,7 +416,6 @@ div.stButton > button:disabled {
     margin-bottom: 18px;
 }
 
-
 .selected-label {
     color: #A9823B;
     font-size: 9px;
@@ -431,7 +423,6 @@ div.stButton > button:disabled {
     letter-spacing: .7px;
     margin-bottom: 4px;
 }
-
 
 .selected-value {
     color: #12263F;
@@ -441,7 +432,7 @@ div.stButton > button:disabled {
 
 
 /* =========================================================
-   FORMULARIO
+   FORM
    ========================================================= */
 
 div[data-testid="stForm"] {
@@ -451,22 +442,18 @@ div[data-testid="stForm"] {
     padding: 22px;
 }
 
-
 div[data-baseweb="input"] > div {
     border-radius: 9px !important;
 }
-
 
 textarea {
     border-radius: 9px !important;
 }
 
-
 div[data-baseweb="input"] > div:focus-within {
     border-color: #C59B52 !important;
     box-shadow: 0 0 0 1px #C59B52 !important;
 }
-
 
 textarea:focus {
     border-color: #C59B52 !important;
@@ -482,18 +469,10 @@ div[data-testid="stRadio"] input[type="radio"] {
     accent-color: #C59B52 !important;
 }
 
-
-div[data-testid="stRadio"]
-[data-baseweb="radio"] > div:first-child {
-    border-color: #C59B52 !important;
-}
-
-
 div[data-testid="stRadio"] svg {
     color: #C59B52 !important;
     fill: #C59B52 !important;
 }
-
 
 div[data-testid="stRadio"]
 input:checked + div {
@@ -503,7 +482,7 @@ input:checked + div {
 
 
 /* =========================================================
-   VALOR
+   PRECIO
    ========================================================= */
 
 .price-box {
@@ -515,13 +494,11 @@ input:checked + div {
     margin-bottom: 15px;
 }
 
-
 .price-title {
     color: #12263F !important;
     font-size: 11px;
     font-weight: 800;
 }
-
 
 .price-text {
     color: #667085 !important;
@@ -538,9 +515,7 @@ div[data-testid="stFormSubmitButton"] {
     width: 100%;
 }
 
-
 div[data-testid="stFormSubmitButton"] button {
-
     width: 100% !important;
     min-height: 46px !important;
     border-radius: 10px !important;
@@ -552,22 +527,13 @@ div[data-testid="stFormSubmitButton"] button {
             #D4AF6A 100%
         ) !important;
 
-    border:
-        1px solid #C59B52 !important;
-
-    color:
-        #FFFFFF !important;
-
-    font-weight:
-        800 !important;
-
-    box-shadow:
-        none !important;
+    border: 1px solid #C59B52 !important;
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+    box-shadow: none !important;
 }
 
-
 div[data-testid="stFormSubmitButton"] button:hover {
-
     background:
         linear-gradient(
             115deg,
@@ -575,8 +541,7 @@ div[data-testid="stFormSubmitButton"] button:hover {
             #C59B52 100%
         ) !important;
 
-    border-color:
-        #B78C45 !important;
+    border-color: #B78C45 !important;
 }
 
 
@@ -598,7 +563,6 @@ div[data-testid="stFormSubmitButton"] button:hover {
     color: white;
 }
 
-
 .success-kicker {
     color: #DDBB76;
     font-size: 10px;
@@ -607,7 +571,6 @@ div[data-testid="stFormSubmitButton"] button:hover {
     margin-bottom: 8px;
 }
 
-
 .success-title {
     color: white;
     font-size: 28px;
@@ -615,13 +578,11 @@ div[data-testid="stFormSubmitButton"] button:hover {
     margin-bottom: 7px;
 }
 
-
 .success-text {
     color: #C9D5DF;
     font-size: 12px;
     line-height: 1.7;
 }
-
 
 .reservation-code {
     background: #FFF9EC;
@@ -632,13 +593,11 @@ div[data-testid="stFormSubmitButton"] button:hover {
     margin-bottom: 20px;
 }
 
-
 .code-label {
     color: #A9823B;
     font-size: 9px;
     font-weight: 800;
 }
-
 
 .code-value {
     color: #12263F;
@@ -646,14 +605,12 @@ div[data-testid="stFormSubmitButton"] button:hover {
     font-weight: 800;
 }
 
-
 .summary-card {
     background: white;
     border: 1px solid #E4E7EC;
     border-radius: 16px;
     padding: 22px;
 }
-
 
 .summary-row {
     display: flex;
@@ -663,17 +620,14 @@ div[data-testid="stFormSubmitButton"] button:hover {
     border-bottom: 1px solid #EAECF0;
 }
 
-
 .summary-row:last-child {
     border-bottom: none;
 }
-
 
 .summary-label {
     color: #667085;
     font-size: 11px;
 }
-
 
 .summary-value {
     color: #12263F;
