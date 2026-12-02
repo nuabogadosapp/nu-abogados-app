@@ -593,9 +593,30 @@ with t_carga:
 
             else:
 
-                ref = (
-                    db.referencias_planilla()
+                # ====================================================
+                # REFERENCIAS ACTUALIZADAS DESDE SUPABASE
+                # ====================================================
+                ref = db.referencias_planilla()
+
+                # Refresca los clientes directamente desde Supabase.
+                # Así la validación no depende de la hoja oculta
+                # «listas» de Google Sheets.
+                clientes_supabase = db.leer(
+                    "cliente",
+                    "id_cliente,rut,nombre_completo"
                 )
+
+                ref["clientes"] = {
+                    str(c["rut"]).strip().upper(): c["id_cliente"]
+                    for c in clientes_supabase
+                    if c.get("rut") and c.get("id_cliente")
+                }
+
+                ref["nombres"] = {
+                    c["id_cliente"]: c.get("nombre_completo", "")
+                    for c in clientes_supabase
+                    if c.get("id_cliente")
+                }
 
 
                 validas, errores, resumen = (
