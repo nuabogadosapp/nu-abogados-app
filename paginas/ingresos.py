@@ -378,8 +378,14 @@ def leer_planilla(archivo) -> tuple[list[dict] | None, str | None]:
     )
 
 
+    # Normaliza encabezados descargados desde Google Sheets:
+    # "Fecha Ingreso" -> "fecha_ingreso"
+    # "Rut cliente" -> "rut_cliente"
     datos.columns = [
-        str(c).strip().lower()
+        str(c)
+        .strip()
+        .lower()
+        .replace(" ", "_")
         for c in datos.columns
     ]
 
@@ -547,7 +553,7 @@ with t_carga:
             "Planilla de ingresos (.xlsx)",
             type=["xlsx"],
             help=(
-                "La planilla debe mantener las 12 columnas "
+                "La planilla debe mantener las columnas "
                 "de la plantilla oficial."
             )
         )
@@ -598,9 +604,8 @@ with t_carga:
                 # ====================================================
                 ref = db.referencias_planilla()
 
-                # Refresca los clientes directamente desde Supabase.
-                # Así la validación no depende de la hoja oculta
-                # «listas» de Google Sheets.
+                # La existencia del cliente se valida directamente
+                # contra Supabase, no contra la hoja oculta "listas".
                 clientes_supabase = db.leer(
                     "cliente",
                     "id_cliente,rut,nombre_completo"
