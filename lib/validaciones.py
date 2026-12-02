@@ -1,3 +1,4 @@
+```python
 """Capa 2 de validación (Python), igual a las reglas de Supabase (capa 3).
 
 No depende de Streamlit para poder probarse por separado (tests/).
@@ -88,7 +89,7 @@ TIPOS_SEGUIMIENTO = [
 
 
 # ============================================================
-# COLUMNAS DE LA PLANILLA DE INGRESOS
+# COLUMNAS PLANILLA
 # ============================================================
 
 COLUMNAS_PLANILLA = [
@@ -122,7 +123,6 @@ OBLIGATORIAS = [
 ]
 
 
-# Textos que en la planilla significan «sin dato»
 _VACIOS = {
     "",
     "no aplica",
@@ -160,35 +160,28 @@ def es_vacio(v) -> bool:
     if v is None:
         return True
 
-    if (
-        isinstance(v, float)
-        and math.isnan(v)
-    ):
+    if isinstance(v, float) and math.isnan(v):
         return True
 
-    return (
-        isinstance(v, str)
-        and v.strip().lower() in _VACIOS
-    )
+    if isinstance(v, str):
+        return v.strip().lower() in _VACIOS
+
+    return False
 
 
 def texto(v) -> str | None:
 
-    return (
-        None
-        if es_vacio(v)
-        else str(v).strip()
-    )
+    if es_vacio(v):
+        return None
+
+    return str(v).strip()
 
 
 def _sin_tildes(s: str) -> str:
 
     return "".join(
         c
-        for c in unicodedata.normalize(
-            "NFD",
-            s
-        )
+        for c in unicodedata.normalize("NFD", s)
         if unicodedata.category(c) != "Mn"
     )
 
@@ -197,9 +190,6 @@ def en_lista(
     v,
     opciones: list[str]
 ) -> str | None:
-    """Devuelve la opción oficial si coincide
-    sin importar mayúsculas ni tildes.
-    """
 
     if es_vacio(v):
         return None
@@ -220,9 +210,6 @@ def en_lista(
 
 
 def normalizar_rut(rut) -> str:
-    """'11.111.111-1 ' -> '11111111-1';
-    'k' -> 'K'.
-    """
 
     if es_vacio(rut):
         return ""
@@ -235,13 +222,8 @@ def normalizar_rut(rut) -> str:
 
 
 def rut_valido(rut) -> bool:
-    """Mismo algoritmo que public.validar_rut()
-    en Supabase.
-    """
 
-    r = normalizar_rut(
-        rut
-    )
+    r = normalizar_rut(rut)
 
     if not RE_RUT.match(r):
         return False
@@ -251,9 +233,7 @@ def rut_valido(rut) -> bool:
     suma = 0
     mult = 2
 
-    for d in reversed(
-        cuerpo
-    ):
+    for d in reversed(cuerpo):
 
         suma += int(d) * mult
 
@@ -263,9 +243,7 @@ def rut_valido(rut) -> bool:
             else mult + 1
         )
 
-    resto = 11 - (
-        suma % 11
-    )
+    resto = 11 - (suma % 11)
 
     esperado = {
         11: "0",
@@ -279,55 +257,27 @@ def rut_valido(rut) -> bool:
 
 
 def a_fecha(v) -> date | None:
-    """Acepta fecha de Excel, datetime,
-    número de serie o texto dd-mm-aaaa /
-    aaaa-mm-dd.
-    """
 
     if es_vacio(v):
         return None
 
-    if isinstance(
-        v,
-        datetime
-    ):
+    if isinstance(v, datetime):
         return v.date()
 
-    if isinstance(
-        v,
-        date
-    ):
+    if isinstance(v, date):
         return v
 
-    if hasattr(
-        v,
-        "to_pydatetime"
-    ):
-
-        return (
-            v.to_pydatetime()
-            .date()
-        )
+    if hasattr(v, "to_pydatetime"):
+        return v.to_pydatetime().date()
 
     if (
-        isinstance(
-            v,
-            (int, float)
-        )
-        and 20000
-        < float(v)
-        < 80000
+        isinstance(v, (int, float))
+        and 20000 < float(v) < 80000
     ):
 
         return (
-            date(
-                1899,
-                12,
-                30
-            )
-            + timedelta(
-                days=int(v)
-            )
+            date(1899, 12, 30)
+            + timedelta(days=int(v))
         )
 
     s = str(v).strip()
@@ -341,38 +291,26 @@ def a_fecha(v) -> date | None:
     ):
 
         try:
-
             return datetime.strptime(
                 s,
                 fmt
             ).date()
 
         except ValueError:
-
             pass
 
     return None
 
 
 def a_entero(v) -> int | None:
-    """100000 / 100000.0 / '$100.000'
-    -> 100000.
-    Devuelve None si no es entero.
-    """
 
     if es_vacio(v):
         return None
 
-    if isinstance(
-        v,
-        bool
-    ):
+    if isinstance(v, bool):
         return None
 
-    if isinstance(
-        v,
-        (int, float)
-    ):
+    if isinstance(v, (int, float)):
 
         return (
             int(v)
@@ -390,13 +328,9 @@ def a_entero(v) -> int | None:
     )
 
     try:
-
-        f = float(
-            s
-        )
+        f = float(s)
 
     except ValueError:
-
         return None
 
     return (
@@ -410,20 +344,12 @@ def _acuerdo_existe(
     ref: dict,
     id_acuerdo: str
 ) -> bool:
-    """Determina si un acuerdo ya existe
-    en las referencias cargadas desde Supabase.
-
-    Soporta referencias con una colección
-    explícita 'acuerdos' y también versiones
-    antiguas que solo traen 'cuotas'.
-    """
 
     acuerdo = (
         id_acuerdo
         .strip()
         .upper()
     )
-
 
     acuerdos = (
         ref.get(
@@ -433,10 +359,8 @@ def _acuerdo_existe(
         or {}
     )
 
-
     if acuerdo in acuerdos:
         return True
-
 
     cuotas = (
         ref.get(
@@ -445,7 +369,6 @@ def _acuerdo_existe(
         )
         or {}
     )
-
 
     for clave in cuotas.keys():
 
@@ -457,21 +380,19 @@ def _acuerdo_existe(
 
         except (
             TypeError,
-            IndexError,
+            IndexError
         ):
 
             continue
 
-
         if acuerdo_ref == acuerdo:
             return True
-
 
     return False
 
 
 # ============================================================
-# CARGA DE PLANILLA
+# VALIDACIÓN PLANILLA
 # ============================================================
 
 def validar_planilla(
@@ -479,66 +400,8 @@ def validar_planilla(
     ref: dict,
     hoy: date | None = None
 ):
-    """Valida las filas de la hoja «ingresos».
 
-    ref:
-        clientes:
-            {rut: id_cliente}
-
-        casos:
-            {rol_causa: (id_caso, id_cliente)}
-
-        cuotas:
-            {
-                (id_acuerdo, numero_cuota):
-                (id_cuota, id_cliente)
-            }
-
-        acuerdos:
-            colección opcional con acuerdos
-            existentes en Supabase.
-
-        existentes:
-            set de:
-            (
-                id_cliente,
-                'aaaa-mm-dd',
-                monto
-            )
-
-    Un acuerdo nuevo puede venir directamente
-    desde la planilla cuando contiene:
-
-        id_acuerdo
-        numero_cuota
-        monto_acordado
-        total_cuotas
-        monto_cuota
-        primer_vencimiento
-
-    Devuelve:
-
-        validas:
-            lista de dicts preparados para el
-            proceso de incorporación.
-
-        errores:
-            lista de:
-            {
-                fila,
-                columna,
-                valor,
-                mensaje
-            }
-
-        resumen:
-            información para la vista previa.
-    """
-
-    hoy = (
-        hoy
-        or date.today()
-    )
+    hoy = hoy or date.today()
 
     validas = []
     errores = []
@@ -547,11 +410,10 @@ def validar_planilla(
     vistos = set()
 
 
-    for i, f in enumerate(
-        filas
-    ):
+    for i, f in enumerate(filas):
 
         fila = i + 2
+
 
         if all(
             es_vacio(
@@ -566,10 +428,7 @@ def validar_planilla(
         errs = []
 
 
-        def err(
-            col,
-            msg
-        ):
+        def err(col, msg):
 
             errs.append(
                 {
@@ -590,7 +449,7 @@ def validar_planilla(
 
 
         # ====================================================
-        # CAMPOS OBLIGATORIOS
+        # OBLIGATORIOS
         # ====================================================
 
         for col in OBLIGATORIAS:
@@ -627,8 +486,7 @@ def validar_planilla(
                 err(
                     "fecha_ingreso",
                     (
-                        "fecha_ingreso debe ser "
-                        "una fecha válida "
+                        "fecha_ingreso debe ser una fecha válida "
                         "(dd-mm-aaaa)"
                     )
                 )
@@ -638,14 +496,14 @@ def validar_planilla(
                 err(
                     "fecha_ingreso",
                     (
-                        "fecha_ingreso no puede "
-                        "ser una fecha futura"
+                        "fecha_ingreso no puede ser "
+                        "una fecha futura"
                     )
                 )
 
 
         # ====================================================
-        # CLIENTE / RUT
+        # RUT CLIENTE
         # ====================================================
 
         rut = normalizar_rut(
@@ -659,9 +517,7 @@ def validar_planilla(
 
         if rut:
 
-            if not rut_valido(
-                rut
-            ):
+            if not rut_valido(rut):
 
                 err(
                     "rut_cliente",
@@ -812,7 +668,7 @@ def validar_planilla(
 
 
         # ====================================================
-        # MONTO DEL INGRESO
+        # MONTO
         # ====================================================
 
         monto = a_entero(
@@ -833,8 +689,8 @@ def validar_planilla(
                 err(
                     "monto",
                     (
-                        "monto debe ser un número "
-                        "entero, sin decimales"
+                        "monto debe ser un número entero, "
+                        "sin decimales"
                     )
                 )
 
@@ -843,14 +699,13 @@ def validar_planilla(
                 err(
                     "monto",
                     (
-                        "monto debe ser "
-                        "mayor que 0"
+                        "monto debe ser mayor que 0"
                     )
                 )
 
 
         # ====================================================
-        # CASO / ROL CAUSA
+        # ROL CAUSA
         # ====================================================
 
         id_caso = None
@@ -880,22 +735,18 @@ def validar_planilla(
                     "rol_causa",
                     (
                         "rol_causa no existe en CASO "
-                        "(déjelo vacío si el pago "
-                        "no tiene causa)"
+                        "(déjelo vacío si el pago no tiene causa)"
                     )
                 )
 
             else:
 
-                id_caso = (
-                    caso[0]
-                )
+                id_caso = caso[0]
 
 
                 if (
                     id_cliente
-                    and caso[1]
-                    != id_cliente
+                    and caso[1] != id_cliente
                 ):
 
                     err(
@@ -908,11 +759,10 @@ def validar_planilla(
 
 
         # ====================================================
-        # ACUERDO Y CUOTA
+        # ACUERDO / CUOTA
         # ====================================================
 
         id_cuota = None
-
         nuevo_acuerdo = False
 
         acuerdo = texto(
@@ -999,7 +849,7 @@ def validar_planilla(
 
 
                 # ============================================
-                # ACUERDO YA EXISTENTE
+                # ACUERDO EXISTENTE
                 # ============================================
 
                 if existe:
@@ -1030,15 +880,12 @@ def validar_planilla(
 
                     else:
 
-                        id_cuota = (
-                            cu[0]
-                        )
+                        id_cuota = cu[0]
 
 
                         if (
                             id_cliente
-                            and cu[1]
-                            != id_cliente
+                            and cu[1] != id_cliente
                         ):
 
                             err(
@@ -1210,7 +1057,7 @@ def validar_planilla(
 
 
                     # ----------------------------------------
-                    # NÚMERO DE CUOTA DENTRO DEL ACUERDO
+                    # CUOTA DENTRO DEL TOTAL
                     # ----------------------------------------
 
                     if (
@@ -1231,7 +1078,7 @@ def validar_planilla(
 
 
                     # ----------------------------------------
-                    # CONSISTENCIA DEL MONTO
+                    # CONSISTENCIA MONTO
                     # ----------------------------------------
 
                     if (
@@ -1358,7 +1205,7 @@ def validar_planilla(
 
 
         # ====================================================
-        # ERRORES / FILA VÁLIDA
+        # FILA VÁLIDA
         # ====================================================
 
         if errs:
@@ -1371,44 +1218,67 @@ def validar_planilla(
 
             validas.append(
                 {
-                    # ----------------------------------------
-                    # CAMPOS DE INGRESO
-                    # ----------------------------------------
-                    "id_cliente": id_cliente,
-                    "id_caso": id_caso,
-                    "id_cuota": id_cuota,
-                    "fecha_ingreso": (
-                        fecha.isoformat()
-                    ),
-                    "materia": materia,
-                    "tipo_gestion": gestion,
-                    "concepto": concepto,
-                    "monto": monto,
-                    "medio_pago": medio,
-                    "observaciones": texto(
-                        f.get(
-                            "observaciones"
-                        )
-                    ),
-                    "origen": "google_sheets",
+                    "id_cliente":
+                        id_cliente,
 
-                    # ----------------------------------------
-                    # METADATOS DEL ACUERDO
-                    # No se insertan directamente en INGRESO.
-                    # ingresos.py los usará para crear primero
-                    # el acuerdo y sus cuotas.
-                    # ----------------------------------------
-                    "_nuevo_acuerdo": nuevo_acuerdo,
-                    "_id_acuerdo": acuerdo,
-                    "_numero_cuota": ncuota,
-                    "_monto_acordado": monto_acordado,
-                    "_total_cuotas": total_cuotas,
-                    "_monto_cuota": monto_cuota,
-                    "_primer_vencimiento": (
-                        primer_vencimiento.isoformat()
-                        if primer_vencimiento
-                        else None
-                    ),
+                    "id_caso":
+                        id_caso,
+
+                    "id_cuota":
+                        id_cuota,
+
+                    "fecha_ingreso":
+                        fecha.isoformat(),
+
+                    "materia":
+                        materia,
+
+                    "tipo_gestion":
+                        gestion,
+
+                    "concepto":
+                        concepto,
+
+                    "monto":
+                        monto,
+
+                    "medio_pago":
+                        medio,
+
+                    "observaciones":
+                        texto(
+                            f.get(
+                                "observaciones"
+                            )
+                        ),
+
+                    "origen":
+                        "google_sheets",
+
+                    "_nuevo_acuerdo":
+                        nuevo_acuerdo,
+
+                    "_id_acuerdo":
+                        acuerdo,
+
+                    "_numero_cuota":
+                        ncuota,
+
+                    "_monto_acordado":
+                        monto_acordado,
+
+                    "_total_cuotas":
+                        total_cuotas,
+
+                    "_monto_cuota":
+                        monto_cuota,
+
+                    "_primer_vencimiento":
+                        (
+                            primer_vencimiento.isoformat()
+                            if primer_vencimiento
+                            else None
+                        ),
                 }
             )
 
@@ -1421,7 +1291,7 @@ def validar_planilla(
 
 
 # ============================================================
-# FORMULARIOS
+# VALIDAR CLIENTE
 # ============================================================
 
 def validar_cliente(
@@ -1512,6 +1382,10 @@ def validar_cliente(
     return e
 
 
+# ============================================================
+# VALIDAR RESERVA
+# ============================================================
+
 def validar_reserva(
     d: dict
 ) -> list[tuple[str, str]]:
@@ -1586,6 +1460,10 @@ def validar_reserva(
 
     return e
 
+
+# ============================================================
+# VALIDAR EVENTO
+# ============================================================
 
 def validar_evento(
     d: dict
@@ -1726,6 +1604,10 @@ def validar_evento(
     return e
 
 
+# ============================================================
+# VALIDAR BLOQUEO
+# ============================================================
+
 def validar_bloqueo(
     d: dict
 ) -> list[tuple[str, str]]:
@@ -1855,6 +1737,10 @@ def validar_bloqueo(
     return e
 
 
+# ============================================================
+# VALIDAR CASO
+# ============================================================
+
 def validar_caso(
     d: dict,
     roles_existentes: set[str]
@@ -1939,14 +1825,15 @@ def validar_caso(
     return e
 
 
+# ============================================================
+# GENERAR CUOTAS
+# ============================================================
+
 def cuotas_de_acuerdo(
     monto: int,
     n: int,
     primera: date
 ) -> list[dict]:
-    """Reparte el monto en n cuotas mensuales;
-    la última absorbe la diferencia.
-    """
 
     base = (
         monto // n
@@ -2015,25 +1902,31 @@ def cuotas_de_acuerdo(
 
         out.append(
             {
-                "numero_cuota": k,
-                "monto_cuota": (
-                    base
-                    if k < n
-                    else (
-                        monto
-                        - base
-                        * (
-                            n - 1
+                "numero_cuota":
+                    k,
+
+                "monto_cuota":
+                    (
+                        base
+                        if k < n
+                        else (
+                            monto
+                            - base
+                            * (
+                                n - 1
+                            )
                         )
-                    )
-                ),
-                "fecha_vencimiento": date(
-                    anio,
-                    mes,
-                    dia
-                ).isoformat(),
+                    ),
+
+                "fecha_vencimiento":
+                    date(
+                        anio,
+                        mes,
+                        dia
+                    ).isoformat(),
             }
         )
 
 
     return out
+```
