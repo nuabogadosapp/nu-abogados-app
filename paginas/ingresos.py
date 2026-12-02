@@ -1,5 +1,5 @@
 """Carga y gestión de ingresos:
-planilla → vista previa → validación → errores → guardar válidas.
+planilla → vista previa → validación → acuerdos/cuotas → guardar ingresos.
 """
 
 from datetime import date
@@ -22,6 +22,7 @@ from lib.validaciones import (
 # ============================================================
 # USUARIO Y FECHA
 # ============================================================
+
 ui.requiere_abogado()
 
 hoy = date.today()
@@ -30,6 +31,7 @@ hoy = date.today()
 # ============================================================
 # ESTILOS
 # ============================================================
+
 st.markdown(
     """
 <style>
@@ -141,8 +143,7 @@ section[data-testid="stSidebar"] a:hover {
     border: 1px solid #E4E7EC;
     border-radius: 16px;
     padding: 22px 24px;
-    box-shadow:
-        0 4px 14px rgba(16,24,40,0.035);
+    box-shadow: 0 4px 14px rgba(16,24,40,0.035);
     margin-bottom: 20px;
 }
 
@@ -318,6 +319,7 @@ div[data-testid="stDownloadButton"] button {
 # ============================================================
 # CABECERA
 # ============================================================
+
 st.markdown(
     """
     <div class="page-eyebrow">
@@ -340,7 +342,13 @@ st.markdown(
 # ============================================================
 # FUNCIONES
 # ============================================================
-def leer_planilla(archivo) -> tuple[list[dict] | None, str | None]:
+
+def leer_planilla(
+    archivo
+) -> tuple[list[dict] | None, str | None]:
+    """
+    Lee la hoja ingresos del Excel descargado desde Google Sheets.
+    """
 
     try:
 
@@ -369,18 +377,19 @@ def leer_planilla(archivo) -> tuple[list[dict] | None, str | None]:
 
 
     datos = libro.parse(
-        hoja,
-        dtype={
-            "rut_cliente": str,
-            "rol_causa": str,
-            "id_acuerdo": str,
-        }
+        hoja
     )
 
 
-    # Normaliza encabezados descargados desde Google Sheets:
-    # "Fecha Ingreso" -> "fecha_ingreso"
-    # "Rut cliente" -> "rut_cliente"
+    # --------------------------------------------------------
+    # NORMALIZAR ENCABEZADOS
+    #
+    # Fecha Ingreso    -> fecha_ingreso
+    # Rut cliente      -> rut_cliente
+    # Tipo gestion     -> tipo_gestion
+    # Monto acordado   -> monto_acordado
+    # --------------------------------------------------------
+
     datos.columns = [
         str(c)
         .strip()
@@ -399,22 +408,18 @@ def leer_planilla(archivo) -> tuple[list[dict] | None, str | None]:
 
     if faltan:
 
-        msg = (
-            f"A la hoja «{hoja}» le faltan columnas: "
-            f"{', '.join(faltan)}."
+        return (
+            None,
+            (
+                f"A la hoja «{hoja}» le faltan columnas: "
+                f"{', '.join(faltan)}."
+            )
         )
 
 
-        if len(datos.columns) <= 6:
-
-            msg += (
-                " Parece la versión antigua de 5 columnas; "
-                "use la plantilla actual de 12 columnas."
-            )
-
-
-        return None, msg
-
+    # --------------------------------------------------------
+    # CONSERVAR LAS 16 COLUMNAS DE LA PLANILLA ACTUAL
+    # --------------------------------------------------------
 
     datos = datos[
         COLUMNAS_PLANILLA
@@ -428,7 +433,9 @@ def leer_planilla(archivo) -> tuple[list[dict] | None, str | None]:
 
 
     return (
-        datos.to_dict("records"),
+        datos.to_dict(
+            "records"
+        ),
         None
     )
 
@@ -457,9 +464,267 @@ def a_excel(
     return buf.getvalue()
 
 
+def datos_ingreso_bd(
+    fila: dict,
+    *,
+    id_cuota=None,
+    origen=None
+) -> dict:
+    """
+    Devuelve exclusivamente las columnas reales
+    de public.ingreso.
+
+    Los campos internos que comienzan con _
+    nunca se envían a Supabase.
+    """
+
+    return {
+        "id_cliente":
+            fila.get(
+                "id_cliente"
+            ),
+
+        "id_caso":
+            fila.get(
+                "id_caso"
+            ),
+
+        "id_cuota":
+            (
+                id_cuota
+                if id_cuota is not None
+                else fila.get(
+                    "id_cuota"
+                )
+            ),
+
+        "fecha_ingreso":
+            fila.get(
+                "fecha_ingreso"
+            ),
+
+        "concepto":
+            fila.get(
+                "concepto"
+            ),
+
+        "monto":
+            fila.get(
+                "monto"
+            ),
+
+        "origen":
+            (
+                origen
+                or fila.get(
+                    "origen"
+                )
+                or "google_sheets"
+            ),
+
+        "medio_pago":
+            fila.get(
+                "medio_pago"
+            ),
+
+        "observaciones":
+            fila.get(
+                "observaciones"
+            ),
+
+        "tipo_gestion":
+            fila.get(
+                "tipo_gestion"
+            ),
+
+        "materia":
+            fila.get(
+                "materia"
+            ),
+    }
+
+
+def preparar_ingresos_planilla(
+    validas: list[dict]
+) -> tuple[list[dict], list[str], int]:
+    """
+    Prepara las filas para guardar.
+
+    Si encuentra un acuerdo nuevo:
+    1. crea acuerdo_pago;
+    2. crea todas las cuotas;
+    3. recupera el id_cuota correspondiente;
+    4. prepara el ingreso.
+
+    Devuelve:
+    - ingresos listos para INSERT
+    - ids de cuotas afectadas
+    - cantidad de acuerdos nuevos creados
+    """
+
+    ingresos_bd = []
+    ids_cuota = []
+
+    acuerdos_creados = set()
+
+
+    for fila in validas:
+
+        id_cuota = fila.get(
+            "id_cuota"
+        )
+
+
+        # ====================================================
+        # ACUERDO NUEVO
+        # ====================================================
+
+        if fila.get(
+            "_nuevo_acuerdo"
+        ):
+
+            resultado = (
+                db.crear_acuerdo_desde_planilla(
+                    id_acuerdo=fila[
+                        "_id_acuerdo"
+                    ],
+
+                    id_cliente=fila[
+                        "id_cliente"
+                    ],
+
+                    id_caso=fila.get(
+                        "id_caso"
+                    ),
+
+                    monto_acordado=fila[
+                        "_monto_acordado"
+                    ],
+
+                    total_cuotas=fila[
+                        "_total_cuotas"
+                    ],
+
+                    monto_cuota=fila[
+                        "_monto_cuota"
+                    ],
+
+                    primer_vencimiento=fila[
+                        "_primer_vencimiento"
+                    ],
+
+                    numero_cuota=fila[
+                        "_numero_cuota"
+                    ],
+
+                    observaciones=fila.get(
+                        "observaciones"
+                    ),
+                )
+            )
+
+
+            id_cuota = (
+                resultado[
+                    "id_cuota"
+                ]
+            )
+
+
+            if (
+                resultado.get(
+                    "cuotas_creadas",
+                    0
+                )
+                > 0
+            ):
+
+                acuerdos_creados.add(
+                    resultado[
+                        "id_acuerdo"
+                    ]
+                )
+
+
+        # ====================================================
+        # ACUERDO EXISTENTE
+        # ====================================================
+
+        elif (
+            fila.get(
+                "_id_acuerdo"
+            )
+            and fila.get(
+                "_numero_cuota"
+            )
+            and not id_cuota
+        ):
+
+            cuota = db.obtener_cuota(
+                fila[
+                    "_id_acuerdo"
+                ],
+                fila[
+                    "_numero_cuota"
+                ]
+            )
+
+
+            if not cuota:
+
+                raise RuntimeError(
+                    (
+                        "No se encontró la cuota "
+                        f"{fila['_numero_cuota']} "
+                        "del acuerdo "
+                        f"{fila['_id_acuerdo']}."
+                    )
+                )
+
+
+            id_cuota = (
+                cuota[
+                    "id_cuota"
+                ]
+            )
+
+
+        # ====================================================
+        # PREPARAR INGRESO REAL
+        # ====================================================
+
+        ingreso = datos_ingreso_bd(
+            fila,
+            id_cuota=id_cuota,
+            origen="google_sheets"
+        )
+
+
+        ingresos_bd.append(
+            ingreso
+        )
+
+
+        if id_cuota:
+
+            ids_cuota.append(
+                id_cuota
+            )
+
+
+    return (
+        ingresos_bd,
+        ids_cuota,
+        len(
+            acuerdos_creados
+        )
+    )
+
+
 # ============================================================
 # PESTAÑAS
 # ============================================================
+
 t_carga, t_manual, t_hist = st.tabs(
     [
         "Cargar planilla",
@@ -472,6 +737,7 @@ t_carga, t_manual, t_hist = st.tabs(
 # ============================================================
 # CARGA DE PLANILLA
 # ============================================================
+
 with t_carga:
 
     with st.container(
@@ -511,7 +777,9 @@ with t_carga:
                 '<div class="info-note">'
                 'Descarga la hoja «ingresos» como archivo Excel '
                 '(.xlsx) y súbela aquí. '
-                'Las filas con errores quedarán fuera de la carga.'
+                'Si la planilla contiene un acuerdo nuevo con '
+                'todos sus datos, el sistema creará automáticamente '
+                'el acuerdo y sus cuotas al confirmar la carga.'
                 '</div>'
             ),
             unsafe_allow_html=True
@@ -521,6 +789,7 @@ with t_carga:
         # ====================================================
         # DESCARGAR PLANTILLA
         # ====================================================
+
         try:
 
             with open(
@@ -541,20 +810,26 @@ with t_carga:
         except FileNotFoundError:
 
             st.warning(
-                "No se encontró la plantilla de ingresos "
-                "en la carpeta «plantilla»."
+                (
+                    "No se encontró la plantilla de ingresos "
+                    "en la carpeta «plantilla»."
+                )
             )
 
 
         # ====================================================
         # ARCHIVO
         # ====================================================
+
         archivo = st.file_uploader(
             "Planilla de ingresos (.xlsx)",
-            type=["xlsx"],
+            type=[
+                "xlsx"
+            ],
             help=(
-                "La planilla debe mantener las columnas "
-                "de la plantilla oficial."
+                "La planilla actual utiliza 16 columnas, "
+                "incluidos los datos opcionales para crear "
+                "un acuerdo de pago nuevo."
             )
         )
 
@@ -562,10 +837,15 @@ with t_carga:
     # ========================================================
     # PROCESAR ARCHIVO
     # ========================================================
+
     if archivo is not None:
 
+        # v3 fuerza una nueva validación aunque el usuario
+        # vuelva a subir el mismo archivo luego de actualizar
+        # el código.
+
         clave = (
-            f"{archivo.name}-{archivo.size}"
+            f"v3-{archivo.name}-{archivo.size}"
         )
 
 
@@ -576,8 +856,10 @@ with t_carga:
             != clave
         ):
 
-            filas, problema = leer_planilla(
-                archivo
+            filas, problema = (
+                leer_planilla(
+                    archivo
+                )
             )
 
 
@@ -594,33 +876,63 @@ with t_carga:
             if problema:
 
                 st.session_state.carga = {
-                    "problema": problema
+                    "problema":
+                        problema
                 }
 
             else:
 
-                # ====================================================
-                # REFERENCIAS ACTUALIZADAS DESDE SUPABASE
-                # ====================================================
-                ref = db.referencias_planilla()
+                # ============================================
+                # REFERENCIAS REALES DESDE SUPABASE
+                # ============================================
 
-                # La existencia del cliente se valida directamente
-                # contra Supabase, no contra la hoja oculta "listas".
+                ref = (
+                    db.referencias_planilla()
+                )
+
+
+                # Refuerzo: clientes directamente desde
+                # public.cliente como fuente de verdad.
+
                 clientes_supabase = db.leer(
                     "cliente",
                     "id_cliente,rut,nombre_completo"
                 )
 
+
                 ref["clientes"] = {
-                    str(c["rut"]).strip().upper(): c["id_cliente"]
+
+                    str(c["rut"])
+                    .strip()
+                    .upper():
+                        c["id_cliente"]
+
                     for c in clientes_supabase
-                    if c.get("rut") and c.get("id_cliente")
+
+                    if (
+                        c.get(
+                            "rut"
+                        )
+                        and c.get(
+                            "id_cliente"
+                        )
+                    )
                 }
 
+
                 ref["nombres"] = {
-                    c["id_cliente"]: c.get("nombre_completo", "")
+
+                    c["id_cliente"]:
+                        c.get(
+                            "nombre_completo",
+                            ""
+                        )
+
                     for c in clientes_supabase
-                    if c.get("id_cliente")
+
+                    if c.get(
+                        "id_cliente"
+                    )
                 }
 
 
@@ -638,9 +950,15 @@ with t_carga:
                     fila[
                         "cliente"
                     ] = (
-                        ref["nombres"].get(
-                            ref["clientes"].get(
-                                fila["rut_cliente"]
+                        ref[
+                            "nombres"
+                        ].get(
+                            ref[
+                                "clientes"
+                            ].get(
+                                fila[
+                                    "rut_cliente"
+                                ]
                             ),
                             ""
                         )
@@ -648,9 +966,14 @@ with t_carga:
 
 
                 st.session_state.carga = {
-                    "validas": validas,
-                    "errores": errores,
-                    "resumen": resumen,
+                    "validas":
+                        validas,
+
+                    "errores":
+                        errores,
+
+                    "resumen":
+                        resumen,
                 }
 
 
@@ -663,6 +986,7 @@ with t_carga:
         # ====================================================
         # PROBLEMA ARCHIVO
         # ====================================================
+
         if "problema" in carga:
 
             st.error(
@@ -675,6 +999,7 @@ with t_carga:
         # ====================================================
         # PLANILLA VACÍA
         # ====================================================
+
         elif not carga.get(
             "resumen"
         ):
@@ -700,22 +1025,46 @@ with t_carga:
 
 
             total_errores = (
-                len(resumen)
-                - len(validas)
+                len(
+                    resumen
+                )
+                - len(
+                    validas
+                )
             )
 
 
             monto_valido = sum(
-                v["monto"]
+                v[
+                    "monto"
+                ]
                 for v in validas
+            )
+
+
+            nuevos_acuerdos = len(
+                {
+                    v.get(
+                        "_id_acuerdo"
+                    )
+
+                    for v in validas
+
+                    if v.get(
+                        "_nuevo_acuerdo"
+                    )
+                }
             )
 
 
             # =================================================
             # KPIs
             # =================================================
-            c1, c2, c3, c4 = st.columns(
-                4
+
+            c1, c2, c3, c4 = (
+                st.columns(
+                    4
+                )
             )
 
 
@@ -795,9 +1144,25 @@ with t_carga:
                 )
 
 
+            if nuevos_acuerdos:
+
+                st.info(
+                    (
+                        f"La carga contiene "
+                        f"{nuevos_acuerdos} acuerdo"
+                        f"{'s' if nuevos_acuerdos != 1 else ''} "
+                        "nuevo"
+                        f"{'s' if nuevos_acuerdos != 1 else ''}. "
+                        "Se crearán automáticamente junto con "
+                        "sus cuotas al confirmar."
+                    )
+                )
+
+
             # =================================================
             # VISTA PREVIA
             # =================================================
+
             with st.container(
                 key="card_preview_ingresos"
             ):
@@ -837,7 +1202,9 @@ with t_carga:
                     "monto"
                 ].map(
                     lambda monto: (
-                        ui.clp(monto)
+                        ui.clp(
+                            monto
+                        )
                         if monto
                         else ""
                     )
@@ -857,13 +1224,26 @@ with t_carga:
                         ]
                     ].rename(
                         columns={
-                            "fila": "Fila",
-                            "fecha_ingreso": "Fecha",
-                            "rut_cliente": "RUT",
-                            "cliente": "Cliente",
-                            "monto": "Monto",
-                            "estado": "Resultado",
-                            "detalle": "Detalle",
+                            "fila":
+                                "Fila",
+
+                            "fecha_ingreso":
+                                "Fecha",
+
+                            "rut_cliente":
+                                "RUT",
+
+                            "cliente":
+                                "Cliente",
+
+                            "monto":
+                                "Monto",
+
+                            "estado":
+                                "Resultado",
+
+                            "detalle":
+                                "Detalle",
                         }
                     ),
                     hide_index=True,
@@ -874,6 +1254,7 @@ with t_carga:
             # =================================================
             # ERRORES
             # =================================================
+
             if errores:
 
                 with st.container(
@@ -899,10 +1280,17 @@ with t_carga:
                         errores
                     ).rename(
                         columns={
-                            "fila": "Fila",
-                            "columna": "Columna",
-                            "valor": "Valor",
-                            "mensaje": "Mensaje",
+                            "fila":
+                                "Fila",
+
+                            "columna":
+                                "Columna",
+
+                            "valor":
+                                "Valor",
+
+                            "mensaje":
+                                "Mensaje",
                         }
                     )
 
@@ -918,7 +1306,8 @@ with t_carga:
                         "Descargar reporte de errores",
                         a_excel(
                             {
-                                "errores": rep
+                                "errores":
+                                    rep
                             }
                         ),
                         (
@@ -942,6 +1331,7 @@ with t_carga:
             # =================================================
             # CONFIRMACIÓN
             # =================================================
+
             if st.session_state.get(
                 "carga_guardada",
                 False
@@ -974,18 +1364,37 @@ with t_carga:
 
                     try:
 
-                        db.insertar(
-                            "ingreso",
+                        # =====================================
+                        # 1. CREAR ACUERDOS/CUOTAS NUEVOS
+                        # 2. OBTENER ID_CUOTA
+                        # 3. LIMPIAR CAMPOS INTERNOS
+                        # =====================================
+
+                        (
+                            ingresos_bd,
+                            ids_cuota,
+                            acuerdos_creados,
+                        ) = preparar_ingresos_planilla(
                             validas
                         )
 
 
+                        # =====================================
+                        # GUARDAR INGRESOS
+                        # =====================================
+
+                        db.insertar(
+                            "ingreso",
+                            ingresos_bd
+                        )
+
+
+                        # =====================================
+                        # ACTUALIZAR ESTADOS DE CUOTAS
+                        # =====================================
+
                         db.sincronizar_estado_cuotas(
-                            [
-                                v["id_cuota"]
-                                for v in validas
-                                if v["id_cuota"]
-                            ]
+                            ids_cuota
                         )
 
 
@@ -993,8 +1402,10 @@ with t_carga:
 
                         st.error(
                             (
-                                db.mensaje_error(e)
-                                + " No se guardó ninguna fila."
+                                db.mensaje_error(
+                                    e
+                                )
+                                + " La carga no pudo completarse."
                             )
                         )
 
@@ -1011,6 +1422,16 @@ with t_carga:
                             f"{len(validas)} ingresos "
                             f"por {ui.clp(monto_valido)}."
                         )
+
+
+                        if acuerdos_creados:
+
+                            mensaje += (
+                                f" Se crearon "
+                                f"{acuerdos_creados} acuerdo"
+                                f"{'s' if acuerdos_creados != 1 else ''} "
+                                "de pago con sus cuotas."
+                            )
 
 
                         if errores:
@@ -1040,6 +1461,7 @@ with t_carga:
 # ============================================================
 # REGISTRO MANUAL
 # ============================================================
+
 with t_manual:
 
     with st.container(
@@ -1065,23 +1487,31 @@ with t_manual:
             (
                 '<div class="info-note">'
                 'El registro manual utiliza las mismas reglas '
-                'de validación que la carga de Excel.'
+                'de validación que la carga de Excel. '
+                'Para crear un acuerdo nuevo utiliza la planilla '
+                'de ingresos.'
                 '</div>'
             ),
             unsafe_allow_html=True
         )
 
 
-        ref = db.referencias_planilla()
+        ref = (
+            db.referencias_planilla()
+        )
 
 
         ruts = {
+
             (
                 f"{ref['nombres'][id_cliente]} · {rut}"
-            ): rut
+            ):
+                rut
 
             for rut, id_cliente
-            in ref["clientes"].items()
+            in ref[
+                "clientes"
+            ].items()
         }
 
 
@@ -1092,14 +1522,18 @@ with t_manual:
 
             cliente = st.selectbox(
                 "Cliente *",
-                sorted(ruts),
+                sorted(
+                    ruts
+                ),
                 index=None,
                 placeholder="Seleccione un cliente"
             )
 
 
-            c1, c2, c3 = st.columns(
-                3
+            c1, c2, c3 = (
+                st.columns(
+                    3
+                )
             )
 
 
@@ -1190,26 +1624,65 @@ with t_manual:
         if guardar_manual:
 
             fila = {
-                "fecha_ingreso": fecha,
-                "rut_cliente": ruts.get(
-                    cliente
-                ),
-                "materia": materia,
-                "tipo_gestion": gestion,
-                "tribunal": None,
-                "rol_causa": rol,
-                "concepto": concepto,
-                "monto": monto,
-                "id_acuerdo": acuerdo,
-                "numero_cuota": ncuota,
-                "medio_pago": medio,
-                "observaciones": obs,
+                "fecha_ingreso":
+                    fecha,
+
+                "rut_cliente":
+                    ruts.get(
+                        cliente
+                    ),
+
+                "materia":
+                    materia,
+
+                "tipo_gestion":
+                    gestion,
+
+                "tribunal":
+                    None,
+
+                "rol_causa":
+                    rol,
+
+                "concepto":
+                    concepto,
+
+                "monto":
+                    monto,
+
+                "id_acuerdo":
+                    acuerdo,
+
+                "numero_cuota":
+                    ncuota,
+
+                "medio_pago":
+                    medio,
+
+                "observaciones":
+                    obs,
+
+                # Campos para acuerdo nuevo.
+                # En registro manual se dejan vacíos.
+                "monto_acordado":
+                    None,
+
+                "total_cuotas":
+                    None,
+
+                "monto_cuota":
+                    None,
+
+                "primer_vencimiento":
+                    None,
             }
 
 
             validas, errores, _ = (
                 validar_planilla(
-                    [fila],
+                    [
+                        fila
+                    ],
                     ref,
                     hoy
                 )
@@ -1221,9 +1694,14 @@ with t_manual:
                 ui.errores(
                     [
                         (
-                            e["columna"],
-                            e["mensaje"]
+                            e[
+                                "columna"
+                            ],
+                            e[
+                                "mensaje"
+                            ]
                         )
+
                         for e in errores
                     ]
                 )
@@ -1233,30 +1711,33 @@ with t_manual:
 
                 try:
 
+                    datos = datos_ingreso_bd(
+                        validas[
+                            0
+                        ],
+                        origen="manual"
+                    )
+
+
                     db.insertar(
                         "ingreso",
                         [
-                            {
-                                **validas[0],
-                                "origen": "manual",
-                            }
+                            datos
                         ]
                     )
 
 
-                    db.sincronizar_estado_cuotas(
-                        (
+                    if datos.get(
+                        "id_cuota"
+                    ):
+
+                        db.sincronizar_estado_cuotas(
                             [
-                                validas[0][
+                                datos[
                                     "id_cuota"
                                 ]
                             ]
-                            if validas[0][
-                                "id_cuota"
-                            ]
-                            else []
                         )
-                    )
 
 
                     st.success(
@@ -1280,6 +1761,7 @@ with t_manual:
 # ============================================================
 # HISTORIAL
 # ============================================================
+
 with t_hist:
 
     with st.container(
@@ -1313,8 +1795,10 @@ with t_hist:
         )
 
 
-        c1, c2 = st.columns(
-            2
+        c1, c2 = (
+            st.columns(
+                2
+            )
         )
 
 
@@ -1339,8 +1823,10 @@ with t_hist:
         if hasta < desde:
 
             st.error(
-                "La fecha final no puede ser anterior "
-                "a la fecha inicial."
+                (
+                    "La fecha final no puede ser anterior "
+                    "a la fecha inicial."
+                )
             )
 
 
@@ -1348,7 +1834,9 @@ with t_hist:
 
             vis = [
                 ingreso
+
                 for ingreso in ingresos
+
                 if (
                     desde
                     <= ui.a_date(
@@ -1362,13 +1850,18 @@ with t_hist:
 
 
             total_periodo = sum(
-                ingreso["monto"]
+                ingreso[
+                    "monto"
+                ]
+
                 for ingreso in vis
             )
 
 
-            c1, c2 = st.columns(
-                2
+            c1, c2 = (
+                st.columns(
+                    2
+                )
             )
 
 
@@ -1382,7 +1875,9 @@ with t_hist:
 
             c2.metric(
                 "Ingresos registrados",
-                len(vis)
+                len(
+                    vis
+                )
             )
 
 
@@ -1409,65 +1904,58 @@ with t_hist:
 
                 filas_historial.append(
                     {
-                        "fecha": (
+                        "fecha":
                             ui.fecha_corta(
                                 ingreso[
                                     "fecha_ingreso"
                                 ]
-                            )
-                        ),
+                            ),
 
-                        "cliente": (
+                        "cliente":
                             cliente_data.get(
                                 "nombre_completo",
                                 ""
-                            )
-                        ),
+                            ),
 
-                        "rol": (
-                            caso_data.get(
-                                "rol_causa"
-                            )
-                            or "—"
-                        ),
+                        "rol":
+                            (
+                                caso_data.get(
+                                    "rol_causa"
+                                )
+                                or "—"
+                            ),
 
-                        "materia": (
+                        "materia":
                             ingreso[
                                 "materia"
-                            ]
-                        ),
+                            ],
 
-                        "gestion": (
+                        "gestion":
                             ingreso[
                                 "tipo_gestion"
-                            ]
-                        ),
+                            ],
 
-                        "concepto": (
+                        "concepto":
                             ingreso[
                                 "concepto"
-                            ]
-                        ),
+                            ],
 
-                        "monto": (
+                        "monto":
                             ui.clp(
                                 ingreso[
                                     "monto"
                                 ]
-                            )
-                        ),
+                            ),
 
-                        "medio": (
+                        "medio":
                             ingreso[
                                 "medio_pago"
-                            ]
-                        ),
+                            ],
 
-                        "origen": (
+                        "origen":
                             ingreso[
                                 "origen"
-                            ]
-                        ),
+                            ],
                     }
                 )
 
@@ -1475,15 +1963,32 @@ with t_hist:
             ui.tabla(
                 filas_historial,
                 {
-                    "fecha": "Fecha",
-                    "cliente": "Cliente",
-                    "rol": "Rol",
-                    "materia": "Materia",
-                    "gestion": "Gestión",
-                    "concepto": "Concepto",
-                    "monto": "Monto",
-                    "medio": "Medio de pago",
-                    "origen": "Origen",
+                    "fecha":
+                        "Fecha",
+
+                    "cliente":
+                        "Cliente",
+
+                    "rol":
+                        "Rol",
+
+                    "materia":
+                        "Materia",
+
+                    "gestion":
+                        "Gestión",
+
+                    "concepto":
+                        "Concepto",
+
+                    "monto":
+                        "Monto",
+
+                    "medio":
+                        "Medio de pago",
+
+                    "origen":
+                        "Origen",
                 },
                 vacio=(
                     "Sin ingresos en el período."
