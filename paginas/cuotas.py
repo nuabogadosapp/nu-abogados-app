@@ -10,6 +10,7 @@ from lib.validaciones import cuotas_de_acuerdo
 # ============================================================
 # USUARIO Y FECHA
 # ============================================================
+
 ui.requiere_abogado()
 
 hoy = date.today()
@@ -18,6 +19,7 @@ hoy = date.today()
 # ============================================================
 # ESTILOS
 # ============================================================
+
 st.markdown(
     """
 <style>
@@ -301,6 +303,7 @@ div[data-testid="stExpander"] details summary {
 # ============================================================
 # CABECERA
 # ============================================================
+
 st.markdown(
     """
     <div class="page-eyebrow">
@@ -323,6 +326,7 @@ st.markdown(
 # ============================================================
 # DATOS
 # ============================================================
+
 acuerdos = db.leer(
     "acuerdo_pago",
     "*,cliente(nombre_completo),caso(rol_causa)",
@@ -341,8 +345,14 @@ cuotas = db.leer(
 # ============================================================
 # RESUMEN GENERAL
 # ============================================================
+
 monto_total = sum(
-    int(a.get("monto_acordado") or 0)
+    int(
+        a.get(
+            "monto_acordado"
+        )
+        or 0
+    )
     for a in acuerdos
 )
 
@@ -354,12 +364,16 @@ vencidas_total = 0
 for cuota in cuotas:
 
     monto_cuota = int(
-        cuota.get("monto_cuota")
+        cuota.get(
+            "monto_cuota"
+        )
         or 0
     )
 
     monto_pagado = int(
-        cuota.get("monto_pagado")
+        cuota.get(
+            "monto_pagado"
+        )
         or 0
     )
 
@@ -384,7 +398,8 @@ for cuota in cuotas:
 
 
 saldo_total = max(
-    monto_total - pagado_total,
+    monto_total
+    - pagado_total,
     0
 )
 
@@ -392,6 +407,7 @@ saldo_total = max(
 # ============================================================
 # KPIs
 # ============================================================
+
 k1, k2, k3, k4 = st.columns(
     4
 )
@@ -473,176 +489,238 @@ with k4:
 
 
 # ============================================================
-# PESTAÑAS
+# CLASIFICACIÓN DE ACUERDOS
 # ============================================================
-t_ctrl, t_nuevo = st.tabs(
-    [
-        "Control de cuotas",
-        "Nuevo acuerdo",
+
+def resumen_acuerdo(
+    acuerdo: dict
+) -> dict:
+
+    id_acuerdo = acuerdo[
+        "id_acuerdo"
     ]
-)
 
 
-# ============================================================
-# CONTROL DE CUOTAS
-# ============================================================
-with t_ctrl:
-
-    with st.container(
-        key="card_control_cuotas"
-    ):
-
-        st.markdown(
-            """
-            <div class="card-title">
-                Control de cuotas
-            </div>
-
-            <div class="card-subtitle">
-                Revisa el avance de pago de cada acuerdo
-                y las cuotas pendientes o vencidas.
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-
-        st.markdown(
-            (
-                '<div class="cuotas-note">'
-                'El estado de cada cuota se calcula automáticamente '
-                'considerando los pagos registrados y su fecha '
-                'de vencimiento.'
-                '</div>'
-            ),
-            unsafe_allow_html=True
-        )
-
-
-        if vencidas_total:
-
-            st.markdown(
-                (
-                    '<div class="cuotas-danger">'
-                    f'Actualmente existen '
-                    f'<b>{vencidas_total} cuota'
-                    f'{"s" if vencidas_total != 1 else ""} vencida'
-                    f'{"s" if vencidas_total != 1 else ""}</b>. '
-                    'Revisa los acuerdos destacados a continuación.'
-                    '</div>'
-                ),
-                unsafe_allow_html=True
-            )
-
-
-        if not acuerdos:
-
-            st.info(
-                "No hay acuerdos de pago registrados."
-            )
-
-
-    # ========================================================
-    # CADA ACUERDO
-    # ========================================================
-    for acuerdo in acuerdos:
-
-        id_acuerdo = acuerdo[
+    cuotas_acuerdo = [
+        c
+        for c in cuotas
+        if c.get(
             "id_acuerdo"
-        ]
+        ) == id_acuerdo
+    ]
 
 
-        cuotas_acuerdo = [
-            c
-            for c in cuotas
-            if c.get(
-                "id_acuerdo"
-            ) == id_acuerdo
-        ]
-
-
-        cuotas_acuerdo = sorted(
-            cuotas_acuerdo,
-            key=lambda c: (
-                c.get(
-                    "numero_cuota"
-                )
-                or 0
-            )
-        )
-
-
-        # ====================================================
-        # CÁLCULOS
-        # ====================================================
-        pagado = sum(
-            min(
-                int(
-                    c.get(
-                        "monto_pagado"
-                    )
-                    or 0
-                ),
-                int(
-                    c.get(
-                        "monto_cuota"
-                    )
-                    or 0
-                ),
-            )
-            for c in cuotas_acuerdo
-        )
-
-
-        pagadas = sum(
-            str(
-                c.get(
-                    "estado_calculado",
-                    ""
-                )
-            ).lower()
-            == "pagada"
-
-            for c in cuotas_acuerdo
-        )
-
-
-        vencidas = sum(
-            str(
-                c.get(
-                    "estado_calculado",
-                    ""
-                )
-            ).lower()
-            == "vencida"
-
-            for c in cuotas_acuerdo
-        )
-
-
-        monto_acordado = int(
-            acuerdo.get(
-                "monto_acordado"
+    cuotas_acuerdo = sorted(
+        cuotas_acuerdo,
+        key=lambda c: (
+            c.get(
+                "numero_cuota"
             )
             or 0
         )
+    )
 
 
-        saldo = max(
-            monto_acordado
-            - pagado,
-            0
+    pagado = sum(
+        min(
+            int(
+                c.get(
+                    "monto_pagado"
+                )
+                or 0
+            ),
+            int(
+                c.get(
+                    "monto_cuota"
+                )
+                or 0
+            ),
+        )
+        for c in cuotas_acuerdo
+    )
+
+
+    pagadas = sum(
+        str(
+            c.get(
+                "estado_calculado",
+                ""
+            )
+        ).lower()
+        == "pagada"
+
+        for c in cuotas_acuerdo
+    )
+
+
+    vencidas = sum(
+        str(
+            c.get(
+                "estado_calculado",
+                ""
+            )
+        ).lower()
+        == "vencida"
+
+        for c in cuotas_acuerdo
+    )
+
+
+    monto_acordado = int(
+        acuerdo.get(
+            "monto_acordado"
+        )
+        or 0
+    )
+
+
+    saldo = max(
+        monto_acordado
+        - pagado,
+        0
+    )
+
+
+    total_cuotas = int(
+        acuerdo.get(
+            "total_cuotas"
+        )
+        or len(
+            cuotas_acuerdo
+        )
+    )
+
+
+    completamente_pagado = (
+        bool(
+            cuotas_acuerdo
+        )
+        and total_cuotas > 0
+        and pagadas >= total_cuotas
+        and saldo == 0
+    )
+
+
+    return {
+        "acuerdo":
+            acuerdo,
+
+        "id_acuerdo":
+            id_acuerdo,
+
+        "cuotas":
+            cuotas_acuerdo,
+
+        "pagado":
+            pagado,
+
+        "pagadas":
+            pagadas,
+
+        "vencidas":
+            vencidas,
+
+        "monto_acordado":
+            monto_acordado,
+
+        "saldo":
+            saldo,
+
+        "total_cuotas":
+            total_cuotas,
+
+        "completamente_pagado":
+            completamente_pagado,
+    }
+
+
+resumenes_acuerdos = [
+    resumen_acuerdo(
+        acuerdo
+    )
+    for acuerdo in acuerdos
+]
+
+
+acuerdos_activos = [
+    r
+    for r in resumenes_acuerdos
+    if not r[
+        "completamente_pagado"
+    ]
+]
+
+
+acuerdos_pagados = [
+    r
+    for r in resumenes_acuerdos
+    if r[
+        "completamente_pagado"
+    ]
+]
+
+
+# ============================================================
+# FUNCIÓN PARA MOSTRAR ACUERDOS
+# ============================================================
+
+def mostrar_acuerdos(
+    resumenes: list[dict],
+    *,
+    vacio: str,
+    expandir_vencidas: bool = False
+):
+
+    if not resumenes:
+
+        st.info(
+            vacio
         )
 
+        return
 
-        total_cuotas = int(
-            acuerdo.get(
-                "total_cuotas"
-            )
-            or len(
-                cuotas_acuerdo
-            )
-        )
+
+    for resumen in resumenes:
+
+        acuerdo = resumen[
+            "acuerdo"
+        ]
+
+        id_acuerdo = resumen[
+            "id_acuerdo"
+        ]
+
+        cuotas_acuerdo = resumen[
+            "cuotas"
+        ]
+
+        pagado = resumen[
+            "pagado"
+        ]
+
+        pagadas = resumen[
+            "pagadas"
+        ]
+
+        vencidas = resumen[
+            "vencidas"
+        ]
+
+        monto_acordado = resumen[
+            "monto_acordado"
+        ]
+
+        saldo = resumen[
+            "saldo"
+        ]
+
+        total_cuotas = resumen[
+            "total_cuotas"
+        ]
+
+        completamente_pagado = resumen[
+            "completamente_pagado"
+        ]
 
 
         cliente_data = (
@@ -661,9 +739,6 @@ with t_ctrl:
         )
 
 
-        # ====================================================
-        # TÍTULO
-        # ====================================================
         titulo = (
             f"{id_acuerdo} · "
             f"{cliente_nombre} · "
@@ -671,7 +746,14 @@ with t_ctrl:
         )
 
 
-        if vencidas:
+        if completamente_pagado:
+
+            titulo += (
+                " · Pagado"
+            )
+
+
+        elif vencidas:
 
             titulo += (
                 f" · {vencidas} vencida"
@@ -679,14 +761,16 @@ with t_ctrl:
             )
 
 
-        # ====================================================
-        # EXPANDER
-        # ====================================================
         with st.expander(
             titulo,
             expanded=(
-                len(acuerdos) == 1
-                or vencidas > 0
+                len(
+                    resumenes
+                ) == 1
+                or (
+                    expandir_vencidas
+                    and vencidas > 0
+                )
             )
         ):
 
@@ -719,9 +803,6 @@ with t_ctrl:
             )
 
 
-            # =================================================
-            # PROGRESO
-            # =================================================
             progreso = (
                 min(
                     pagado
@@ -744,14 +825,25 @@ with t_ctrl:
             )
 
 
-            st.caption(
-                f"{porcentaje}% del acuerdo pagado"
-            )
+            if completamente_pagado:
+
+                st.caption(
+                    (
+                        "100% del acuerdo pagado · "
+                        "Acuerdo finalizado"
+                    )
+                )
+
+            else:
+
+                st.caption(
+                    (
+                        f"{porcentaje}% "
+                        "del acuerdo pagado"
+                    )
+                )
 
 
-            # =================================================
-            # INFORMACIÓN
-            # =================================================
             caso_data = (
                 acuerdo.get(
                     "caso"
@@ -768,18 +860,16 @@ with t_ctrl:
             )
 
 
-            estado_acuerdo = (
-                acuerdo.get(
-                    "estado"
-                )
-                or ""
+            estado_visual = (
+                "Pagado"
+                if completamente_pagado
+                else "Activo"
             )
 
 
             texto_info = (
                 f"Caso: {rol_causa}"
-                f" · Estado del acuerdo: "
-                f"{estado_acuerdo}"
+                f" · Estado: {estado_visual}"
             )
 
 
@@ -798,9 +888,6 @@ with t_ctrl:
             )
 
 
-            # =================================================
-            # TABLA DE CUOTAS
-            # =================================================
             dataframe = pd.DataFrame(
                 cuotas_acuerdo
             )
@@ -830,7 +917,8 @@ with t_ctrl:
                     ].map(
                         lambda valor: (
                             ui.clp(
-                                valor or 0
+                                valor
+                                or 0
                             )
                         )
                     )
@@ -862,12 +950,23 @@ with t_ctrl:
                         ]
                     ].rename(
                         columns={
-                            "numero_cuota": "N°",
-                            "fecha_vencimiento": "Vencimiento",
-                            "monto_cuota": "Monto",
-                            "monto_pagado": "Pagado",
-                            "saldo_cuota": "Saldo",
-                            "estado_calculado": "Estado",
+                            "numero_cuota":
+                                "N°",
+
+                            "fecha_vencimiento":
+                                "Vencimiento",
+
+                            "monto_cuota":
+                                "Monto",
+
+                            "monto_pagado":
+                                "Pagado",
+
+                            "saldo_cuota":
+                                "Saldo",
+
+                            "estado_calculado":
+                                "Estado",
                         }
                     ),
                     hide_index=True,
@@ -878,13 +977,140 @@ with t_ctrl:
             else:
 
                 st.info(
-                    "Este acuerdo aún no tiene cuotas registradas."
+                    (
+                        "Este acuerdo aún no tiene "
+                        "cuotas registradas."
+                    )
                 )
+
+
+# ============================================================
+# PESTAÑAS
+# ============================================================
+
+t_activos, t_pagados, t_nuevo = st.tabs(
+    [
+        (
+            f"Acuerdos activos "
+            f"({len(acuerdos_activos)})"
+        ),
+        (
+            f"Acuerdos pagados "
+            f"({len(acuerdos_pagados)})"
+        ),
+        "Nuevo acuerdo",
+    ]
+)
+
+
+# ============================================================
+# ACUERDOS ACTIVOS
+# ============================================================
+
+with t_activos:
+
+    with st.container(
+        key="card_control_cuotas"
+    ):
+
+        st.markdown(
+            """
+            <div class="card-title">
+                Acuerdos activos
+            </div>
+
+            <div class="card-subtitle">
+                Acuerdos que todavía tienen saldo pendiente,
+                cuotas por vencer o cuotas vencidas.
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+
+        st.markdown(
+            (
+                '<div class="cuotas-note">'
+                'Cuando todas las cuotas de un acuerdo queden pagadas '
+                'y su saldo llegue a $0, el acuerdo pasará '
+                'automáticamente a «Acuerdos pagados». '
+                'No se elimina ningún registro.'
+                '</div>'
+            ),
+            unsafe_allow_html=True
+        )
+
+
+        if vencidas_total:
+
+            st.markdown(
+                (
+                    '<div class="cuotas-danger">'
+                    f'Actualmente existen '
+                    f'<b>{vencidas_total} cuota'
+                    f'{"s" if vencidas_total != 1 else ""} vencida'
+                    f'{"s" if vencidas_total != 1 else ""}</b>. '
+                    'Revisa los acuerdos destacados a continuación.'
+                    '</div>'
+                ),
+                unsafe_allow_html=True
+            )
+
+
+    mostrar_acuerdos(
+        acuerdos_activos,
+        vacio=(
+            "No hay acuerdos activos. "
+            "Todos los acuerdos registrados están pagados."
+        ),
+        expandir_vencidas=True
+    )
+
+
+# ============================================================
+# ACUERDOS PAGADOS
+# ============================================================
+
+with t_pagados:
+
+    st.markdown(
+        """
+        <div class="card-title">
+            Acuerdos pagados
+        </div>
+
+        <div class="card-subtitle">
+            Historial de acuerdos completamente cancelados.
+            Se mantienen visibles para conservar la trazabilidad.
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+    st.markdown(
+        (
+            '<div class="cuotas-note">'
+            'Un acuerdo aparece aquí cuando todas sus cuotas '
+            'están pagadas y el saldo total es $0.'
+            '</div>'
+        ),
+        unsafe_allow_html=True
+    )
+
+
+    mostrar_acuerdos(
+        acuerdos_pagados,
+        vacio=(
+            "Todavía no hay acuerdos completamente pagados."
+        )
+    )
 
 
 # ============================================================
 # NUEVO ACUERDO
 # ============================================================
+
 with t_nuevo:
 
     with st.container(
@@ -914,15 +1140,19 @@ with t_nuevo:
         if not clientes:
 
             st.info(
-                "Primero debe registrar un cliente "
-                "en «Clientes y expedientes»."
+                (
+                    "Primero debe registrar un cliente "
+                    "en «Clientes y expedientes»."
+                )
             )
 
 
         else:
 
             ids = {
-                a["id_acuerdo"]
+                a[
+                    "id_acuerdo"
+                ]
                 for a in acuerdos
             }
 
@@ -959,9 +1189,6 @@ with t_nuevo:
                 "nuevo_acuerdo"
             ):
 
-                # =================================================
-                # CLIENTE
-                # =================================================
                 cliente = st.selectbox(
                     "Cliente *",
                     list(
@@ -974,9 +1201,6 @@ with t_nuevo:
                 )
 
 
-                # =================================================
-                # DATOS PRINCIPALES
-                # =================================================
                 c1, c2, c3 = st.columns(
                     3
                 )
@@ -1006,9 +1230,6 @@ with t_nuevo:
                 )
 
 
-                # =================================================
-                # FECHAS Y CASO
-                # =================================================
                 f_acuerdo = c1.date_input(
                     "Fecha del acuerdo *",
                     hoy,
@@ -1047,9 +1268,6 @@ with t_nuevo:
                 )
 
 
-            # =================================================
-            # GUARDAR
-            # =================================================
             if crear:
 
                 errores = []
@@ -1062,9 +1280,6 @@ with t_nuevo:
                 )
 
 
-                # ---------------------------------------------
-                # CLIENTE
-                # ---------------------------------------------
                 if not cliente:
 
                     errores.append(
@@ -1075,9 +1290,6 @@ with t_nuevo:
                     )
 
 
-                # ---------------------------------------------
-                # CÓDIGO
-                # ---------------------------------------------
                 if not codigo_limpio:
 
                     errores.append(
@@ -1096,14 +1308,14 @@ with t_nuevo:
                     errores.append(
                         (
                             "Código",
-                            "Ya existe un acuerdo con ese código."
+                            (
+                                "Ya existe un acuerdo "
+                                "con ese código."
+                            )
                         )
                     )
 
 
-                # ---------------------------------------------
-                # MONTO
-                # ---------------------------------------------
                 if not monto:
 
                     errores.append(
@@ -1130,9 +1342,6 @@ with t_nuevo:
                     )
 
 
-                # ---------------------------------------------
-                # FECHAS
-                # ---------------------------------------------
                 if primera < f_acuerdo:
 
                     errores.append(
@@ -1147,9 +1356,6 @@ with t_nuevo:
                     )
 
 
-                # ---------------------------------------------
-                # CASO
-                # ---------------------------------------------
                 id_caso = None
 
 
@@ -1211,9 +1417,6 @@ with t_nuevo:
                         )
 
 
-                # =================================================
-                # MOSTRAR ERRORES
-                # =================================================
                 if errores:
 
                     ui.errores(
@@ -1221,9 +1424,6 @@ with t_nuevo:
                     )
 
 
-                # =================================================
-                # INSERTAR
-                # =================================================
                 else:
 
                     try:
@@ -1231,57 +1431,51 @@ with t_nuevo:
                         db.insertar(
                             "acuerdo_pago",
                             {
-                                "id_acuerdo": (
-                                    codigo_limpio
-                                ),
+                                "id_acuerdo":
+                                    codigo_limpio,
 
-                                "id_cliente": (
+                                "id_cliente":
                                     clientes[
                                         cliente
-                                    ]
-                                ),
+                                    ],
 
-                                "id_caso": (
-                                    id_caso
-                                ),
+                                "id_caso":
+                                    id_caso,
 
-                                "monto_acordado": (
+                                "monto_acordado":
                                     int(
                                         monto
-                                    )
-                                ),
+                                    ),
 
-                                "total_cuotas": (
+                                "total_cuotas":
                                     int(
                                         n
-                                    )
-                                ),
+                                    ),
 
-                                "fecha_acuerdo": (
-                                    f_acuerdo
-                                ),
+                                "fecha_acuerdo":
+                                    f_acuerdo,
 
-                                "estado": (
-                                    "Activo"
-                                ),
+                                "estado":
+                                    "Activo",
 
-                                "observaciones": (
-                                    obs.strip()
-                                    or None
-                                ),
+                                "observaciones":
+                                    (
+                                        obs.strip()
+                                        or None
+                                    ),
                             }
                         )
 
 
                         nuevas_cuotas = [
                             {
-                                "id_acuerdo": (
-                                    codigo_limpio
-                                ),
+                                "id_acuerdo":
+                                    codigo_limpio,
+
                                 **cuota,
-                                "estado": (
-                                    "Pendiente"
-                                ),
+
+                                "estado":
+                                    "Pendiente",
                             }
 
                             for cuota
