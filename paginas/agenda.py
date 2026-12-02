@@ -1213,31 +1213,49 @@ with t_bloqueos:
 
 
             if quitar and st.button(
-                "Quitar bloqueo seleccionado"
+                "Quitar bloqueo seleccionado",
+                type="primary",
+                use_container_width=True
             ):
 
                 try:
 
-                    db.sb().table(
-                        "bloqueo_agenda"
-                    ).delete().eq(
-                        "id_bloqueo",
-                        etiquetas[quitar][
-                            "id_bloqueo"
-                        ]
-                    ).execute()
+                    id_bloqueo = etiquetas[quitar][
+                        "id_bloqueo"
+                    ]
 
-
-                    st.success(
-                        "Bloqueo eliminado."
+                    respuesta = (
+                        db.sb()
+                        .table("bloqueo_agenda")
+                        .delete()
+                        .eq(
+                            "id_bloqueo",
+                            id_bloqueo
+                        )
+                        .execute()
                     )
 
-                    st.rerun()
+                    if respuesta.data:
+
+                        st.success(
+                            "Bloqueo eliminado correctamente. "
+                            "El periodo vuelve a estar disponible."
+                        )
+
+                        st.rerun()
+
+                    else:
+
+                        st.error(
+                            "No se pudo eliminar el bloqueo. "
+                            "No se encontró el registro o no tienes permisos."
+                        )
 
                 except Exception as e:
 
                     st.error(
-                        db.mensaje_error(e)
+                        "No se pudo eliminar el bloqueo: "
+                        f"{db.mensaje_error(e)}"
                     )
 
 
