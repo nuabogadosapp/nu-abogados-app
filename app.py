@@ -12,6 +12,7 @@ from lib import db
 # ============================================================
 # CONFIGURACIÓN GENERAL
 # ============================================================
+
 st.set_page_config(
     page_title="NU Abogados",
     page_icon=":material/balance:",
@@ -22,14 +23,18 @@ st.set_page_config(
 # ============================================================
 # CERRAR SESIÓN
 # ============================================================
+
 def salir():
+
     db.cerrar_sesion()
+
     st.rerun()
 
 
 # ============================================================
 # PÁGINAS PÚBLICAS
 # ============================================================
+
 inicio = st.Page(
     "paginas/publico_inicio.py",
     title="Inicio",
@@ -37,11 +42,13 @@ inicio = st.Page(
     default=True
 )
 
+
 agendar = st.Page(
     "paginas/publico_agendar.py",
     title="Reservar hora",
     icon=":material/event_available:"
 )
+
 
 acceso = st.Page(
     "paginas/acceso.py",
@@ -53,12 +60,14 @@ acceso = st.Page(
 # ============================================================
 # USUARIO
 # ============================================================
+
 u = db.usuario()
 
 
 # ============================================================
 # MENÚ PRIVADO
 # ============================================================
+
 if u:
 
     st.sidebar.markdown(
@@ -74,6 +83,7 @@ if u:
             # =================================================
             # PANEL
             # =================================================
+
             "Panel": [
 
                 st.Page(
@@ -89,6 +99,7 @@ if u:
             # =================================================
             # AGENDA
             # =================================================
+
             "Agenda": [
 
                 st.Page(
@@ -103,7 +114,6 @@ if u:
                     icon=":material/gavel:"
                 ),
 
-                # NUEVA PÁGINA
                 st.Page(
                     "paginas/tareas.py",
                     title="Tareas y plazos",
@@ -116,6 +126,7 @@ if u:
             # =================================================
             # CLIENTES
             # =================================================
+
             "Clientes": [
 
                 st.Page(
@@ -136,18 +147,19 @@ if u:
             # =================================================
             # FINANZAS
             # =================================================
-            "Finanzas": [
 
-                st.Page(
-                    "paginas/ingresos.py",
-                    title="Ingresos",
-                    icon=":material/upload_file:"
-                ),
+            "Finanzas": [
 
                 st.Page(
                     "paginas/cuotas.py",
                     title="Acuerdos y cuotas",
                     icon=":material/payments:"
+                ),
+
+                st.Page(
+                    "paginas/ingresos.py",
+                    title="Ingresos",
+                    icon=":material/upload_file:"
                 ),
 
                 st.Page(
@@ -162,6 +174,7 @@ if u:
             # =================================================
             # CUENTA
             # =================================================
+
             "Cuenta": [
 
                 st.Page(
@@ -180,6 +193,7 @@ if u:
 # ============================================================
 # MENÚ PÚBLICO
 # ============================================================
+
 else:
 
     nav = st.navigation(
@@ -194,4 +208,5 @@ else:
 # ============================================================
 # EJECUTAR PÁGINA
 # ============================================================
+
 nav.run()
