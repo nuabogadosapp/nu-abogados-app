@@ -339,12 +339,12 @@ cuotas = db.leer(
 
 monto_total = sum(
     int(
-        acuerdo.get(
+        a.get(
             "monto_acordado"
         )
         or 0
     )
-    for acuerdo in acuerdos
+    for a in acuerdos
 )
 
 
@@ -489,17 +489,17 @@ def resumen_acuerdo(
     ]
 
     cuotas_acuerdo = [
-        cuota
-        for cuota in cuotas
-        if cuota.get(
+        c
+        for c in cuotas
+        if c.get(
             "id_acuerdo"
         ) == id_acuerdo
     ]
 
     cuotas_acuerdo = sorted(
         cuotas_acuerdo,
-        key=lambda cuota: (
-            cuota.get(
+        key=lambda c: (
+            c.get(
                 "numero_cuota"
             )
             or 0
@@ -509,41 +509,41 @@ def resumen_acuerdo(
     pagado = sum(
         min(
             int(
-                cuota.get(
+                c.get(
                     "monto_pagado"
                 )
                 or 0
             ),
             int(
-                cuota.get(
+                c.get(
                     "monto_cuota"
                 )
                 or 0
             ),
         )
-        for cuota in cuotas_acuerdo
+        for c in cuotas_acuerdo
     )
 
     pagadas = sum(
         str(
-            cuota.get(
+            c.get(
                 "estado_calculado",
                 ""
             )
         ).lower()
         == "pagada"
-        for cuota in cuotas_acuerdo
+        for c in cuotas_acuerdo
     )
 
     vencidas = sum(
         str(
-            cuota.get(
+            c.get(
                 "estado_calculado",
                 ""
             )
         ).lower()
         == "vencida"
-        for cuota in cuotas_acuerdo
+        for c in cuotas_acuerdo
     )
 
     monto_acordado = int(
@@ -619,25 +619,25 @@ resumenes_acuerdos = [
 
 
 acuerdos_activos = [
-    resumen
-    for resumen in resumenes_acuerdos
-    if not resumen[
+    r
+    for r in resumenes_acuerdos
+    if not r[
         "completamente_pagado"
     ]
 ]
 
 
 acuerdos_pagados = [
-    resumen
-    for resumen in resumenes_acuerdos
-    if resumen[
+    r
+    for r in resumenes_acuerdos
+    if r[
         "completamente_pagado"
     ]
 ]
 
 
 # ============================================================
-# MOSTRAR ACUERDOS
+# FUNCIÓN PARA MOSTRAR ACUERDOS
 # ============================================================
 
 def mostrar_acuerdos(
@@ -1069,16 +1069,14 @@ with t_nuevo:
             </div>
 
             <div class="card-subtitle">
-                Define el monto, cantidad de cuotas
-                y fecha del primer vencimiento.
+                Selecciona el cliente y, si corresponde, uno de sus casos.
+                Luego define el monto, las cuotas y el primer vencimiento.
             </div>
             """,
             unsafe_allow_html=True
         )
 
-        clientes = (
-            ui.opciones_clientes()
-        )
+        clientes = ui.opciones_clientes()
 
         if not clientes:
 
@@ -1091,11 +1089,45 @@ with t_nuevo:
 
         else:
 
+            # ------------------------------------------------
+            # LIMPIAR SELECTORES DESPUÉS DE GUARDAR
+            # ------------------------------------------------
+
+            if st.session_state.pop(
+                "reset_nuevo_acuerdo",
+                False
+            ):
+
+                st.session_state.pop(
+                    "nuevo_acuerdo_cliente",
+                    None
+                )
+
+            # ------------------------------------------------
+            # MENSAJE PERSISTENTE DESPUÉS DEL RERUN
+            # ------------------------------------------------
+
+            mensaje_guardado = st.session_state.pop(
+                "acuerdo_guardado_mensaje",
+                None
+            )
+
+            if mensaje_guardado:
+
+                st.success(
+                    mensaje_guardado,
+                    icon=":material/check_circle:"
+                )
+
+            # ------------------------------------------------
+            # GENERAR SIGUIENTE CÓDIGO
+            # ------------------------------------------------
+
             ids = {
-                acuerdo[
+                a[
                     "id_acuerdo"
                 ]
-                for acuerdo in acuerdos
+                for a in acuerdos
             }
 
             sugerido = next(
@@ -1116,31 +1148,145 @@ with t_nuevo:
             st.markdown(
                 (
                     '<div class="cuotas-note">'
-                    'Al crear el acuerdo, el sistema generará '
-                    'automáticamente todas las cuotas según '
-                    'el monto y cantidad seleccionados.'
+                    'El código del acuerdo se genera automáticamente. '
+                    'Si el cliente tiene un caso, puedes asociarlo para que '
+                    'el acuerdo quede vinculado al rol, materia y tribunal. '
+                    'También puedes crear un acuerdo sin caso asociado.'
                     '</div>'
                 ),
                 unsafe_allow_html=True
             )
 
             # =================================================
-            # MENSAJE DE ÉXITO DESPUÉS DEL RERUN
+            # CLIENTE
+            # =================================================
+            # Se deja fuera del formulario para que Streamlit
+            # actualice inmediatamente los casos disponibles.
             # =================================================
 
-            mensaje_guardado = (
-                st.session_state.pop(
-                    "acuerdo_guardado_mensaje",
-                    None
-                )
+            cliente = st.selectbox(
+                "Cliente *",
+                list(
+                    clientes
+                ),
+                index=None,
+                placeholder=(
+                    "Seleccione un cliente"
+                ),
+                key="nuevo_acuerdo_cliente"
             )
 
-            if mensaje_guardado:
-
-                st.success(
-                    mensaje_guardado,
-                    icon=":material/check_circle:"
+            id_cliente_seleccionado = (
+                clientes.get(
+                    cliente
                 )
+                if cliente
+                else None
+            )
+
+            # =================================================
+            # CASOS DEL CLIENTE
+            # =================================================
+
+            casos_cliente = []
+
+            if id_cliente_seleccionado:
+
+                try:
+
+                    casos_cliente = db.leer(
+                        "caso",
+                        (
+                            "id_caso,"
+                            "id_cliente,"
+                            "rol_causa,"
+                            "materia,"
+                            "tribunal,"
+                            "estado"
+                        ),
+                        id_cliente=id_cliente_seleccionado
+                    )
+
+                except Exception:
+
+                    casos_cliente = db.leer(
+                        "caso",
+                        (
+                            "id_caso,"
+                            "id_cliente,"
+                            "rol_causa,"
+                            "materia,"
+                            "tribunal"
+                        ),
+                        id_cliente=id_cliente_seleccionado
+                    )
+
+            opciones_casos = {
+                "Sin caso asociado":
+                    None
+            }
+
+            for caso_item in casos_cliente:
+
+                rol_item = (
+                    caso_item.get(
+                        "rol_causa"
+                    )
+                    or "Sin rol"
+                )
+
+                materia_item = (
+                    caso_item.get(
+                        "materia"
+                    )
+                    or "Sin materia"
+                )
+
+                tribunal_item = (
+                    caso_item.get(
+                        "tribunal"
+                    )
+                    or "Sin tribunal"
+                )
+
+                etiqueta = (
+                    f"{rol_item} · "
+                    f"{materia_item} · "
+                    f"{tribunal_item}"
+                )
+
+                opciones_casos[
+                    etiqueta
+                ] = caso_item.get(
+                    "id_caso"
+                )
+
+            # =================================================
+            # MENSAJE CASOS ENCONTRADOS
+            # =================================================
+
+            if id_cliente_seleccionado:
+
+                if casos_cliente:
+
+                    st.caption(
+                        (
+                            f"Se encontraron "
+                            f"{len(casos_cliente)} "
+                            f"caso"
+                            f"{'s' if len(casos_cliente) != 1 else ''} "
+                            "para este cliente."
+                        )
+                    )
+
+                else:
+
+                    st.caption(
+                        (
+                            "Este cliente aún no tiene casos registrados. "
+                            "Puedes crear el acuerdo sin caso asociado."
+                        )
+                    )
 
             # =================================================
             # FORMULARIO
@@ -1151,14 +1297,15 @@ with t_nuevo:
                 clear_on_submit=True
             ):
 
-                cliente = st.selectbox(
-                    "Cliente *",
+                caso_seleccionado = st.selectbox(
+                    "Caso asociado",
                     list(
-                        clientes
+                        opciones_casos
                     ),
-                    index=None,
-                    placeholder=(
-                        "Seleccione un cliente"
+                    index=0,
+                    help=(
+                        "Opcional. Solo aparecen los casos "
+                        "del cliente seleccionado."
                     )
                 )
 
@@ -1166,7 +1313,10 @@ with t_nuevo:
                     3
                 )
 
-                # Código automático y bloqueado
+                # ---------------------------------------------
+                # CÓDIGO AUTOMÁTICO
+                # ---------------------------------------------
+
                 codigo = c1.text_input(
                     "Código del acuerdo *",
                     value=sugerido,
@@ -1177,6 +1327,10 @@ with t_nuevo:
                     )
                 )
 
+                # ---------------------------------------------
+                # MONTO
+                # ---------------------------------------------
+
                 monto = c2.number_input(
                     "Monto acordado *",
                     min_value=1,
@@ -1184,6 +1338,10 @@ with t_nuevo:
                     value=None,
                     placeholder="500000"
                 )
+
+                # ---------------------------------------------
+                # NÚMERO DE CUOTAS
+                # ---------------------------------------------
 
                 n = c3.number_input(
                     "N° de cuotas *",
@@ -1193,11 +1351,19 @@ with t_nuevo:
                     step=1
                 )
 
+                # ---------------------------------------------
+                # FECHA ACUERDO
+                # ---------------------------------------------
+
                 f_acuerdo = c1.date_input(
                     "Fecha del acuerdo *",
                     hoy,
                     format="DD-MM-YYYY"
                 )
+
+                # ---------------------------------------------
+                # PRIMER VENCIMIENTO
+                # ---------------------------------------------
 
                 primera = c2.date_input(
                     "Vence la primera cuota *",
@@ -1205,17 +1371,14 @@ with t_nuevo:
                     format="DD-MM-YYYY"
                 )
 
-                rol = c3.text_input(
-                    "Rol de la causa",
-                    placeholder=(
-                        "Opcional · C-1234-2026"
-                    )
-                )
+                # ---------------------------------------------
+                # OBSERVACIONES
+                # ---------------------------------------------
 
-                obs = st.text_input(
+                obs = c3.text_input(
                     "Observaciones",
                     placeholder=(
-                        "Información adicional del acuerdo"
+                        "Información adicional"
                     )
                 )
 
@@ -1227,7 +1390,7 @@ with t_nuevo:
                 )
 
             # =================================================
-            # PROCESAR CREACIÓN
+            # CREAR ACUERDO
             # =================================================
 
             if crear:
@@ -1240,6 +1403,16 @@ with t_nuevo:
                     .upper()
                 )
 
+                id_caso = (
+                    opciones_casos.get(
+                        caso_seleccionado
+                    )
+                )
+
+                # ---------------------------------------------
+                # CLIENTE
+                # ---------------------------------------------
+
                 if not cliente:
 
                     errores.append(
@@ -1249,29 +1422,39 @@ with t_nuevo:
                         )
                     )
 
+                # ---------------------------------------------
+                # CÓDIGO
+                # ---------------------------------------------
+
                 if not codigo_limpio:
 
                     errores.append(
                         (
                             "Código",
-                            "Indique el código del acuerdo."
+                            (
+                                "No se pudo generar "
+                                "el código del acuerdo."
+                            )
                         )
                     )
 
-                elif (
-                    codigo_limpio
-                    in ids
-                ):
+                elif codigo_limpio in ids:
 
                     errores.append(
                         (
                             "Código",
                             (
                                 "Ya existe un acuerdo "
-                                "con ese código."
+                                "con ese código. "
+                                "Recargue la página "
+                                "e inténtelo nuevamente."
                             )
                         )
                     )
+
+                # ---------------------------------------------
+                # MONTO
+                # ---------------------------------------------
 
                 if not monto:
 
@@ -1297,6 +1480,10 @@ with t_nuevo:
                         )
                     )
 
+                # ---------------------------------------------
+                # VENCIMIENTO
+                # ---------------------------------------------
+
                 if primera < f_acuerdo:
 
                     errores.append(
@@ -1310,68 +1497,55 @@ with t_nuevo:
                         )
                     )
 
-                # =================================================
-                # VALIDAR CASO
-                # =================================================
+                # ---------------------------------------------
+                # VERIFICAR CASO
+                # ---------------------------------------------
 
-                id_caso = None
+                if id_caso:
 
-                if rol.strip():
-
-                    rol_limpio = (
-                        rol
-                        .strip()
-                        .upper()
-                    )
-
-                    caso = db.leer(
+                    caso_validacion = db.leer(
                         "caso",
-                        "id_caso,id_cliente",
-                        rol_causa=rol_limpio
+                        (
+                            "id_caso,"
+                            "id_cliente"
+                        ),
+                        id_caso=id_caso
                     )
 
-                    if not caso:
+                    if not caso_validacion:
 
                         errores.append(
                             (
-                                "Rol",
+                                "Caso",
                                 (
-                                    "No existe un caso "
-                                    "con ese rol."
+                                    "El caso seleccionado "
+                                    "ya no existe."
                                 )
                             )
                         )
 
                     elif (
-                        caso[0][
+                        caso_validacion[
+                            0
+                        ].get(
                             "id_cliente"
-                        ]
-                        != clientes.get(
-                            cliente
                         )
+                        != id_cliente_seleccionado
                     ):
 
                         errores.append(
                             (
-                                "Rol",
+                                "Caso",
                                 (
-                                    "El caso pertenece "
-                                    "a otro cliente."
+                                    "El caso seleccionado "
+                                    "pertenece a otro cliente."
                                 )
                             )
                         )
 
-                    else:
-
-                        id_caso = (
-                            caso[0][
-                                "id_caso"
-                            ]
-                        )
-
-                # =================================================
+                # ---------------------------------------------
                 # MOSTRAR ERRORES
-                # =================================================
+                # ---------------------------------------------
 
                 if errores:
 
@@ -1379,13 +1553,17 @@ with t_nuevo:
                         errores
                     )
 
-                # =================================================
-                # GUARDAR ACUERDO
-                # =================================================
+                # ---------------------------------------------
+                # GUARDAR
+                # ---------------------------------------------
 
                 else:
 
                     try:
+
+                        # =====================================
+                        # CREAR ACUERDO
+                        # =====================================
 
                         db.insertar(
                             "acuerdo_pago",
@@ -1394,9 +1572,7 @@ with t_nuevo:
                                     codigo_limpio,
 
                                 "id_cliente":
-                                    clientes[
-                                        cliente
-                                    ],
+                                    id_cliente_seleccionado,
 
                                 "id_caso":
                                     id_caso,
@@ -1425,9 +1601,9 @@ with t_nuevo:
                             }
                         )
 
-                        # =========================================
-                        # CREAR TODAS LAS CUOTAS
-                        # =========================================
+                        # =====================================
+                        # GENERAR CUOTAS
+                        # =====================================
 
                         nuevas_cuotas = [
                             {
@@ -1452,29 +1628,50 @@ with t_nuevo:
                             )
                         ]
 
+                        # =====================================
+                        # GUARDAR CUOTAS
+                        # =====================================
+
                         db.insertar(
                             "cuota",
                             nuevas_cuotas
                         )
 
-                        # =========================================
-                        # MENSAJE PARA MOSTRAR TRAS RECARGAR
-                        # =========================================
+                        # =====================================
+                        # DESCRIPCIÓN DEL CASO
+                        # =====================================
+
+                        descripcion_caso = (
+                            caso_seleccionado
+                            if id_caso
+                            else "Sin caso asociado"
+                        )
+
+                        # =====================================
+                        # MENSAJE DE ÉXITO
+                        # =====================================
 
                         st.session_state[
                             "acuerdo_guardado_mensaje"
                         ] = (
                             f"Acuerdo {codigo_limpio} "
-                            f"creado correctamente con "
+                            "creado correctamente con "
                             f"{int(n)} cuota"
                             f"{'s' if int(n) != 1 else ''}. "
-                            "El formulario quedó listo para "
-                            "registrar un nuevo acuerdo."
+                            f"Caso: {descripcion_caso}."
                         )
 
-                        # =========================================
-                        # RECARGAR Y LIMPIAR FORMULARIO
-                        # =========================================
+                        # =====================================
+                        # LIMPIAR FORMULARIO
+                        # =====================================
+
+                        st.session_state[
+                            "reset_nuevo_acuerdo"
+                        ] = True
+
+                        # =====================================
+                        # RECARGAR
+                        # =====================================
 
                         st.rerun()
 
