@@ -1,5 +1,5 @@
 """Reportes:
-filtros → indicadores → gráficos → detalle → descarga Excel.
+filtros → indicadores → acuerdos → gráficos → detalle → descarga Excel.
 """
 
 from datetime import date
@@ -23,6 +23,35 @@ from lib.reporte import (
 ui.requiere_abogado()
 
 hoy = date.today()
+
+
+# ============================================================
+# FUNCIONES AUXILIARES
+# ============================================================
+
+def a_entero(valor):
+    try:
+        return int(valor or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def estado_es_pagado(estado):
+    return str(
+        estado or ""
+    ).strip().lower() in {
+        "pagada",
+        "pagado",
+    }
+
+
+def estado_es_vencido(estado):
+    return str(
+        estado or ""
+    ).strip().lower() in {
+        "vencida",
+        "vencido",
+    }
 
 
 # ============================================================
@@ -61,6 +90,32 @@ section[data-testid="stSidebar"] a {
     font-family: 'Manrope', sans-serif;
 }
 
+section[data-testid="stSidebar"]
+[data-testid="stIconMaterial"] {
+
+    font-family:
+        "Material Symbols Rounded"
+        !important;
+
+    font-variation-settings:
+        'FILL' 0,
+        'wght' 400,
+        'GRAD' 0,
+        'opsz' 24;
+
+    font-style: normal !important;
+    font-weight: normal !important;
+    line-height: 1 !important;
+
+    letter-spacing: normal !important;
+    text-transform: none !important;
+
+    white-space: nowrap !important;
+
+    -webkit-font-feature-settings:
+        'liga' !important;
+}
+
 section[data-testid="stSidebar"] p,
 section[data-testid="stSidebar"] span,
 section[data-testid="stSidebar"] label {
@@ -83,8 +138,10 @@ section[data-testid="stSidebar"] a:hover {
 
 .block-container {
     max-width: 1500px;
+
     padding-top: 65px;
     padding-bottom: 50px;
+
     padding-left: 38px;
     padding-right: 38px;
 }
@@ -96,24 +153,32 @@ section[data-testid="stSidebar"] a:hover {
 
 .page-eyebrow {
     color: #667085;
+
     font-size: 12px;
     font-weight: 700;
+
     letter-spacing: 1.2px;
+
     margin-bottom: 7px;
 }
 
 .page-title {
     color: #101828;
+
     font-size: 36px;
     line-height: 1.15;
+
     font-weight: 800;
+
     margin-bottom: 7px;
 }
 
 .page-description {
     color: #667085;
+
     font-size: 14px;
     line-height: 1.6;
+
     margin-bottom: 24px;
 }
 
@@ -123,31 +188,52 @@ section[data-testid="stSidebar"] a:hover {
    ========================================================= */
 
 .st-key-card_filtros_reportes,
+.st-key-card_estado_acuerdos,
 .st-key-card_graficos_reportes,
 .st-key-card_detalle_reportes,
 .st-key-card_descarga_reportes,
 .st-key-card_evolucion_anual,
 .st-key-card_cuotas_vencidas {
+
     background: #FFFFFF;
-    border: 1px solid #E4E7EC;
+
+    border:
+        1px solid #E4E7EC;
+
     border-radius: 16px;
-    padding: 22px 24px;
+
+    padding:
+        22px 24px;
+
     box-shadow:
-        0 4px 14px rgba(16,24,40,0.035);
+        0 4px 14px
+        rgba(
+            16,
+            24,
+            40,
+            0.035
+        );
+
     margin-bottom: 20px;
 }
 
 .card-title {
     color: #101828;
+
     font-size: 18px;
+
     font-weight: 800;
+
     margin-bottom: 4px;
 }
 
 .card-subtitle {
     color: #98A2B3;
+
     font-size: 12px;
+
     line-height: 1.5;
+
     margin-bottom: 17px;
 }
 
@@ -158,36 +244,63 @@ section[data-testid="stSidebar"] a:hover {
 
 .report-kpi {
     background: #FFFFFF;
-    border: 1px solid #E4E7EC;
+
+    border:
+        1px solid #E4E7EC;
+
     border-radius: 14px;
-    padding: 17px 18px;
+
+    padding:
+        17px 18px;
+
     margin-bottom: 20px;
+
+    min-height: 125px;
+
     box-shadow:
-        0 4px 14px rgba(16,24,40,0.03);
+        0 4px 14px
+        rgba(
+            16,
+            24,
+            40,
+            0.03
+        );
 }
 
 .report-kpi-label {
     color: #667085;
+
     font-size: 11px;
+
     font-weight: 700;
+
     letter-spacing: .5px;
+
     margin-bottom: 6px;
 }
 
 .report-kpi-value {
     color: #12263F;
-    font-size: 25px;
+
+    font-size: 24px;
+
     font-weight: 800;
 }
 
 .report-kpi-extra {
     color: #667085;
+
     font-size: 11px;
+
     margin-top: 5px;
 }
 
 .report-kpi-danger {
     color: #B42318;
+}
+
+.report-kpi-pending {
+    color: #B54708;
 }
 
 
@@ -197,24 +310,44 @@ section[data-testid="stSidebar"] a:hover {
 
 .report-note {
     background: #F7F9FC;
-    border: 1px solid #E4E7EC;
-    border-left: 4px solid #D4AF6A;
+
+    border:
+        1px solid #E4E7EC;
+
+    border-left:
+        4px solid #D4AF6A;
+
     border-radius: 12px;
-    padding: 13px 15px;
+
+    padding:
+        13px 15px;
+
     color: #667085;
+
     font-size: 13px;
+
     line-height: 1.6;
+
     margin-bottom: 18px;
 }
 
 .sensitive-note {
     background: #FFF9ED;
-    border: 1px solid #F2D59C;
+
+    border:
+        1px solid #F2D59C;
+
     border-radius: 12px;
-    padding: 13px 15px;
+
+    padding:
+        13px 15px;
+
     color: #694F20;
+
     font-size: 13px;
+
     line-height: 1.6;
+
     margin-bottom: 18px;
 }
 
@@ -225,34 +358,56 @@ section[data-testid="stSidebar"] a:hover {
 
 .report-ready {
     background: #ECFDF3;
-    border: 1px solid #ABEFC6;
-    border-left: 4px solid #17B26A;
+
+    border:
+        1px solid #ABEFC6;
+
+    border-left:
+        4px solid #17B26A;
+
     border-radius: 12px;
-    padding: 16px 18px;
+
+    padding:
+        16px 18px;
+
     margin-bottom: 17px;
 }
 
 .report-ready-title {
     color: #067647;
+
     font-size: 15px;
+
     font-weight: 800;
+
     margin-bottom: 5px;
 }
 
 .report-ready-text {
     color: #067647;
+
     font-size: 13px;
+
     line-height: 1.6;
 }
 
 .report-file {
     background: #F8FAFC;
-    border: 1px solid #E4E7EC;
+
+    border:
+        1px solid #E4E7EC;
+
     border-radius: 10px;
-    padding: 12px 14px;
+
+    padding:
+        12px 14px;
+
     color: #344054;
+
     font-size: 13px;
+
     font-weight: 700;
+
     margin-bottom: 15px;
 }
 
@@ -263,23 +418,35 @@ section[data-testid="stSidebar"] a:hover {
 
 .no-results {
     background: #FFFFFF;
-    border: 1px dashed #D0D5DD;
+
+    border:
+        1px dashed #D0D5DD;
+
     border-radius: 16px;
-    padding: 38px 28px;
+
+    padding:
+        38px 28px;
+
     text-align: center;
+
     margin-top: 10px;
 }
 
 .no-results-title {
     color: #344054;
+
     font-size: 18px;
+
     font-weight: 800;
+
     margin-bottom: 7px;
 }
 
 .no-results-text {
     color: #98A2B3;
+
     font-size: 13px;
+
     line-height: 1.6;
 }
 
@@ -290,7 +457,9 @@ section[data-testid="stSidebar"] a:hover {
 
 div[data-testid="stSelectbox"] > div > div,
 div[data-testid="stMultiSelect"] > div > div {
-    border-radius: 10px !important;
+
+    border-radius:
+        10px !important;
 }
 
 
@@ -299,17 +468,32 @@ div[data-testid="stMultiSelect"] > div > div {
    ========================================================= */
 
 div[data-testid="stDownloadButton"] button {
-    background: #12263F !important;
-    color: #FFFFFF !important;
-    border: none !important;
-    border-radius: 10px !important;
+
+    background:
+        #12263F !important;
+
+    color:
+        #FFFFFF !important;
+
+    border:
+        none !important;
+
+    border-radius:
+        10px !important;
+
     min-height: 44px;
-    font-weight: 700 !important;
+
+    font-weight:
+        700 !important;
 }
 
 div[data-testid="stDownloadButton"] button:hover {
-    background: #1A385C !important;
-    color: #FFFFFF !important;
+
+    background:
+        #1A385C !important;
+
+    color:
+        #FFFFFF !important;
 }
 
 
@@ -318,8 +502,12 @@ div[data-testid="stDownloadButton"] button:hover {
    ========================================================= */
 
 [data-testid="stDataFrame"] {
-    border: 1px solid #EAECF0;
+
+    border:
+        1px solid #EAECF0;
+
     border-radius: 11px;
+
     overflow: hidden;
 }
 
@@ -331,12 +519,16 @@ div[data-testid="stDownloadButton"] button:hover {
 @media (max-width: 900px) {
 
     .block-container {
+
         padding-left: 18px;
+
         padding-right: 18px;
+
         padding-top: 55px;
     }
 
     .page-title {
+
         font-size: 30px;
     }
 }
@@ -362,8 +554,8 @@ st.markdown(
     </div>
 
     <div class="page-description">
-        Analiza los ingresos del estudio, aplica filtros
-        y descarga un reporte consolidado en Excel.
+        Analiza los ingresos, pagos pendientes y estado
+        financiero de los acuerdos del estudio jurídico.
     </div>
     """,
     unsafe_allow_html=True
@@ -376,7 +568,11 @@ st.markdown(
 
 ingresos = db.leer(
     "ingreso",
-    "*,cliente(nombre_completo,rut),caso(rol_causa)"
+    (
+        "*,"
+        "cliente(nombre_completo,rut),"
+        "caso(rol_causa,materia)"
+    )
 )
 
 
@@ -387,17 +583,71 @@ cuotas = db.leer(
 )
 
 
+acuerdos = db.leer(
+    "acuerdo_pago",
+    (
+        "*,"
+        "cliente(nombre_completo,rut),"
+        "caso(rol_causa,materia)"
+    ),
+    orden="fecha_acuerdo",
+    desc=True
+)
+
+
+# ============================================================
+# MAPA DE CUOTAS POR ACUERDO
+# ============================================================
+
+cuotas_por_acuerdo = {}
+
+
+for cuota in cuotas:
+
+    id_acuerdo = str(
+        cuota.get(
+            "id_acuerdo"
+        )
+        or ""
+    ).strip().upper()
+
+
+    if not id_acuerdo:
+
+        continue
+
+
+    cuotas_por_acuerdo.setdefault(
+        id_acuerdo,
+        []
+    ).append(
+        cuota
+    )
+
+
 # ============================================================
 # PERÍODOS DISPONIBLES
 # ============================================================
 
 meses_ingresos = {
     (
-        int(i["fecha_ingreso"][:4]),
-        int(i["fecha_ingreso"][5:7])
+        int(
+            i[
+                "fecha_ingreso"
+            ][:4]
+        ),
+        int(
+            i[
+                "fecha_ingreso"
+            ][5:7]
+        )
     )
+
     for i in ingresos
-    if i.get("fecha_ingreso")
+
+    if i.get(
+        "fecha_ingreso"
+    )
 }
 
 
@@ -419,7 +669,9 @@ anios_ingresos = {
             "fecha_ingreso"
         ][:4]
     )
+
     for i in ingresos
+
     if i.get(
         "fecha_ingreso"
     )
@@ -450,9 +702,8 @@ with st.container(
         </div>
 
         <div class="card-subtitle">
-            Selecciona si deseas revisar un mes o un año completo
-            y, si lo necesitas, limita los resultados por materia
-            o concepto.
+            Selecciona un mes o año y aplica filtros
+            por materia o concepto cuando sea necesario.
         </div>
         """,
         unsafe_allow_html=True
@@ -464,7 +715,7 @@ with st.container(
             '<div class="sensitive-note">'
             '<b>Información financiera sensible.</b> '
             'Los reportes contienen datos de clientes, '
-            'ingresos y estado de cuotas. '
+            'ingresos, acuerdos y cuotas. '
             'Descárgalos solo cuando sea necesario.'
             '</div>'
         ),
@@ -487,7 +738,7 @@ with st.container(
 
 
     # ========================================================
-    # PERÍODO MENSUAL
+    # MENSUAL
     # ========================================================
 
     if tipo_periodo == "Mensual":
@@ -539,7 +790,7 @@ with st.container(
 
 
     # ========================================================
-    # PERÍODO ANUAL
+    # ANUAL
     # ========================================================
 
     else:
@@ -587,7 +838,7 @@ with st.container(
 
 
     # ========================================================
-    # DATOS BASE DEL PERÍODO
+    # INGRESOS BASE
     # ========================================================
 
     d_base = detalle_mes(
@@ -597,10 +848,6 @@ with st.container(
     )
 
 
-    # ========================================================
-    # OPCIONES DE FILTRO
-    # ========================================================
-
     materias_disponibles = (
         sorted(
             d_base[
@@ -609,10 +856,13 @@ with st.container(
             .dropna()
             .unique()
         )
+
         if (
             not d_base.empty
-            and "materia" in d_base.columns
+            and "materia"
+            in d_base.columns
         )
+
         else []
     )
 
@@ -625,10 +875,13 @@ with st.container(
             .dropna()
             .unique()
         )
+
         if (
             not d_base.empty
-            and "concepto" in d_base.columns
+            and "concepto"
+            in d_base.columns
         )
+
         else []
     )
 
@@ -652,11 +905,13 @@ with st.container(
             '<div class="report-note">'
             f'Período seleccionado: '
             f'<b>{ui.fecha_corta(desde)} '
-            f'al {ui.fecha_corta(hasta)}</b>. '
-            'El archivo descargado incluirá solamente '
-            'los ingresos que cumplan estos filtros. '
-            '<b>El saldo vencido es acumulado a la fecha</b>, '
-            'por lo que puede incluir cuotas de meses anteriores.'
+            f'al {ui.fecha_corta(hasta)}</b>.<br>'
+            '<b>Ingresos:</b> corresponden al período seleccionado. '
+            '<b>Saldo pendiente por cobrar:</b> muestra la cartera '
+            'que todavía debe pagar el cliente en los acuerdos '
+            'relacionados con los filtros. '
+            '<b>Saldo vencido acumulado:</b> corresponde solamente '
+            'a cuotas cuyo vencimiento ya pasó y continúan impagas.'
             '</div>'
         ),
         unsafe_allow_html=True
@@ -664,7 +919,7 @@ with st.container(
 
 
 # ============================================================
-# APLICAR FILTROS
+# APLICAR FILTROS A INGRESOS
 # ============================================================
 
 d = d_base.copy()
@@ -693,7 +948,415 @@ if conceptos:
 
 
 # ============================================================
-# SIN RESULTADOS
+# ACUERDOS RELACIONADOS CON FILTROS
+# ============================================================
+
+acuerdos_filtrados = []
+
+
+# Si se seleccionó concepto, obtenemos los acuerdos
+# presentes en los ingresos que pasaron el filtro.
+ids_acuerdo_por_concepto = None
+
+
+if conceptos:
+
+    ids_acuerdo_por_concepto = set()
+
+
+    if (
+        not d.empty
+        and "id_acuerdo"
+        in d.columns
+    ):
+
+        for valor in (
+            d[
+                "id_acuerdo"
+            ]
+            .dropna()
+            .tolist()
+        ):
+
+            codigo = str(
+                valor
+            ).strip().upper()
+
+
+            if codigo:
+
+                ids_acuerdo_por_concepto.add(
+                    codigo
+                )
+
+
+for acuerdo in acuerdos:
+
+    id_acuerdo = str(
+        acuerdo.get(
+            "id_acuerdo"
+        )
+        or ""
+    ).strip().upper()
+
+
+    if not id_acuerdo:
+
+        continue
+
+
+    caso = (
+        acuerdo.get(
+            "caso"
+        )
+        or {}
+    )
+
+
+    materia_acuerdo = (
+        caso.get(
+            "materia"
+        )
+    )
+
+
+    # --------------------------------------------------------
+    # FILTRO MATERIA
+    # --------------------------------------------------------
+
+    if materias:
+
+        if materia_acuerdo not in materias:
+
+            continue
+
+
+    # --------------------------------------------------------
+    # FILTRO CONCEPTO
+    # --------------------------------------------------------
+
+    if ids_acuerdo_por_concepto is not None:
+
+        if id_acuerdo not in ids_acuerdo_por_concepto:
+
+            continue
+
+
+    acuerdos_filtrados.append(
+        acuerdo
+    )
+
+
+# ============================================================
+# RESUMEN DE ACUERDOS
+# ============================================================
+
+filas_acuerdos = []
+
+saldo_pendiente_total = 0
+
+total_acordado_filtrado = 0
+
+total_pagado_acuerdos = 0
+
+
+for acuerdo in acuerdos_filtrados:
+
+    id_acuerdo = str(
+        acuerdo.get(
+            "id_acuerdo"
+        )
+        or ""
+    ).strip().upper()
+
+
+    monto_acordado = a_entero(
+        acuerdo.get(
+            "monto_acordado"
+        )
+    )
+
+
+    cuotas_acuerdo = (
+        cuotas_por_acuerdo.get(
+            id_acuerdo,
+            []
+        )
+    )
+
+
+    pagado = 0
+
+    cuotas_pagadas = 0
+
+    cuotas_pendientes = 0
+
+    proximos_vencimientos = []
+
+
+    for cuota in cuotas_acuerdo:
+
+        monto_cuota = a_entero(
+            cuota.get(
+                "monto_cuota"
+            )
+        )
+
+
+        monto_pagado = a_entero(
+            cuota.get(
+                "monto_pagado"
+            )
+        )
+
+
+        pagado_cuota = min(
+            monto_pagado,
+            monto_cuota
+        )
+
+
+        pagado += pagado_cuota
+
+
+        saldo_cuota = max(
+            a_entero(
+                cuota.get(
+                    "saldo_cuota"
+                )
+            ),
+            0
+        )
+
+
+        estado = (
+            cuota.get(
+                "estado_calculado"
+            )
+        )
+
+
+        if (
+            estado_es_pagado(
+                estado
+            )
+            or saldo_cuota <= 0
+        ):
+
+            cuotas_pagadas += 1
+
+
+        else:
+
+            cuotas_pendientes += 1
+
+
+            fecha_vencimiento = (
+                cuota.get(
+                    "fecha_vencimiento"
+                )
+            )
+
+
+            if fecha_vencimiento:
+
+                fecha_vencimiento = (
+                    ui.a_date(
+                        fecha_vencimiento
+                    )
+                )
+
+
+                if fecha_vencimiento >= hoy:
+
+                    proximos_vencimientos.append(
+                        fecha_vencimiento
+                    )
+
+
+    pagado = min(
+        pagado,
+        monto_acordado
+    )
+
+
+    saldo = max(
+        monto_acordado
+        - pagado,
+        0
+    )
+
+
+    total_acordado_filtrado += (
+        monto_acordado
+    )
+
+
+    total_pagado_acuerdos += (
+        pagado
+    )
+
+
+    saldo_pendiente_total += (
+        saldo
+    )
+
+
+    cliente = (
+        acuerdo.get(
+            "cliente"
+        )
+        or {}
+    )
+
+
+    caso = (
+        acuerdo.get(
+            "caso"
+        )
+        or {}
+    )
+
+
+    proximo_vencimiento = (
+        min(
+            proximos_vencimientos
+        )
+
+        if proximos_vencimientos
+
+        else None
+    )
+
+
+    total_cuotas = (
+        a_entero(
+            acuerdo.get(
+                "total_cuotas"
+            )
+        )
+        or len(
+            cuotas_acuerdo
+        )
+    )
+
+
+    filas_acuerdos.append(
+        {
+            "ID acuerdo":
+                id_acuerdo,
+
+            "Cliente":
+                cliente.get(
+                    "nombre_completo"
+                )
+                or "",
+
+            "RUT":
+                cliente.get(
+                    "rut"
+                )
+                or "",
+
+            "Rol":
+                caso.get(
+                    "rol_causa"
+                )
+                or "Sin caso",
+
+            "Materia":
+                caso.get(
+                    "materia"
+                )
+                or "",
+
+            "Monto acordado":
+                monto_acordado,
+
+            "Pagado":
+                pagado,
+
+            "Saldo pendiente":
+                saldo,
+
+            "Cuotas pagadas":
+                (
+                    f"{cuotas_pagadas}"
+                    f"/{total_cuotas}"
+                ),
+
+            "Cuotas pendientes":
+                cuotas_pendientes,
+
+            "Próximo vencimiento":
+                (
+                    ui.fecha_corta(
+                        proximo_vencimiento
+                    )
+
+                    if proximo_vencimiento
+
+                    else "—"
+                ),
+        }
+    )
+
+
+# ============================================================
+# CUOTAS VENCIDAS FILTRADAS
+# ============================================================
+
+ids_acuerdos_filtrados = {
+    str(
+        a.get(
+            "id_acuerdo"
+        )
+        or ""
+    ).strip().upper()
+
+    for a in acuerdos_filtrados
+}
+
+
+vencidas = [
+    c
+
+    for c in cuotas
+
+    if (
+        str(
+            c.get(
+                "id_acuerdo"
+            )
+            or ""
+        ).strip().upper()
+        in ids_acuerdos_filtrados
+
+        and estado_es_vencido(
+            c.get(
+                "estado_calculado"
+            )
+        )
+    )
+]
+
+
+saldo_vencido = sum(
+    max(
+        a_entero(
+            c.get(
+                "saldo_cuota"
+            )
+        ),
+        0
+    )
+
+    for c in vencidas
+)
+
+
+# ============================================================
+# SIN INGRESOS
 # ============================================================
 
 if d.empty:
@@ -702,14 +1365,11 @@ if d.empty:
         (
             '<div class="no-results">'
             '<div class="no-results-title">'
-            'No hay resultados para estos filtros'
+            'No hay ingresos para estos filtros'
             '</div>'
             '<div class="no-results-text">'
             'No se encontraron ingresos registrados '
             'para el período, materia y concepto seleccionados.'
-            '<br>'
-            'Prueba con otro período o elimina alguno '
-            'de los filtros.'
             '</div>'
             '</div>'
         ),
@@ -718,402 +1378,548 @@ if d.empty:
 
 
 # ============================================================
-# CON RESULTADOS
+# CÁLCULOS DE INGRESOS
 # ============================================================
 
-else:
-
-    # ========================================================
-    # PERÍODO ANTERIOR
-    # ========================================================
-
-    d_anterior = detalle_mes(
-        ingresos,
-        ant_desde,
-        ant_hasta
-    )
-
-
-    if materias and not d_anterior.empty:
-
-        d_anterior = d_anterior[
-            d_anterior[
-                "materia"
-            ].isin(
-                materias
-            )
-        ]
-
-
-    if conceptos and not d_anterior.empty:
-
-        d_anterior = d_anterior[
-            d_anterior[
-                "concepto"
-            ].isin(
-                conceptos
-            )
-        ]
-
-
-    # ========================================================
-    # INDICADORES
-    # ========================================================
-
-    total = int(
+total = (
+    int(
         d[
             "monto"
         ].sum()
     )
 
+    if not d.empty
 
-    total_ant = (
-        int(
-            d_anterior[
-                "monto"
-            ].sum()
-        )
-        if not d_anterior.empty
-        else 0
-    )
+    else 0
+)
 
 
-    cantidad = len(
-        d
-    )
+cantidad = len(
+    d
+)
 
 
-    ticket_promedio = (
-        total
-        / cantidad
-        if cantidad
-        else 0
-    )
+ingreso_promedio = (
+    total
+    / cantidad
+
+    if cantidad
+
+    else 0
+)
 
 
-    # ========================================================
-    # CUOTAS VENCIDAS ACUMULADAS
-    # ========================================================
+# ============================================================
+# PERÍODO ANTERIOR
+# ============================================================
 
-    vencidas = [
-        c
-        for c in cuotas
-        if (
-            str(
-                c.get(
-                    "estado_calculado",
-                    ""
-                )
-            ).lower()
-            == "vencida"
+d_anterior = detalle_mes(
+    ingresos,
+    ant_desde,
+    ant_hasta
+)
+
+
+if materias and not d_anterior.empty:
+
+    d_anterior = d_anterior[
+        d_anterior[
+            "materia"
+        ].isin(
+            materias
         )
     ]
 
 
-    saldo_vencido = sum(
-        int(
-            c.get(
-                "saldo_cuota"
-            )
-            or 0
+if conceptos and not d_anterior.empty:
+
+    d_anterior = d_anterior[
+        d_anterior[
+            "concepto"
+        ].isin(
+            conceptos
         )
-        for c in vencidas
+    ]
+
+
+total_anterior = (
+    int(
+        d_anterior[
+            "monto"
+        ].sum()
+    )
+
+    if not d_anterior.empty
+
+    else 0
+)
+
+
+diferencia = (
+    total
+    - total_anterior
+)
+
+
+# ============================================================
+# KPIs
+# ============================================================
+
+k1, k2, k3, k4, k5 = st.columns(
+    5
+)
+
+
+# ============================================================
+# TOTAL DEL PERÍODO
+# ============================================================
+
+with k1:
+
+    extra_total = ""
+
+
+    if total_anterior:
+
+        signo = (
+            "+"
+            if diferencia > 0
+            else ""
+        )
+
+
+        extra_total = (
+            f"{signo}"
+            f"{ui.clp(diferencia)} "
+            f"{texto_comparacion}"
+        )
+
+
+    elif total:
+
+        extra_total = (
+            f"$0 "
+            f"{texto_comparacion}"
+        )
+
+
+    st.markdown(
+        (
+            '<div class="report-kpi">'
+
+            '<div class="report-kpi-label">'
+            'TOTAL DEL PERÍODO'
+            '</div>'
+
+            '<div class="report-kpi-value">'
+            f'{ui.clp(total)}'
+            '</div>'
+
+            '<div class="report-kpi-extra">'
+            f'{extra_total}'
+            '</div>'
+
+            '</div>'
+        ),
+        unsafe_allow_html=True
     )
 
 
-    diferencia = (
-        total
-        - total_ant
+# ============================================================
+# INGRESOS REGISTRADOS
+# ============================================================
+
+with k2:
+
+    st.markdown(
+        (
+            '<div class="report-kpi">'
+
+            '<div class="report-kpi-label">'
+            'INGRESOS REGISTRADOS'
+            '</div>'
+
+            '<div class="report-kpi-value">'
+            f'{cantidad}'
+            '</div>'
+
+            '<div class="report-kpi-extra">'
+            'movimientos'
+            '</div>'
+
+            '</div>'
+        ),
+        unsafe_allow_html=True
     )
 
 
-    # ========================================================
-    # KPIs
-    # ========================================================
+# ============================================================
+# INGRESO PROMEDIO
+# ============================================================
 
-    k1, k2, k3, k4 = st.columns(
-        4
+with k3:
+
+    st.markdown(
+        (
+            '<div class="report-kpi">'
+
+            '<div class="report-kpi-label">'
+            'INGRESO PROMEDIO'
+            '</div>'
+
+            '<div class="report-kpi-value">'
+            f'{ui.clp(ingreso_promedio)}'
+            '</div>'
+
+            '<div class="report-kpi-extra">'
+            'promedio por ingreso'
+            '</div>'
+
+            '</div>'
+        ),
+        unsafe_allow_html=True
     )
 
 
-    with k1:
+# ============================================================
+# SALDO PENDIENTE POR COBRAR
+# ============================================================
 
-        extra_total = ""
+with k4:
+
+    clase_pendiente = (
+        "report-kpi-value "
+        "report-kpi-pending"
+
+        if saldo_pendiente_total > 0
+
+        else "report-kpi-value"
+    )
 
 
-        if total_ant:
+    acuerdos_con_saldo = sum(
+        1
 
-            signo = (
-                "+"
-                if diferencia > 0
-                else ""
+        for fila in filas_acuerdos
+
+        if fila[
+            "Saldo pendiente"
+        ] > 0
+    )
+
+
+    st.markdown(
+        (
+            '<div class="report-kpi">'
+
+            '<div class="report-kpi-label">'
+            'SALDO PENDIENTE POR COBRAR'
+            '</div>'
+
+            f'<div class="{clase_pendiente}">'
+            f'{ui.clp(saldo_pendiente_total)}'
+            '</div>'
+
+            '<div class="report-kpi-extra">'
+            f'{acuerdos_con_saldo} acuerdo'
+            f'{"s" if acuerdos_con_saldo != 1 else ""} '
+            'con saldo'
+            '</div>'
+
+            '</div>'
+        ),
+        unsafe_allow_html=True
+    )
+
+
+# ============================================================
+# SALDO VENCIDO ACUMULADO
+# ============================================================
+
+with k5:
+
+    clase_vencido = (
+        "report-kpi-value "
+        "report-kpi-danger"
+
+        if saldo_vencido > 0
+
+        else "report-kpi-value"
+    )
+
+
+    st.markdown(
+        (
+            '<div class="report-kpi">'
+
+            '<div class="report-kpi-label">'
+            'SALDO VENCIDO ACUMULADO'
+            '</div>'
+
+            f'<div class="{clase_vencido}">'
+            f'{ui.clp(saldo_vencido)}'
+            '</div>'
+
+            '<div class="report-kpi-extra">'
+            f'{len(vencidas)} cuota'
+            f'{"s" if len(vencidas) != 1 else ""} vencida'
+            f'{"s" if len(vencidas) != 1 else ""}'
+            '</div>'
+
+            '</div>'
+        ),
+        unsafe_allow_html=True
+    )
+
+
+# ============================================================
+# ESTADO DE ACUERDOS
+# ============================================================
+
+with st.container(
+    key="card_estado_acuerdos"
+):
+
+    st.markdown(
+        """
+        <div class="card-title">
+            Estado de acuerdos de pago
+        </div>
+
+        <div class="card-subtitle">
+            Revisa cuánto se acordó, cuánto se ha pagado
+            y cuánto queda pendiente por cobrar.
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+    if filas_acuerdos:
+
+        tabla_acuerdos = (
+            pd.DataFrame(
+                filas_acuerdos
             )
+        )
 
 
-            extra_total = (
-                f'{signo}{ui.clp(diferencia)} '
-                f'{texto_comparacion}'
+        tabla_acuerdos[
+            "Monto acordado"
+        ] = tabla_acuerdos[
+            "Monto acordado"
+        ].map(
+            ui.clp
+        )
+
+
+        tabla_acuerdos[
+            "Pagado"
+        ] = tabla_acuerdos[
+            "Pagado"
+        ].map(
+            ui.clp
+        )
+
+
+        tabla_acuerdos[
+            "Saldo pendiente"
+        ] = tabla_acuerdos[
+            "Saldo pendiente"
+        ].map(
+            ui.clp
+        )
+
+
+        st.dataframe(
+            tabla_acuerdos,
+            hide_index=True,
+            width="stretch"
+        )
+
+
+    else:
+
+        st.info(
+            (
+                "No hay acuerdos de pago asociados "
+                "a los filtros seleccionados."
             )
+        )
 
 
-        elif total:
+# ============================================================
+# EVOLUCIÓN ANUAL
+# ============================================================
 
-            extra_total = (
-                f'$0 {texto_comparacion}'
-            )
+if (
+    tipo_periodo == "Anual"
+    and not d.empty
+):
 
+    with st.container(
+        key="card_evolucion_anual"
+    ):
 
         st.markdown(
-            (
-                '<div class="report-kpi">'
-                '<div class="report-kpi-label">'
-                'TOTAL DEL PERÍODO'
-                '</div>'
-                '<div class="report-kpi-value">'
-                f'{ui.clp(total)}'
-                '</div>'
-                '<div class="report-kpi-extra">'
-                f'{extra_total}'
-                '</div>'
-                '</div>'
-            ),
+            """
+            <div class="card-title">
+                Evolución anual
+            </div>
+
+            <div class="card-subtitle">
+                Total de ingresos registrados
+                en cada mes del año seleccionado.
+            </div>
+            """,
             unsafe_allow_html=True
         )
 
 
-    with k2:
-
-        st.markdown(
-            (
-                '<div class="report-kpi">'
-                '<div class="report-kpi-label">'
-                'INGRESOS REGISTRADOS'
-                '</div>'
-                '<div class="report-kpi-value">'
-                f'{cantidad}'
-                '</div>'
-                '<div class="report-kpi-extra">'
-                'movimientos'
-                '</div>'
-                '</div>'
-            ),
-            unsafe_allow_html=True
+        evolucion = (
+            d.copy()
         )
 
 
-    with k3:
-
-        st.markdown(
-            (
-                '<div class="report-kpi">'
-                '<div class="report-kpi-label">'
-                'TICKET PROMEDIO'
-                '</div>'
-                '<div class="report-kpi-value">'
-                f'{ui.clp(ticket_promedio)}'
-                '</div>'
-                '<div class="report-kpi-extra">'
-                'por ingreso'
-                '</div>'
-                '</div>'
-            ),
-            unsafe_allow_html=True
-        )
-
-
-    with k4:
-
-        clase_saldo = (
-            "report-kpi-value "
-            "report-kpi-danger"
-            if saldo_vencido > 0
-            else "report-kpi-value"
-        )
-
-
-        st.markdown(
-            (
-                '<div class="report-kpi">'
-                '<div class="report-kpi-label">'
-                'SALDO VENCIDO ACUMULADO'
-                '</div>'
-                f'<div class="{clase_saldo}">'
-                f'{ui.clp(saldo_vencido)}'
-                '</div>'
-                '<div class="report-kpi-extra">'
-                f'{len(vencidas)} cuota'
-                f'{"s" if len(vencidas) != 1 else ""} vencida'
-                f'{"s" if len(vencidas) != 1 else ""}'
-                '</div>'
-                '</div>'
-            ),
-            unsafe_allow_html=True
-        )
-
-
-    # ========================================================
-    # EVOLUCIÓN ANUAL
-    # ========================================================
-
-    if tipo_periodo == "Anual":
-
-        with st.container(
-            key="card_evolucion_anual"
-        ):
-
-            st.markdown(
-                """
-                <div class="card-title">
-                    Evolución anual
-                </div>
-
-                <div class="card-subtitle">
-                    Total de ingresos registrados en cada mes
-                    del año seleccionado.
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-
-            evolucion = d.copy()
-
-
+        evolucion[
+            "_fecha"
+        ] = pd.to_datetime(
             evolucion[
-                "_fecha"
-            ] = pd.to_datetime(
-                evolucion[
-                    "fecha_ingreso"
-                ],
-                errors="coerce"
-            )
+                "fecha_ingreso"
+            ],
+            errors="coerce"
+        )
 
 
-            evolucion[
-                "_mes"
-            ] = evolucion[
-                "_fecha"
-            ].dt.month
+        evolucion[
+            "_mes"
+        ] = evolucion[
+            "_fecha"
+        ].dt.month
 
 
-            resumen_meses = (
-                evolucion
-                .dropna(
-                    subset=[
-                        "_mes"
-                    ]
-                )
-                .groupby(
-                    "_mes",
-                    as_index=False
-                )[
-                    "monto"
+        resumen_meses = (
+            evolucion
+            .dropna(
+                subset=[
+                    "_mes"
                 ]
-                .sum()
             )
+            .groupby(
+                "_mes",
+                as_index=False
+            )[
+                "monto"
+            ]
+            .sum()
+        )
 
 
-            base_meses = pd.DataFrame(
-                {
-                    "_mes":
-                        list(
-                            range(
-                                1,
-                                13
-                            )
+        base_meses = pd.DataFrame(
+            {
+                "_mes":
+                    list(
+                        range(
+                            1,
+                            13
                         )
+                    )
+            }
+        )
+
+
+        resumen_meses = (
+            base_meses
+            .merge(
+                resumen_meses,
+                on="_mes",
+                how="left"
+            )
+            .fillna(
+                {
+                    "monto":
+                        0
                 }
             )
+        )
 
 
-            resumen_meses = (
-                base_meses
-                .merge(
-                    resumen_meses,
-                    on="_mes",
-                    how="left"
-                )
-                .fillna(
-                    {
-                        "monto":
-                            0
-                    }
-                )
+        resumen_meses[
+            "Mes"
+        ] = resumen_meses[
+            "_mes"
+        ].map(
+            lambda numero: (
+                ui.MESES[
+                    int(
+                        numero
+                    ) - 1
+                ].capitalize()
             )
+        )
 
 
+        resumen_meses[
+            "monto"
+        ] = resumen_meses[
+            "monto"
+        ].astype(
+            int
+        )
+
+
+        st.bar_chart(
+            resumen_meses,
+            x="Mes",
+            y="monto",
+            x_label="Mes",
+            y_label="Monto ($)",
+            height=330
+        )
+
+
+        tabla_meses = (
             resumen_meses[
-                "Mes"
-            ] = resumen_meses[
-                "_mes"
-            ].map(
-                lambda numero: (
-                    ui.MESES[
-                        int(numero) - 1
-                    ].capitalize()
-                )
-            )
-
-
-            resumen_meses[
-                "monto"
-            ] = resumen_meses[
-                "monto"
-            ].astype(
-                int
-            )
-
-
-            st.bar_chart(
-                resumen_meses,
-                x="Mes",
-                y="monto",
-                x_label="Mes",
-                y_label="Monto ($)",
-                height=330
-            )
-
-
-            tabla_meses = (
-                resumen_meses[
-                    [
-                        "Mes",
-                        "monto"
-                    ]
+                [
+                    "Mes",
+                    "monto"
                 ]
-                .copy()
+            ]
+            .copy()
+        )
+
+
+        tabla_meses[
+            "monto"
+        ] = tabla_meses[
+            "monto"
+        ].map(
+            ui.clp
+        )
+
+
+        tabla_meses = (
+            tabla_meses.rename(
+                columns={
+                    "monto":
+                        "Ingresos"
+                }
             )
+        )
 
 
-            tabla_meses[
-                "monto"
-            ] = tabla_meses[
-                "monto"
-            ].map(
-                ui.clp
-            )
+        st.dataframe(
+            tabla_meses,
+            hide_index=True,
+            width="stretch"
+        )
 
 
-            tabla_meses = (
-                tabla_meses.rename(
-                    columns={
-                        "monto":
-                            "Ingresos"
-                    }
-                )
-            )
+# ============================================================
+# GRÁFICOS
+# ============================================================
 
-
-            st.dataframe(
-                tabla_meses,
-                hide_index=True,
-                width="stretch"
-            )
-
-
-    # ========================================================
-    # GRÁFICOS
-    # ========================================================
+if not d.empty:
 
     with st.container(
         key="card_graficos_reportes"
@@ -1126,8 +1932,8 @@ else:
             </div>
 
             <div class="card-subtitle">
-                Comparación del monto recibido por concepto
-                y por materia jurídica.
+                Comparación del dinero recibido
+                por concepto y materia jurídica.
             </div>
             """,
             unsafe_allow_html=True
@@ -1212,9 +2018,11 @@ else:
                 )
 
 
-    # ========================================================
-    # DETALLE
-    # ========================================================
+# ============================================================
+# DETALLE DE INGRESOS
+# ============================================================
+
+if not d.empty:
 
     with st.container(
         key="card_detalle_reportes"
@@ -1235,7 +2043,9 @@ else:
         )
 
 
-        vista = d.copy()
+        vista = (
+            d.copy()
+        )
 
 
         vista[
@@ -1272,45 +2082,51 @@ else:
 
         columnas_existentes = [
             columna
+
             for columna in columnas
-            if columna in vista.columns
+
+            if columna
+            in vista.columns
         ]
 
 
-        vista_final = vista[
-            columnas_existentes
-        ].rename(
-            columns={
-                "fecha_ingreso":
-                    "Fecha",
+        vista_final = (
+            vista[
+                columnas_existentes
+            ]
+            .rename(
+                columns={
+                    "fecha_ingreso":
+                        "Fecha",
 
-                "nombre_completo":
-                    "Cliente",
+                    "nombre_completo":
+                        "Cliente",
 
-                "rut_cliente":
-                    "RUT",
+                    "rut_cliente":
+                        "RUT",
 
-                "rol_causa":
-                    "Rol",
+                    "rol_causa":
+                        "Rol",
 
-                "materia":
-                    "Materia",
+                    "materia":
+                        "Materia",
 
-                "tipo_gestion":
-                    "Gestión",
+                    "tipo_gestion":
+                        "Gestión",
 
-                "concepto":
-                    "Concepto",
+                    "concepto":
+                        "Concepto",
 
-                "medio_pago":
-                    "Medio de pago",
+                    "medio_pago":
+                        "Medio de pago",
 
-                "monto":
-                    "Monto",
+                    "monto":
+                        "Monto",
 
-                "origen":
-                    "Origen",
-            }
+                    "origen":
+                        "Origen",
+                }
+            )
         )
 
 
@@ -1321,96 +2137,101 @@ else:
         )
 
 
-    # ========================================================
-    # CUOTAS VENCIDAS
-    # ========================================================
+# ============================================================
+# CUOTAS VENCIDAS
+# ============================================================
 
-    if vencidas:
+if vencidas:
 
-        with st.container(
-            key="card_cuotas_vencidas"
-        ):
+    with st.container(
+        key="card_cuotas_vencidas"
+    ):
 
-            st.markdown(
-                """
-                <div class="card-title">
-                    Cuotas vencidas pendientes
-                </div>
+        st.markdown(
+            """
+            <div class="card-title">
+                Cuotas vencidas pendientes
+            </div>
 
-                <div class="card-subtitle">
-                    Deudas que siguen pendientes a la fecha,
-                    aunque su vencimiento corresponda a un mes anterior.
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-
-            filas_vencidas = []
+            <div class="card-subtitle">
+                Cuotas cuyo vencimiento ya pasó
+                y que todavía tienen saldo por pagar.
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
 
-            for cuota in vencidas:
+        filas_vencidas = []
 
-                filas_vencidas.append(
-                    {
-                        "Acuerdo":
+
+        for cuota in vencidas:
+
+            filas_vencidas.append(
+                {
+                    "Acuerdo":
+                        cuota.get(
+                            "id_acuerdo",
+                            ""
+                        ),
+
+                    "Cuota":
+                        cuota.get(
+                            "numero_cuota",
+                            ""
+                        ),
+
+                    "Vencimiento":
+                        ui.fecha_corta(
                             cuota.get(
-                                "id_acuerdo",
-                                ""
-                            ),
+                                "fecha_vencimiento"
+                            )
+                        ),
 
-                        "Cuota":
-                            cuota.get(
-                                "numero_cuota",
-                                ""
-                            ),
-
-                        "Vencimiento":
-                            ui.fecha_corta(
-                                cuota.get(
-                                    "fecha_vencimiento"
-                                )
-                            ),
-
-                        "Monto":
-                            ui.clp(
+                    "Monto":
+                        ui.clp(
+                            a_entero(
                                 cuota.get(
                                     "monto_cuota"
                                 )
-                                or 0
-                            ),
+                            )
+                        ),
 
-                        "Pagado":
-                            ui.clp(
+                    "Pagado":
+                        ui.clp(
+                            a_entero(
                                 cuota.get(
                                     "monto_pagado"
                                 )
-                                or 0
-                            ),
+                            )
+                        ),
 
-                        "Saldo vencido":
-                            ui.clp(
+                    "Saldo vencido":
+                        ui.clp(
+                            a_entero(
                                 cuota.get(
                                     "saldo_cuota"
                                 )
-                                or 0
-                            ),
-                    }
-                )
-
-
-            st.dataframe(
-                pd.DataFrame(
-                    filas_vencidas
-                ),
-                hide_index=True,
-                width="stretch"
+                            )
+                        ),
+                }
             )
 
 
-    # ========================================================
-    # GENERAR ARCHIVO
-    # ========================================================
+        st.dataframe(
+            pd.DataFrame(
+                filas_vencidas
+            ),
+            hide_index=True,
+            width="stretch"
+        )
+
+
+# ============================================================
+# GENERAR ARCHIVO
+# ============================================================
+
+if not d.empty:
 
     if tipo_periodo == "Mensual":
 
@@ -1462,14 +2283,25 @@ else:
         st.markdown(
             (
                 '<div class="report-ready">'
+
                 '<div class="report-ready-title">'
                 'Reporte listo'
                 '</div>'
+
                 '<div class="report-ready-text">'
+
                 f'Se encontraron <b>{cantidad} ingresos</b> '
-                f'por un total de <b>{ui.clp(total)}</b>. '
-                'El archivo Excel ya puede descargarse.'
+
+                f'por un total de '
+                f'<b>{ui.clp(total)}</b>. '
+
+                f'El saldo pendiente por cobrar '
+                f'en los acuerdos relacionados es de '
+
+                f'<b>{ui.clp(saldo_pendiente_total)}</b>.'
+
                 '</div>'
+
                 '</div>'
             ),
             unsafe_allow_html=True
@@ -1499,13 +2331,23 @@ else:
         st.markdown(
             (
                 '<div class="report-note">'
-                '<b>El archivo contiene 3 hojas:</b><br>'
-                '1. <b>Resumen:</b> indicadores y totales '
-                'por concepto, materia y medio de pago.<br>'
-                '2. <b>Detalle:</b> cada ingreso incluido '
+
+                '<b>El archivo descargado mantiene '
+                'el reporte financiero original:</b><br>'
+
+                '1. <b>Resumen:</b> indicadores y totales.<br>'
+
+                '2. <b>Detalle:</b> ingresos incluidos '
                 'en el período.<br>'
+
                 '3. <b>Cuotas:</b> estado y saldo '
-                'de las cuotas registradas.'
+                'de las cuotas registradas.<br><br>'
+
+                'En la aplicación también puedes revisar '
+                'el <b>Estado de acuerdos de pago</b>, '
+                'con el total pagado y saldo pendiente '
+                'por cada acuerdo.'
+
                 '</div>'
             ),
             unsafe_allow_html=True
