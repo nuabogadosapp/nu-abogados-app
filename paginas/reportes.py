@@ -1285,9 +1285,6 @@ for acuerdo in acuerdos_filtrados:
                     f"/{total_cuotas}"
                 ),
 
-            "Cuotas pendientes":
-                cuotas_pendientes,
-
             "Próximo vencimiento":
                 (
                     ui.fecha_corta(
