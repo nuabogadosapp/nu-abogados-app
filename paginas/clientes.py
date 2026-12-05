@@ -56,11 +56,6 @@ section[data-testid="stSidebar"] a {
 
 section[data-testid="stSidebar"] [data-testid="stIconMaterial"] {
     font-family: "Material Symbols Rounded" !important;
-    font-variation-settings:
-        'FILL' 0,
-        'wght' 400,
-        'GRAD' 0,
-        'opsz' 24;
 }
 
 section[data-testid="stSidebar"] p,
@@ -80,7 +75,7 @@ section[data-testid="stSidebar"] a:hover {
 
 
 /* =========================================================
-   CONTENIDO
+   GENERAL
    ========================================================= */
 
 .block-container {
@@ -152,22 +147,22 @@ section[data-testid="stSidebar"] a:hover {
 
 
 /* =========================================================
-   FICHA
+   FICHA CLIENTE
    ========================================================= */
 
 .client-header {
     background: #F8FAFC;
     border: 1px solid #EAECF0;
     border-radius: 14px;
-    padding: 18px 20px;
+    padding: 20px 22px;
     margin-bottom: 18px;
 }
 
 .client-name {
     color: #12263F;
-    font-size: 23px;
+    font-size: 25px;
     font-weight: 800;
-    margin-bottom: 5px;
+    margin-bottom: 6px;
 }
 
 .client-meta {
@@ -178,7 +173,28 @@ section[data-testid="stSidebar"] a:hover {
 
 
 /* =========================================================
-   AVISOS
+   EXPANDERS
+   ========================================================= */
+
+div[data-testid="stExpander"] {
+    background: #FFFFFF;
+    border: 1px solid #E4E7EC;
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(16,24,40,0.025);
+}
+
+div[data-testid="stExpander"] details summary {
+    font-weight: 700;
+    color: #12263F;
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+
+
+/* =========================================================
+   AVISO
    ========================================================= */
 
 .confidential-note {
@@ -290,6 +306,10 @@ div[data-testid="stAlert"] {
 }
 
 
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
 @media (max-width: 900px) {
 
     .block-container {
@@ -300,6 +320,10 @@ div[data-testid="stAlert"] {
 
     .page-title {
         font-size: 30px;
+    }
+
+    .client-name {
+        font-size: 22px;
     }
 }
 
@@ -324,8 +348,8 @@ st.markdown(
     </div>
 
     <div class="page-description">
-        Cada cliente cuenta con una ficha que reúne sus datos,
-        casos, seguimientos, tareas, acuerdos, cuotas y pagos.
+        Consulta la ficha completa de cada cliente, sus casos,
+        acuerdos, cuotas, pagos, seguimientos y tareas.
     </div>
     """,
     unsafe_allow_html=True
@@ -361,6 +385,10 @@ t_lista, t_nuevo = st.tabs(
 
 with t_lista:
 
+    # ========================================================
+    # CARGAR DATOS GENERALES
+    # ========================================================
+
     clientes_todos = db.leer(
         "cliente",
         orden="nombre_completo"
@@ -380,7 +408,7 @@ with t_lista:
 
 
     # ========================================================
-    # CASOS POR CLIENTE
+    # MAPA DE CASOS
     # ========================================================
 
     casos_por_cliente = {}
@@ -395,6 +423,7 @@ with t_lista:
         if not id_cliente:
             continue
 
+
         casos_por_cliente.setdefault(
             id_cliente,
             []
@@ -404,7 +433,7 @@ with t_lista:
 
 
     # ========================================================
-    # TAREAS PENDIENTES POR CLIENTE
+    # MAPA TAREAS PENDIENTES
     # ========================================================
 
     tareas_por_cliente = {}
@@ -417,12 +446,14 @@ with t_lista:
         ) != "pendiente":
             continue
 
+
         id_cliente = tarea.get(
             "id_cliente"
         )
 
         if not id_cliente:
             continue
+
 
         tareas_por_cliente[
             id_cliente
@@ -436,7 +467,7 @@ with t_lista:
 
 
     # ========================================================
-    # BÚSQUEDA
+    # BUSCADOR
     # ========================================================
 
     with st.container(
@@ -511,6 +542,10 @@ with t_lista:
             )
 
 
+            # ------------------------------------------------
+            # FILTRO SITUACIÓN
+            # ------------------------------------------------
+
             if (
                 situacion == "Caso activo"
                 and not tiene_caso_activo
@@ -524,6 +559,10 @@ with t_lista:
             ):
                 continue
 
+
+            # ------------------------------------------------
+            # FILTRO BÚSQUEDA
+            # ------------------------------------------------
 
             if buscar:
 
@@ -591,6 +630,10 @@ with t_lista:
             )
 
 
+        # ====================================================
+        # CONTADOR
+        # ====================================================
+
         cantidad = len(
             clientes
         )
@@ -625,6 +668,10 @@ with t_lista:
                 unsafe_allow_html=True
             )
 
+
+        # ====================================================
+        # TABLA DE CLIENTES
+        # ====================================================
 
         filas_clientes = []
 
@@ -743,7 +790,7 @@ with t_lista:
 
 
     # ========================================================
-    # ABRIR FICHA
+    # FICHA COMPLETA
     # ========================================================
 
     if clientes:
@@ -778,6 +825,190 @@ with t_lista:
         ]
 
 
+        # ====================================================
+        # CARGAR DATOS DE LA FICHA
+        # ====================================================
+
+        casos = db.leer(
+            "caso",
+            orden="fecha_inicio",
+            id_cliente=idc
+        )
+
+
+        acuerdos = db.leer(
+            "acuerdo_pago",
+            "*,caso(rol_causa)",
+            orden="fecha_acuerdo",
+            desc=True,
+            id_cliente=idc
+        )
+
+
+        ids_acuerdos = {
+            acuerdo.get(
+                "id_acuerdo"
+            )
+
+            for acuerdo in acuerdos
+
+            if acuerdo.get(
+                "id_acuerdo"
+            )
+        }
+
+
+        cuotas_todas = db.leer(
+            "v_control_cuotas",
+            "*",
+            orden="fecha_vencimiento"
+        )
+
+
+        cuotas_cliente = [
+            cuota
+
+            for cuota in cuotas_todas
+
+            if cuota.get(
+                "id_acuerdo"
+            ) in ids_acuerdos
+        ]
+
+
+        pagos = db.leer(
+            "ingreso",
+            (
+                "fecha_ingreso,"
+                "concepto,"
+                "materia,"
+                "monto,"
+                "medio_pago,"
+                "observaciones"
+            ),
+            orden="fecha_ingreso",
+            desc=True,
+            id_cliente=idc
+        )
+
+
+        tareas = db.leer(
+            "tarea",
+            orden="fecha_limite",
+            id_cliente=idc
+        )
+
+
+        seguimientos = db.leer(
+            "seguimiento",
+            (
+                "tipo,fecha,detalle,"
+                "caso(rol_causa)"
+            ),
+            orden="fecha",
+            desc=True,
+            id_cliente=idc
+        )
+
+
+        # ====================================================
+        # CÁLCULOS
+        # ====================================================
+
+        total_acordado = sum(
+            int(
+                acuerdo.get(
+                    "monto_acordado"
+                )
+                or 0
+            )
+
+            for acuerdo in acuerdos
+        )
+
+
+        total_pagado_acuerdos = sum(
+            int(
+                cuota.get(
+                    "monto_pagado"
+                )
+                or 0
+            )
+
+            for cuota in cuotas_cliente
+        )
+
+
+        saldo_pendiente = sum(
+            int(
+                cuota.get(
+                    "saldo_cuota"
+                )
+                or 0
+            )
+
+            for cuota in cuotas_cliente
+        )
+
+
+        cuotas_vencidas = [
+            cuota
+
+            for cuota in cuotas_cliente
+
+            if str(
+                cuota.get(
+                    "estado_calculado",
+                    ""
+                )
+            ).lower()
+            == "vencida"
+        ]
+
+
+        total_pagado = sum(
+            int(
+                pago.get(
+                    "monto"
+                )
+                or 0
+            )
+
+            for pago in pagos
+        )
+
+
+        casos_activos = [
+            caso
+
+            for caso in casos
+
+            if str(
+                caso.get(
+                    "estado",
+                    ""
+                )
+            ).lower()
+            == "activo"
+        ]
+
+
+        tareas_pendientes = [
+            tarea
+
+            for tarea in tareas
+
+            if tarea.get(
+                "estado"
+            )
+            == "pendiente"
+        ]
+
+
+        # ====================================================
+        # TARJETA PRINCIPAL
+        # ====================================================
+
         with st.container(
             key="card_ficha"
         ):
@@ -791,8 +1022,8 @@ with t_lista:
 
                     '<div class="client-meta">'
                     f'RUT: {c["rut"]}'
-                    f' · Teléfono: {c["telefono"]}'
-                    f' · Correo: {c["email"]}'
+                    f' · Teléfono: {c.get("telefono") or "—"}'
+                    f' · Correo: {c.get("email") or "—"}'
                     '</div>'
                     '</div>'
                 ),
@@ -801,33 +1032,57 @@ with t_lista:
 
 
             # =================================================
-            # PESTAÑAS
+            # RESUMEN GENERAL
             # =================================================
 
-            (
-                f_datos,
-                f_casos,
-                f_seg,
-                f_tareas,
-                f_acuerdos,
-                f_pagos,
-            ) = st.tabs(
-                [
-                    "Datos",
-                    "Casos",
-                    "Seguimiento",
-                    "Tareas",
-                    "Acuerdos y cuotas",
-                    "Pagos",
-                ]
+            r1, r2, r3, r4 = st.columns(
+                4
             )
 
 
+            r1.metric(
+                "Casos activos",
+                len(
+                    casos_activos
+                )
+            )
+
+
+            r2.metric(
+                "Saldo pendiente",
+                ui.clp(
+                    saldo_pendiente
+                )
+            )
+
+
+            r3.metric(
+                "Cuotas vencidas",
+                len(
+                    cuotas_vencidas
+                )
+            )
+
+
+            r4.metric(
+                "Tareas pendientes",
+                len(
+                    tareas_pendientes
+                )
+            )
+
+
+            st.write("")
+
+
             # =================================================
-            # DATOS
+            # 1. DATOS
             # =================================================
 
-            with f_datos:
+            with st.expander(
+                "1. Datos del cliente",
+                expanded=True
+            ):
 
                 with st.form(
                     "editar_cliente"
@@ -850,19 +1105,25 @@ with t_lista:
 
                     nombre = c2.text_input(
                         "Nombre completo *",
-                        c["nombre_completo"]
+                        c[
+                            "nombre_completo"
+                        ]
                     )
 
 
                     tel = c1.text_input(
                         "Teléfono *",
-                        c["telefono"]
+                        c[
+                            "telefono"
+                        ]
                     )
 
 
                     email = c2.text_input(
                         "Correo *",
-                        c["email"]
+                        c[
+                            "email"
+                        ]
                     )
 
 
@@ -889,7 +1150,9 @@ with t_lista:
 
                     datos_cliente = {
                         "rut":
-                            c["rut"],
+                            c[
+                                "rut"
+                            ],
 
                         "nombre_completo":
                             nombre.strip(),
@@ -951,17 +1214,16 @@ with t_lista:
 
 
             # =================================================
-            # CASOS
+            # 2. CASOS
             # =================================================
 
-            casos = db.leer(
-                "caso",
-                orden="fecha_inicio",
-                id_cliente=idc
-            )
-
-
-            with f_casos:
+            with st.expander(
+                (
+                    f"2. Casos "
+                    f"({len(casos)})"
+                ),
+                expanded=True
+            ):
 
                 ui.tabla(
                     [
@@ -1005,10 +1267,337 @@ with t_lista:
 
 
             # =================================================
-            # SEGUIMIENTO
+            # 3. ACUERDOS Y CUOTAS
             # =================================================
 
-            with f_seg:
+            with st.expander(
+                (
+                    f"3. Acuerdos y cuotas "
+                    f"({len(acuerdos)} acuerdos)"
+                ),
+                expanded=True
+            ):
+
+                a1, a2, a3, a4 = st.columns(
+                    4
+                )
+
+
+                a1.metric(
+                    "Total acordado",
+                    ui.clp(
+                        total_acordado
+                    )
+                )
+
+
+                a2.metric(
+                    "Pagado",
+                    ui.clp(
+                        total_pagado_acuerdos
+                    )
+                )
+
+
+                a3.metric(
+                    "Saldo pendiente",
+                    ui.clp(
+                        saldo_pendiente
+                    )
+                )
+
+
+                a4.metric(
+                    "Cuotas vencidas",
+                    len(
+                        cuotas_vencidas
+                    )
+                )
+
+
+                st.write("")
+
+
+                st.markdown(
+                    "**Acuerdos de pago**"
+                )
+
+
+                filas_acuerdos = []
+
+
+                for acuerdo in acuerdos:
+
+                    caso_acuerdo = (
+                        acuerdo.get(
+                            "caso"
+                        )
+                        or {}
+                    )
+
+
+                    filas_acuerdos.append(
+                        {
+                            "acuerdo":
+                                acuerdo.get(
+                                    "id_acuerdo"
+                                )
+                                or "",
+
+                            "caso":
+                                (
+                                    caso_acuerdo.get(
+                                        "rol_causa"
+                                    )
+                                    or "—"
+                                ),
+
+                            "fecha":
+                                (
+                                    ui.fecha_corta(
+                                        acuerdo.get(
+                                            "fecha_acuerdo"
+                                        )
+                                    )
+                                    if acuerdo.get(
+                                        "fecha_acuerdo"
+                                    )
+                                    else ""
+                                ),
+
+                            "monto":
+                                ui.clp(
+                                    acuerdo.get(
+                                        "monto_acordado"
+                                    )
+                                    or 0
+                                ),
+
+                            "cuotas":
+                                acuerdo.get(
+                                    "total_cuotas"
+                                )
+                                or 0,
+
+                            "estado":
+                                acuerdo.get(
+                                    "estado"
+                                )
+                                or "",
+                        }
+                    )
+
+
+                ui.tabla(
+                    filas_acuerdos,
+                    {
+                        "acuerdo":
+                            "Acuerdo",
+
+                        "caso":
+                            "Caso",
+
+                        "fecha":
+                            "Fecha",
+
+                        "monto":
+                            "Monto acordado",
+
+                        "cuotas":
+                            "N.º cuotas",
+
+                        "estado":
+                            "Estado",
+                    },
+                    vacio=(
+                        "Este cliente no tiene "
+                        "acuerdos de pago."
+                    )
+                )
+
+
+                st.write("")
+
+
+                st.markdown(
+                    "**Detalle de cuotas**"
+                )
+
+
+                filas_cuotas = []
+
+
+                for cuota in cuotas_cliente:
+
+                    filas_cuotas.append(
+                        {
+                            "acuerdo":
+                                cuota.get(
+                                    "id_acuerdo"
+                                )
+                                or "",
+
+                            "numero":
+                                cuota.get(
+                                    "numero_cuota"
+                                )
+                                or "",
+
+                            "vencimiento":
+                                (
+                                    ui.fecha_corta(
+                                        cuota.get(
+                                            "fecha_vencimiento"
+                                        )
+                                    )
+                                    if cuota.get(
+                                        "fecha_vencimiento"
+                                    )
+                                    else ""
+                                ),
+
+                            "monto":
+                                ui.clp(
+                                    cuota.get(
+                                        "monto_cuota"
+                                    )
+                                    or 0
+                                ),
+
+                            "pagado":
+                                ui.clp(
+                                    cuota.get(
+                                        "monto_pagado"
+                                    )
+                                    or 0
+                                ),
+
+                            "saldo":
+                                ui.clp(
+                                    cuota.get(
+                                        "saldo_cuota"
+                                    )
+                                    or 0
+                                ),
+
+                            "estado":
+                                cuota.get(
+                                    "estado_calculado"
+                                )
+                                or "",
+                        }
+                    )
+
+
+                ui.tabla(
+                    filas_cuotas,
+                    {
+                        "acuerdo":
+                            "Acuerdo",
+
+                        "numero":
+                            "Cuota",
+
+                        "vencimiento":
+                            "Vencimiento",
+
+                        "monto":
+                            "Monto",
+
+                        "pagado":
+                            "Pagado",
+
+                        "saldo":
+                            "Saldo",
+
+                        "estado":
+                            "Estado",
+                    },
+                    vacio=(
+                        "Este cliente no tiene "
+                        "cuotas registradas."
+                    )
+                )
+
+
+            # =================================================
+            # 4. PAGOS
+            # =================================================
+
+            with st.expander(
+                (
+                    f"4. Pagos "
+                    f"({len(pagos)} movimientos)"
+                ),
+                expanded=True
+            ):
+
+                st.metric(
+                    "Total pagado registrado",
+                    ui.clp(
+                        total_pagado
+                    )
+                )
+
+
+                ui.tabla(
+                    [
+                        {
+                            **pago,
+
+                            "fecha_ingreso":
+                                ui.fecha_corta(
+                                    pago[
+                                        "fecha_ingreso"
+                                    ]
+                                ),
+
+                            "monto":
+                                ui.clp(
+                                    pago[
+                                        "monto"
+                                    ]
+                                ),
+                        }
+
+                        for pago in pagos
+                    ],
+                    {
+                        "fecha_ingreso":
+                            "Fecha",
+
+                        "concepto":
+                            "Concepto",
+
+                        "materia":
+                            "Materia",
+
+                        "monto":
+                            "Monto",
+
+                        "medio_pago":
+                            "Medio de pago",
+
+                        "observaciones":
+                            "Observaciones",
+                    },
+                    vacio=(
+                        "Sin pagos registrados."
+                    )
+                )
+
+
+            # =================================================
+            # 5. SEGUIMIENTO
+            # =================================================
+
+            with st.expander(
+                (
+                    f"5. Seguimiento "
+                    f"({len(seguimientos)} registros)"
+                ),
+                expanded=False
+            ):
 
                 st.markdown(
                     "**Agregar registro al expediente**"
@@ -1020,10 +1609,8 @@ with t_lista:
                     clear_on_submit=True
                 ):
 
-                    c1, c2, c3 = (
-                        st.columns(
-                            3
-                        )
+                    c1, c2, c3 = st.columns(
+                        3
                     )
 
 
@@ -1156,19 +1743,11 @@ with t_lista:
                             )
 
 
-                # =============================================
-                # HISTORIAL
-                # =============================================
+                st.write("")
 
-                seguimientos = db.leer(
-                    "seguimiento",
-                    (
-                        "tipo,fecha,detalle,"
-                        "caso(rol_causa)"
-                    ),
-                    orden="fecha",
-                    desc=True,
-                    id_cliente=idc
+
+                st.markdown(
+                    "**Historial**"
                 )
 
 
@@ -1230,10 +1809,16 @@ with t_lista:
 
 
             # =================================================
-            # TAREAS
+            # 6. TAREAS
             # =================================================
 
-            with f_tareas:
+            with st.expander(
+                (
+                    f"6. Tareas "
+                    f"({len(tareas_pendientes)} pendientes)"
+                ),
+                expanded=False
+            ):
 
                 st.markdown(
                     "**Agregar tarea**"
@@ -1321,11 +1906,7 @@ with t_lista:
                             )
 
 
-                tareas = db.leer(
-                    "tarea",
-                    orden="fecha_limite",
-                    id_cliente=idc
-                )
+                st.write("")
 
 
                 if tareas:
@@ -1375,7 +1956,8 @@ with t_lista:
 
                     if st.button(
                         "Guardar tareas",
-                        type="primary"
+                        type="primary",
+                        key="guardar_tareas_cliente"
                     ):
 
                         try:
@@ -1435,452 +2017,6 @@ with t_lista:
                     st.info(
                         "Sin tareas registradas."
                     )
-
-
-            # =================================================
-            # ACUERDOS Y CUOTAS
-            # =================================================
-
-            with f_acuerdos:
-
-                acuerdos = db.leer(
-                    "acuerdo_pago",
-                    "*,caso(rol_causa)",
-                    orden="fecha_acuerdo",
-                    desc=True,
-                    id_cliente=idc
-                )
-
-
-                ids_acuerdos = {
-                    acuerdo.get(
-                        "id_acuerdo"
-                    )
-
-                    for acuerdo in acuerdos
-
-                    if acuerdo.get(
-                        "id_acuerdo"
-                    )
-                }
-
-
-                cuotas_todas = db.leer(
-                    "v_control_cuotas",
-                    "*",
-                    orden="fecha_vencimiento"
-                )
-
-
-                cuotas_cliente = [
-                    cuota
-
-                    for cuota in cuotas_todas
-
-                    if cuota.get(
-                        "id_acuerdo"
-                    ) in ids_acuerdos
-                ]
-
-
-                # =============================================
-                # KPIs DEL CLIENTE
-                # =============================================
-
-                total_acordado = sum(
-                    int(
-                        acuerdo.get(
-                            "monto_acordado"
-                        )
-                        or 0
-                    )
-
-                    for acuerdo in acuerdos
-                )
-
-
-                total_pagado_acuerdos = sum(
-                    int(
-                        cuota.get(
-                            "monto_pagado"
-                        )
-                        or 0
-                    )
-
-                    for cuota in cuotas_cliente
-                )
-
-
-                saldo_pendiente = sum(
-                    int(
-                        cuota.get(
-                            "saldo_cuota"
-                        )
-                        or 0
-                    )
-
-                    for cuota in cuotas_cliente
-                )
-
-
-                cuotas_vencidas = [
-                    cuota
-
-                    for cuota in cuotas_cliente
-
-                    if str(
-                        cuota.get(
-                            "estado_calculado",
-                            ""
-                        )
-                    ).lower()
-                    == "vencida"
-                ]
-
-
-                k1, k2, k3, k4 = st.columns(
-                    4
-                )
-
-
-                k1.metric(
-                    "Total acordado",
-                    ui.clp(
-                        total_acordado
-                    )
-                )
-
-
-                k2.metric(
-                    "Pagado en acuerdos",
-                    ui.clp(
-                        total_pagado_acuerdos
-                    )
-                )
-
-
-                k3.metric(
-                    "Saldo pendiente",
-                    ui.clp(
-                        saldo_pendiente
-                    )
-                )
-
-
-                k4.metric(
-                    "Cuotas vencidas",
-                    len(
-                        cuotas_vencidas
-                    )
-                )
-
-
-                # =============================================
-                # ACUERDOS
-                # =============================================
-
-                st.markdown(
-                    "**Acuerdos de pago**"
-                )
-
-
-                filas_acuerdos = []
-
-
-                for acuerdo in acuerdos:
-
-                    caso_acuerdo = (
-                        acuerdo.get(
-                            "caso"
-                        )
-                        or {}
-                    )
-
-
-                    filas_acuerdos.append(
-                        {
-                            "acuerdo":
-                                (
-                                    acuerdo.get(
-                                        "id_acuerdo"
-                                    )
-                                    or ""
-                                ),
-
-                            "caso":
-                                (
-                                    caso_acuerdo.get(
-                                        "rol_causa"
-                                    )
-                                    or "—"
-                                ),
-
-                            "fecha":
-                                (
-                                    ui.fecha_corta(
-                                        acuerdo.get(
-                                            "fecha_acuerdo"
-                                        )
-                                    )
-                                    if acuerdo.get(
-                                        "fecha_acuerdo"
-                                    )
-                                    else ""
-                                ),
-
-                            "monto":
-                                ui.clp(
-                                    acuerdo.get(
-                                        "monto_acordado"
-                                    )
-                                    or 0
-                                ),
-
-                            "cuotas":
-                                (
-                                    acuerdo.get(
-                                        "total_cuotas"
-                                    )
-                                    or 0
-                                ),
-
-                            "estado":
-                                (
-                                    acuerdo.get(
-                                        "estado"
-                                    )
-                                    or ""
-                                ),
-                        }
-                    )
-
-
-                ui.tabla(
-                    filas_acuerdos,
-                    {
-                        "acuerdo":
-                            "Acuerdo",
-
-                        "caso":
-                            "Caso",
-
-                        "fecha":
-                            "Fecha",
-
-                        "monto":
-                            "Monto acordado",
-
-                        "cuotas":
-                            "N.º cuotas",
-
-                        "estado":
-                            "Estado",
-                    },
-                    vacio=(
-                        "Este cliente no tiene "
-                        "acuerdos de pago."
-                    )
-                )
-
-
-                # =============================================
-                # CUOTAS
-                # =============================================
-
-                st.markdown(
-                    "**Detalle de cuotas**"
-                )
-
-
-                filas_cuotas = []
-
-
-                for cuota in cuotas_cliente:
-
-                    filas_cuotas.append(
-                        {
-                            "acuerdo":
-                                (
-                                    cuota.get(
-                                        "id_acuerdo"
-                                    )
-                                    or ""
-                                ),
-
-                            "numero":
-                                (
-                                    cuota.get(
-                                        "numero_cuota"
-                                    )
-                                    or ""
-                                ),
-
-                            "vencimiento":
-                                (
-                                    ui.fecha_corta(
-                                        cuota.get(
-                                            "fecha_vencimiento"
-                                        )
-                                    )
-                                    if cuota.get(
-                                        "fecha_vencimiento"
-                                    )
-                                    else ""
-                                ),
-
-                            "monto":
-                                ui.clp(
-                                    cuota.get(
-                                        "monto_cuota"
-                                    )
-                                    or 0
-                                ),
-
-                            "pagado":
-                                ui.clp(
-                                    cuota.get(
-                                        "monto_pagado"
-                                    )
-                                    or 0
-                                ),
-
-                            "saldo":
-                                ui.clp(
-                                    cuota.get(
-                                        "saldo_cuota"
-                                    )
-                                    or 0
-                                ),
-
-                            "estado":
-                                (
-                                    cuota.get(
-                                        "estado_calculado"
-                                    )
-                                    or ""
-                                ),
-                        }
-                    )
-
-
-                ui.tabla(
-                    filas_cuotas,
-                    {
-                        "acuerdo":
-                            "Acuerdo",
-
-                        "numero":
-                            "Cuota",
-
-                        "vencimiento":
-                            "Vencimiento",
-
-                        "monto":
-                            "Monto",
-
-                        "pagado":
-                            "Pagado",
-
-                        "saldo":
-                            "Saldo",
-
-                        "estado":
-                            "Estado",
-                    },
-                    vacio=(
-                        "Este cliente no tiene "
-                        "cuotas registradas."
-                    )
-                )
-
-
-            # =================================================
-            # PAGOS
-            # =================================================
-
-            with f_pagos:
-
-                pagos = db.leer(
-                    "ingreso",
-                    (
-                        "fecha_ingreso,"
-                        "concepto,"
-                        "materia,"
-                        "monto,"
-                        "medio_pago,"
-                        "observaciones"
-                    ),
-                    orden="fecha_ingreso",
-                    desc=True,
-                    id_cliente=idc
-                )
-
-
-                total_pagado = sum(
-                    (
-                        pago.get(
-                            "monto"
-                        )
-                        or 0
-                    )
-
-                    for pago in pagos
-                )
-
-
-                st.metric(
-                    "Total pagado",
-                    ui.clp(
-                        total_pagado
-                    )
-                )
-
-
-                ui.tabla(
-                    [
-                        {
-                            **pago,
-
-                            "fecha_ingreso":
-                                ui.fecha_corta(
-                                    pago[
-                                        "fecha_ingreso"
-                                    ]
-                                ),
-
-                            "monto":
-                                ui.clp(
-                                    pago[
-                                        "monto"
-                                    ]
-                                ),
-                        }
-
-                        for pago in pagos
-                    ],
-                    {
-                        "fecha_ingreso":
-                            "Fecha",
-
-                        "concepto":
-                            "Concepto",
-
-                        "materia":
-                            "Materia",
-
-                        "monto":
-                            "Monto",
-
-                        "medio_pago":
-                            "Medio de pago",
-
-                        "observaciones":
-                            "Observaciones",
-                    },
-                    vacio=(
-                        "Sin pagos registrados."
-                    )
-                )
 
 
 # ============================================================
