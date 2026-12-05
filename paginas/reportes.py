@@ -4,6 +4,7 @@ filtros → indicadores → gráficos → detalle → descarga Excel.
 
 from datetime import date
 
+import pandas as pd
 import streamlit as st
 
 from lib import db, ui
@@ -18,6 +19,7 @@ from lib.reporte import (
 # ============================================================
 # USUARIO Y FECHA
 # ============================================================
+
 ui.requiere_abogado()
 
 hoy = date.today()
@@ -26,6 +28,7 @@ hoy = date.today()
 # ============================================================
 # ESTILOS
 # ============================================================
+
 st.markdown(
     """
 <style>
@@ -56,15 +59,6 @@ section[data-testid="stSidebar"] p,
 section[data-testid="stSidebar"] label,
 section[data-testid="stSidebar"] a {
     font-family: 'Manrope', sans-serif;
-}
-
-section[data-testid="stSidebar"] [data-testid="stIconMaterial"] {
-    font-family: "Material Symbols Rounded" !important;
-    font-variation-settings:
-        'FILL' 0,
-        'wght' 400,
-        'GRAD' 0,
-        'opsz' 24;
 }
 
 section[data-testid="stSidebar"] p,
@@ -131,7 +125,9 @@ section[data-testid="stSidebar"] a:hover {
 .st-key-card_filtros_reportes,
 .st-key-card_graficos_reportes,
 .st-key-card_detalle_reportes,
-.st-key-card_descarga_reportes {
+.st-key-card_descarga_reportes,
+.st-key-card_evolucion_anual,
+.st-key-card_cuotas_vencidas {
     background: #FFFFFF;
     border: 1px solid #E4E7EC;
     border-radius: 16px;
@@ -354,6 +350,7 @@ div[data-testid="stDownloadButton"] button:hover {
 # ============================================================
 # CABECERA
 # ============================================================
+
 st.markdown(
     """
     <div class="page-eyebrow">
@@ -376,6 +373,7 @@ st.markdown(
 # ============================================================
 # CARGAR INFORMACIÓN
 # ============================================================
+
 ingresos = db.leer(
     "ingreso",
     "*,cliente(nombre_completo,rut),caso(rol_causa)"
@@ -390,8 +388,9 @@ cuotas = db.leer(
 
 
 # ============================================================
-# MESES DISPONIBLES
+# PERÍODOS DISPONIBLES
 # ============================================================
+
 meses_ingresos = {
     (
         int(i["fecha_ingreso"][:4]),
@@ -414,9 +413,32 @@ meses = sorted(
 )
 
 
+anios_ingresos = {
+    int(
+        i[
+            "fecha_ingreso"
+        ][:4]
+    )
+    for i in ingresos
+    if i.get(
+        "fecha_ingreso"
+    )
+}
+
+
+anios = sorted(
+    anios_ingresos
+    | {
+        hoy.year
+    },
+    reverse=True
+)
+
+
 # ============================================================
 # FILTROS
 # ============================================================
+
 with st.container(
     key="card_filtros_reportes"
 ):
@@ -428,8 +450,9 @@ with st.container(
         </div>
 
         <div class="card-subtitle">
-            Selecciona el período y, si lo necesitas,
-            limita los resultados por materia o concepto.
+            Selecciona si deseas revisar un mes o un año completo
+            y, si lo necesitas, limita los resultados por materia
+            o concepto.
         </div>
         """,
         unsafe_allow_html=True
@@ -449,33 +472,124 @@ with st.container(
     )
 
 
-    c1, c2, c3 = st.columns(
-        3
+    c1, c2, c3, c4 = st.columns(
+        4
     )
 
 
-    anio, mes = c1.selectbox(
-        "Mes",
-        meses,
-        format_func=lambda am: (
-            f"{ui.MESES[am[1] - 1].capitalize()} "
-            f"{am[0]}"
+    tipo_periodo = c1.selectbox(
+        "Período",
+        [
+            "Mensual",
+            "Anual",
+        ]
+    )
+
+
+    # ========================================================
+    # PERÍODO MENSUAL
+    # ========================================================
+
+    if tipo_periodo == "Mensual":
+
+        anio, mes = c2.selectbox(
+            "Mes",
+            meses,
+            format_func=lambda am: (
+                f"{ui.MESES[am[1] - 1].capitalize()} "
+                f"{am[0]}"
+            )
         )
-    )
+
+
+        desde, hasta = rango_mes(
+            anio,
+            mes
+        )
+
+
+        if mes == 1:
+
+            anio_anterior = (
+                anio - 1
+            )
+
+            mes_anterior = 12
+
+        else:
+
+            anio_anterior = (
+                anio
+            )
+
+            mes_anterior = (
+                mes - 1
+            )
+
+
+        ant_desde, ant_hasta = rango_mes(
+            anio_anterior,
+            mes_anterior
+        )
+
+
+        texto_comparacion = (
+            "vs. mes anterior"
+        )
 
 
     # ========================================================
-    # RANGO DEL MES
+    # PERÍODO ANUAL
     # ========================================================
-    desde, hasta = rango_mes(
-        anio,
-        mes
-    )
+
+    else:
+
+        anio = c2.selectbox(
+            "Año",
+            anios
+        )
+
+
+        mes = None
+
+
+        desde = date(
+            anio,
+            1,
+            1
+        )
+
+
+        hasta = date(
+            anio,
+            12,
+            31
+        )
+
+
+        ant_desde = date(
+            anio - 1,
+            1,
+            1
+        )
+
+
+        ant_hasta = date(
+            anio - 1,
+            12,
+            31
+        )
+
+
+        texto_comparacion = (
+            "vs. año anterior"
+        )
 
 
     # ========================================================
-    # DATOS BASE DEL MES
+    # DATOS BASE DEL PERÍODO
     # ========================================================
+
     d_base = detalle_mes(
         ingresos,
         desde,
@@ -486,6 +600,7 @@ with st.container(
     # ========================================================
     # OPCIONES DE FILTRO
     # ========================================================
+
     materias_disponibles = (
         sorted(
             d_base[
@@ -518,14 +633,14 @@ with st.container(
     )
 
 
-    materias = c2.multiselect(
+    materias = c3.multiselect(
         "Materia",
         materias_disponibles,
         placeholder="Todas"
     )
 
 
-    conceptos = c3.multiselect(
+    conceptos = c4.multiselect(
         "Concepto",
         conceptos_disponibles,
         placeholder="Todos"
@@ -539,7 +654,9 @@ with st.container(
             f'<b>{ui.fecha_corta(desde)} '
             f'al {ui.fecha_corta(hasta)}</b>. '
             'El archivo descargado incluirá solamente '
-            'los ingresos que cumplan estos filtros.'
+            'los ingresos que cumplan estos filtros. '
+            '<b>El saldo vencido es acumulado a la fecha</b>, '
+            'por lo que puede incluir cuotas de meses anteriores.'
             '</div>'
         ),
         unsafe_allow_html=True
@@ -547,8 +664,9 @@ with st.container(
 
 
 # ============================================================
-# APLICAR FILTROS AL MES
+# APLICAR FILTROS
 # ============================================================
+
 d = d_base.copy()
 
 
@@ -577,6 +695,7 @@ if conceptos:
 # ============================================================
 # SIN RESULTADOS
 # ============================================================
+
 if d.empty:
 
     st.markdown(
@@ -589,7 +708,8 @@ if d.empty:
             'No se encontraron ingresos registrados '
             'para el período, materia y concepto seleccionados.'
             '<br>'
-            'Prueba con otro mes o elimina alguno de los filtros.'
+            'Prueba con otro período o elimina alguno '
+            'de los filtros.'
             '</div>'
             '</div>'
         ),
@@ -600,30 +720,12 @@ if d.empty:
 # ============================================================
 # CON RESULTADOS
 # ============================================================
+
 else:
 
     # ========================================================
-    # MES ANTERIOR
+    # PERÍODO ANTERIOR
     # ========================================================
-    if mes == 1:
-
-        anio_anterior = (
-            anio - 1
-        )
-
-        mes_anterior = 12
-
-    else:
-
-        anio_anterior = anio
-        mes_anterior = mes - 1
-
-
-    ant_desde, ant_hasta = rango_mes(
-        anio_anterior,
-        mes_anterior
-    )
-
 
     d_anterior = detalle_mes(
         ingresos,
@@ -632,9 +734,6 @@ else:
     )
 
 
-    # ========================================================
-    # APLICAR MISMOS FILTROS AL MES ANTERIOR
-    # ========================================================
     if materias and not d_anterior.empty:
 
         d_anterior = d_anterior[
@@ -660,6 +759,7 @@ else:
     # ========================================================
     # INDICADORES
     # ========================================================
+
     total = int(
         d[
             "monto"
@@ -690,6 +790,10 @@ else:
         else 0
     )
 
+
+    # ========================================================
+    # CUOTAS VENCIDAS ACUMULADAS
+    # ========================================================
 
     vencidas = [
         c
@@ -724,8 +828,9 @@ else:
 
 
     # ========================================================
-    # KPI 1
+    # KPIs
     # ========================================================
+
     k1, k2, k3, k4 = st.columns(
         4
     )
@@ -747,7 +852,14 @@ else:
 
             extra_total = (
                 f'{signo}{ui.clp(diferencia)} '
-                'vs. mes anterior'
+                f'{texto_comparacion}'
+            )
+
+
+        elif total:
+
+            extra_total = (
+                f'$0 {texto_comparacion}'
             )
 
 
@@ -769,9 +881,6 @@ else:
         )
 
 
-    # ========================================================
-    # KPI 2
-    # ========================================================
     with k2:
 
         st.markdown(
@@ -792,9 +901,6 @@ else:
         )
 
 
-    # ========================================================
-    # KPI 3
-    # ========================================================
     with k3:
 
         st.markdown(
@@ -815,9 +921,6 @@ else:
         )
 
 
-    # ========================================================
-    # KPI 4
-    # ========================================================
     with k4:
 
         clase_saldo = (
@@ -832,7 +935,7 @@ else:
             (
                 '<div class="report-kpi">'
                 '<div class="report-kpi-label">'
-                'SALDO VENCIDO EN CUOTAS'
+                'SALDO VENCIDO ACUMULADO'
                 '</div>'
                 f'<div class="{clase_saldo}">'
                 f'{ui.clp(saldo_vencido)}'
@@ -849,8 +952,169 @@ else:
 
 
     # ========================================================
+    # EVOLUCIÓN ANUAL
+    # ========================================================
+
+    if tipo_periodo == "Anual":
+
+        with st.container(
+            key="card_evolucion_anual"
+        ):
+
+            st.markdown(
+                """
+                <div class="card-title">
+                    Evolución anual
+                </div>
+
+                <div class="card-subtitle">
+                    Total de ingresos registrados en cada mes
+                    del año seleccionado.
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+
+            evolucion = d.copy()
+
+
+            evolucion[
+                "_fecha"
+            ] = pd.to_datetime(
+                evolucion[
+                    "fecha_ingreso"
+                ],
+                errors="coerce"
+            )
+
+
+            evolucion[
+                "_mes"
+            ] = evolucion[
+                "_fecha"
+            ].dt.month
+
+
+            resumen_meses = (
+                evolucion
+                .dropna(
+                    subset=[
+                        "_mes"
+                    ]
+                )
+                .groupby(
+                    "_mes",
+                    as_index=False
+                )[
+                    "monto"
+                ]
+                .sum()
+            )
+
+
+            base_meses = pd.DataFrame(
+                {
+                    "_mes":
+                        list(
+                            range(
+                                1,
+                                13
+                            )
+                        )
+                }
+            )
+
+
+            resumen_meses = (
+                base_meses
+                .merge(
+                    resumen_meses,
+                    on="_mes",
+                    how="left"
+                )
+                .fillna(
+                    {
+                        "monto":
+                            0
+                    }
+                )
+            )
+
+
+            resumen_meses[
+                "Mes"
+            ] = resumen_meses[
+                "_mes"
+            ].map(
+                lambda numero: (
+                    ui.MESES[
+                        int(numero) - 1
+                    ].capitalize()
+                )
+            )
+
+
+            resumen_meses[
+                "monto"
+            ] = resumen_meses[
+                "monto"
+            ].astype(
+                int
+            )
+
+
+            st.bar_chart(
+                resumen_meses,
+                x="Mes",
+                y="monto",
+                x_label="Mes",
+                y_label="Monto ($)",
+                height=330
+            )
+
+
+            tabla_meses = (
+                resumen_meses[
+                    [
+                        "Mes",
+                        "monto"
+                    ]
+                ]
+                .copy()
+            )
+
+
+            tabla_meses[
+                "monto"
+            ] = tabla_meses[
+                "monto"
+            ].map(
+                ui.clp
+            )
+
+
+            tabla_meses = (
+                tabla_meses.rename(
+                    columns={
+                        "monto":
+                            "Ingresos"
+                    }
+                )
+            )
+
+
+            st.dataframe(
+                tabla_meses,
+                hide_index=True,
+                width="stretch"
+            )
+
+
+    # ========================================================
     # GRÁFICOS
     # ========================================================
+
     with st.container(
         key="card_graficos_reportes"
     ):
@@ -879,6 +1143,7 @@ else:
         # ====================================================
         # CONCEPTO
         # ====================================================
+
         with g1:
 
             st.markdown(
@@ -914,6 +1179,7 @@ else:
         # ====================================================
         # MATERIA
         # ====================================================
+
         with g2:
 
             st.markdown(
@@ -949,6 +1215,7 @@ else:
     # ========================================================
     # DETALLE
     # ========================================================
+
     with st.container(
         key="card_detalle_reportes"
     ):
@@ -989,9 +1256,6 @@ else:
         )
 
 
-        # ====================================================
-        # SOLO COLUMNAS DISPONIBLES
-        # ====================================================
         columnas = [
             "fecha_ingreso",
             "nombre_completo",
@@ -1017,16 +1281,35 @@ else:
             columnas_existentes
         ].rename(
             columns={
-                "fecha_ingreso": "Fecha",
-                "nombre_completo": "Cliente",
-                "rut_cliente": "RUT",
-                "rol_causa": "Rol",
-                "materia": "Materia",
-                "tipo_gestion": "Gestión",
-                "concepto": "Concepto",
-                "medio_pago": "Medio de pago",
-                "monto": "Monto",
-                "origen": "Origen",
+                "fecha_ingreso":
+                    "Fecha",
+
+                "nombre_completo":
+                    "Cliente",
+
+                "rut_cliente":
+                    "RUT",
+
+                "rol_causa":
+                    "Rol",
+
+                "materia":
+                    "Materia",
+
+                "tipo_gestion":
+                    "Gestión",
+
+                "concepto":
+                    "Concepto",
+
+                "medio_pago":
+                    "Medio de pago",
+
+                "monto":
+                    "Monto",
+
+                "origen":
+                    "Origen",
             }
         )
 
@@ -1039,12 +1322,110 @@ else:
 
 
     # ========================================================
+    # CUOTAS VENCIDAS
+    # ========================================================
+
+    if vencidas:
+
+        with st.container(
+            key="card_cuotas_vencidas"
+        ):
+
+            st.markdown(
+                """
+                <div class="card-title">
+                    Cuotas vencidas pendientes
+                </div>
+
+                <div class="card-subtitle">
+                    Deudas que siguen pendientes a la fecha,
+                    aunque su vencimiento corresponda a un mes anterior.
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+
+            filas_vencidas = []
+
+
+            for cuota in vencidas:
+
+                filas_vencidas.append(
+                    {
+                        "Acuerdo":
+                            cuota.get(
+                                "id_acuerdo",
+                                ""
+                            ),
+
+                        "Cuota":
+                            cuota.get(
+                                "numero_cuota",
+                                ""
+                            ),
+
+                        "Vencimiento":
+                            ui.fecha_corta(
+                                cuota.get(
+                                    "fecha_vencimiento"
+                                )
+                            ),
+
+                        "Monto":
+                            ui.clp(
+                                cuota.get(
+                                    "monto_cuota"
+                                )
+                                or 0
+                            ),
+
+                        "Pagado":
+                            ui.clp(
+                                cuota.get(
+                                    "monto_pagado"
+                                )
+                                or 0
+                            ),
+
+                        "Saldo vencido":
+                            ui.clp(
+                                cuota.get(
+                                    "saldo_cuota"
+                                )
+                                or 0
+                            ),
+                    }
+                )
+
+
+            st.dataframe(
+                pd.DataFrame(
+                    filas_vencidas
+                ),
+                hide_index=True,
+                width="stretch"
+            )
+
+
+    # ========================================================
     # GENERAR ARCHIVO
     # ========================================================
-    nombre_archivo = (
-        f"reporte_ingresos_"
-        f"{anio}-{mes:02d}.xlsx"
-    )
+
+    if tipo_periodo == "Mensual":
+
+        nombre_archivo = (
+            f"reporte_ingresos_"
+            f"{anio}-{mes:02d}.xlsx"
+        )
+
+
+    else:
+
+        nombre_archivo = (
+            f"reporte_ingresos_"
+            f"{anio}.xlsx"
+        )
 
 
     archivo_excel = excel_reporte(
@@ -1058,6 +1439,7 @@ else:
     # ========================================================
     # DESCARGA
     # ========================================================
+
     with st.container(
         key="card_descarga_reportes"
     ):
