@@ -188,8 +188,6 @@ div[data-testid="stExpander"] {
 div[data-testid="stExpander"] details summary {
     font-weight: 700;
     color: #12263F;
-    padding-top: 5px;
-    padding-bottom: 5px;
 }
 
 
@@ -306,10 +304,6 @@ div[data-testid="stAlert"] {
 }
 
 
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
-
 @media (max-width: 900px) {
 
     .block-container {
@@ -385,10 +379,6 @@ t_lista, t_nuevo = st.tabs(
 
 with t_lista:
 
-    # ========================================================
-    # CARGAR DATOS GENERALES
-    # ========================================================
-
     clientes_todos = db.leer(
         "cliente",
         orden="nombre_completo"
@@ -408,7 +398,7 @@ with t_lista:
 
 
     # ========================================================
-    # MAPA DE CASOS
+    # CASOS POR CLIENTE
     # ========================================================
 
     casos_por_cliente = {}
@@ -433,7 +423,7 @@ with t_lista:
 
 
     # ========================================================
-    # MAPA TAREAS PENDIENTES
+    # TAREAS PENDIENTES
     # ========================================================
 
     tareas_por_cliente = {}
@@ -466,8 +456,11 @@ with t_lista:
         )
 
 
+    cliente_seleccionado = None
+
+
     # ========================================================
-    # BUSCADOR
+    # BUSCADOR + SELECTOR ÚNICO
     # ========================================================
 
     with st.container(
@@ -477,11 +470,12 @@ with t_lista:
         st.markdown(
             """
             <div class="card-title">
-                Buscar clientes
+                Buscar cliente
             </div>
 
             <div class="card-subtitle">
-                Busca por nombre, RUT o rol de causa.
+                Busca por nombre, RUT o rol de causa
+                y selecciona la ficha que deseas consultar.
             </div>
             """,
             unsafe_allow_html=True
@@ -511,7 +505,7 @@ with t_lista:
         )
 
 
-        clientes = []
+        clientes_filtrados = []
 
 
         for cliente in clientes_todos:
@@ -566,7 +560,7 @@ with t_lista:
 
             if buscar:
 
-                b = (
+                busqueda = (
                     buscar
                     .strip()
                     .lower()
@@ -612,10 +606,10 @@ with t_lista:
 
 
                 coincide = (
-                    b in nombre_cliente
-                    or b in rut_cliente
+                    busqueda in nombre_cliente
+                    or busqueda in rut_cliente
                     or any(
-                        b in rol
+                        busqueda in rol
                         for rol in roles
                     )
                 )
@@ -625,142 +619,73 @@ with t_lista:
                     continue
 
 
-            clientes.append(
+            clientes_filtrados.append(
                 cliente
             )
 
 
-        # ====================================================
-        # CONTADOR
-        # ====================================================
-
         cantidad = len(
-            clientes
+            clientes_filtrados
         )
 
 
-        if buscar:
+        if clientes_filtrados:
 
-            st.markdown(
-                (
-                    '<div class="result-info">'
-                    f'{cantidad} cliente'
-                    f'{"s" if cantidad != 1 else ""} '
-                    f'encontrado'
-                    f'{"s" if cantidad != 1 else ""} '
-                    f'para «{buscar}»'
-                    '</div>'
-                ),
-                unsafe_allow_html=True
-            )
+            if buscar:
 
-        else:
-
-            st.markdown(
-                (
-                    '<div class="result-info">'
-                    f'{cantidad} cliente'
-                    f'{"s" if cantidad != 1 else ""} '
-                    'registrado'
-                    f'{"s" if cantidad != 1 else ""}.'
-                    '</div>'
-                ),
-                unsafe_allow_html=True
-            )
-
-
-        # ====================================================
-        # TABLA DE CLIENTES
-        # ====================================================
-
-        filas_clientes = []
-
-
-        for cliente in clientes:
-
-            id_cliente = cliente[
-                "id_cliente"
-            ]
-
-
-            casos_cliente = (
-                casos_por_cliente.get(
-                    id_cliente,
-                    []
+                st.markdown(
+                    (
+                        '<div class="result-info">'
+                        f'{cantidad} cliente'
+                        f'{"s" if cantidad != 1 else ""} '
+                        f'encontrado'
+                        f'{"s" if cantidad != 1 else ""}.'
+                        '</div>'
+                    ),
+                    unsafe_allow_html=True
                 )
-            )
 
+            else:
 
-            caso_activo = any(
-                str(
-                    caso.get(
-                        "estado",
-                        ""
-                    )
-                ).lower()
-                == "activo"
-
-                for caso in casos_cliente
-            )
-
-
-            filas_clientes.append(
-                {
-                    "nombre":
-                        cliente[
-                            "nombre_completo"
-                        ],
-
-                    "rut":
-                        cliente[
-                            "rut"
-                        ],
-
-                    "situacion":
-                        (
-                            "Caso activo"
-                            if caso_activo
-                            else "Sin caso activo"
-                        ),
-
-                    "telefono":
-                        cliente.get(
-                            "telefono"
-                        ),
-
-                    "tareas":
-                        tareas_por_cliente.get(
-                            id_cliente,
-                            0
-                        ),
-                }
-            )
-
-
-        if clientes:
-
-            ui.tabla(
-                filas_clientes,
-                {
-                    "nombre":
-                        "Cliente",
-
-                    "rut":
-                        "RUT",
-
-                    "situacion":
-                        "Situación",
-
-                    "telefono":
-                        "Teléfono",
-
-                    "tareas":
-                        "Tareas pendientes",
-                },
-                vacio=(
-                    "No se encontraron clientes."
+                st.markdown(
+                    (
+                        '<div class="result-info">'
+                        f'{cantidad} cliente'
+                        f'{"s" if cantidad != 1 else ""} '
+                        'disponible'
+                        f'{"s" if cantidad != 1 else ""}.'
+                        '</div>'
+                    ),
+                    unsafe_allow_html=True
                 )
+
+
+            opciones_clientes = {
+                (
+                    f"{cliente['nombre_completo']} "
+                    f"· {cliente['rut']}"
+                ):
+                    cliente
+
+                for cliente in clientes_filtrados
+            }
+
+
+            etiqueta_cliente = st.selectbox(
+                "Cliente",
+                list(
+                    opciones_clientes
+                ),
+                key="selector_cliente_expediente"
             )
+
+
+            cliente_seleccionado = (
+                opciones_clientes[
+                    etiqueta_cliente
+                ]
+            )
+
 
         else:
 
@@ -775,13 +700,14 @@ with t_lista:
                 (
                     '<div class="no-results">'
                     '<div class="no-results-title">'
-                    f'No encontramos clientes con '
-                    f'«{texto_busqueda}»'
+                    'No encontramos clientes'
                     '</div>'
 
                     '<div class="no-results-text">'
-                    'Revise cómo está escrito o busque '
-                    'por nombre, RUT o rol de causa.'
+                    f'No existen resultados para '
+                    f'«{texto_busqueda}». '
+                    'Revise cómo está escrito o cambie '
+                    'el filtro de situación.'
                     '</div>'
                     '</div>'
                 ),
@@ -793,31 +719,9 @@ with t_lista:
     # FICHA COMPLETA
     # ========================================================
 
-    if clientes:
+    if cliente_seleccionado:
 
-        por_etiqueta = {
-            (
-                f"{cliente['nombre_completo']} "
-                f"· {cliente['rut']}"
-            ):
-                cliente
-
-            for cliente in clientes
-        }
-
-
-        elegido = st.selectbox(
-            "Abrir ficha de",
-            list(
-                por_etiqueta
-            ),
-            key="cliente_ficha"
-        )
-
-
-        c = por_etiqueta[
-            elegido
-        ]
+        c = cliente_seleccionado
 
 
         idc = c[
@@ -912,7 +816,7 @@ with t_lista:
 
 
         # ====================================================
-        # CÁLCULOS
+        # RESÚMENES
         # ====================================================
 
         total_acordado = sum(
@@ -1006,7 +910,7 @@ with t_lista:
 
 
         # ====================================================
-        # TARJETA PRINCIPAL
+        # FICHA
         # ====================================================
 
         with st.container(
@@ -1076,7 +980,7 @@ with t_lista:
 
 
             # =================================================
-            # 1. DATOS
+            # DATOS DEL CLIENTE
             # =================================================
 
             with st.expander(
@@ -1095,7 +999,9 @@ with t_lista:
 
                     c1.text_input(
                         "RUT",
-                        c["rut"],
+                        c[
+                            "rut"
+                        ],
                         disabled=True,
                         help=(
                             "El RUT no se modifica"
@@ -1214,7 +1120,7 @@ with t_lista:
 
 
             # =================================================
-            # 2. CASOS
+            # CASOS
             # =================================================
 
             with st.expander(
@@ -1267,7 +1173,7 @@ with t_lista:
 
 
             # =================================================
-            # 3. ACUERDOS Y CUOTAS
+            # ACUERDOS Y CUOTAS
             # =================================================
 
             with st.expander(
@@ -1521,7 +1427,7 @@ with t_lista:
 
 
             # =================================================
-            # 4. PAGOS
+            # PAGOS
             # =================================================
 
             with st.expander(
@@ -1588,7 +1494,7 @@ with t_lista:
 
 
             # =================================================
-            # 5. SEGUIMIENTO
+            # SEGUIMIENTO
             # =================================================
 
             with st.expander(
@@ -1802,14 +1708,13 @@ with t_lista:
                             "Detalle",
                     },
                     vacio=(
-                        "Sin registros de "
-                        "seguimiento aún."
+                        "Sin registros de seguimiento aún."
                     )
                 )
 
 
             # =================================================
-            # 6. TAREAS
+            # TAREAS
             # =================================================
 
             with st.expander(
