@@ -14,8 +14,19 @@ from lib.validaciones import (
     validar_evento,
 )
 
+
+# ============================================================
+# USUARIO Y FECHA
+# ============================================================
+
 ui.requiere_abogado()
+
 hoy = date.today()
+
+
+# ============================================================
+# ESTADO DEL CALENDARIO
+# ============================================================
 
 if "evento_mes" not in st.session_state:
     st.session_state.evento_mes = hoy.replace(day=1)
@@ -24,35 +35,47 @@ if "evento_dia" not in st.session_state:
     st.session_state.evento_dia = hoy
 
 
+# ============================================================
+# FUNCIONES DEL CALENDARIO
+# ============================================================
+
 def mes_anterior(fecha):
+
     if fecha.month == 1:
-        return date(fecha.year - 1, 12, 1)
+        return date(
+            fecha.year - 1,
+            12,
+            1
+        )
 
     return date(
         fecha.year,
         fecha.month - 1,
-        1,
+        1
     )
 
 
 def mes_siguiente(fecha):
+
     if fecha.month == 12:
         return date(
             fecha.year + 1,
             1,
-            1,
+            1
         )
 
     return date(
         fecha.year,
         fecha.month + 1,
-        1,
+        1
     )
 
 
 def evento_cancelado(evento):
+
     estado = str(
-        evento.get("estado") or ""
+        evento.get("estado")
+        or ""
     ).strip().lower()
 
     return estado in {
@@ -67,17 +90,18 @@ def evento_cancelado(evento):
 
 def boton_copiar(
     texto: str,
-    clave: str,
+    clave: str
 ):
+
     texto_js = json.dumps(
         texto,
-        ensure_ascii=False,
+        ensure_ascii=False
     )
 
     clave_limpia = re.sub(
         r"[^A-Za-z0-9_]",
         "_",
-        str(clave),
+        str(clave)
     )
 
     components.html(
@@ -135,32 +159,43 @@ def boton_copiar(
         </div>
 
         <script>
+
             async function copiar_{clave_limpia}() {{
 
                 const texto = {texto_js};
 
                 try {{
 
-                    await navigator.clipboard.writeText(texto);
+                    await navigator.clipboard.writeText(
+                        texto
+                    );
 
                 }} catch (error) {{
 
                     const area =
-                        document.createElement("textarea");
+                        document.createElement(
+                            "textarea"
+                        );
 
                     area.value = texto;
 
                     area.style.position = "fixed";
                     area.style.opacity = "0";
 
-                    document.body.appendChild(area);
+                    document.body.appendChild(
+                        area
+                    );
 
                     area.focus();
                     area.select();
 
-                    document.execCommand("copy");
+                    document.execCommand(
+                        "copy"
+                    );
 
-                    document.body.removeChild(area);
+                    document.body.removeChild(
+                        area
+                    );
                 }}
 
                 const boton =
@@ -168,25 +203,32 @@ def boton_copiar(
                         "copy_{clave_limpia}"
                     );
 
-                boton.style.background = "#ECFDF3";
-                boton.style.borderColor = "#ABEFC6";
+                boton.style.background =
+                    "#ECFDF3";
+
+                boton.style.borderColor =
+                    "#ABEFC6";
 
                 setTimeout(() => {{
 
-                    boton.style.background = "#FFFFFF";
-                    boton.style.borderColor = "#E4E7EC";
+                    boton.style.background =
+                        "#FFFFFF";
+
+                    boton.style.borderColor =
+                        "#E4E7EC";
 
                 }}, 900);
             }}
+
         </script>
         """,
         height=44,
-        width=52,
+        width=52
     )
 
 
 def texto_evento_cliente(
-    evento: dict,
+    evento: dict
 ) -> str:
 
     caso = (
@@ -226,7 +268,7 @@ def texto_evento_cliente(
         )
         .replace(
             "_",
-            " ",
+            " "
         )
         .capitalize()
     )
@@ -275,6 +317,7 @@ def texto_evento_cliente(
         or ""
     ).strip()
 
+
     lineas = [
         f"Estimado/a {cliente}:",
         "",
@@ -288,33 +331,44 @@ def texto_evento_cliente(
         f"Fecha: {fecha_evento}",
     ]
 
+
     if hora_evento:
+
         lineas.append(
             f"Hora: {hora_evento} hrs."
         )
 
+
     if modalidad:
+
         lineas.append(
             f"Modalidad: {modalidad}"
         )
 
+
     if lugar:
+
         lineas.append(
             f"Tribunal / lugar: {lugar}"
         )
 
+
     if acceso:
+
         lineas.append(
             f"Acceso online: {acceso}"
         )
 
+
     if descripcion:
+
         lineas.extend(
             [
                 "",
                 f"Descripción: {descripcion}",
             ]
         )
+
 
     lineas.extend(
         [
@@ -323,6 +377,7 @@ def texto_evento_cliente(
             "NU Abogados",
         ]
     )
+
 
     return "\n".join(
         lineas
@@ -339,233 +394,446 @@ st.markdown(
 
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
+
 html,
 body,
 [class*="css"] {
     font-family: 'Manrope', sans-serif;
 }
 
+
 .stApp {
     background: #F5F7FA;
 }
 
 
-/* SIDEBAR */
+/* =========================================================
+   SIDEBAR
+   ========================================================= */
 
 section[data-testid="stSidebar"] {
     background: #12263F;
     border-right: none;
 }
 
+
+/* Texto normal del menú */
+
 section[data-testid="stSidebar"] p,
-section[data-testid="stSidebar"] span,
 section[data-testid="stSidebar"] label,
 section[data-testid="stSidebar"] a {
-    color: #DCE6F0;
     font-family: 'Manrope', sans-serif;
 }
+
+
+/* =========================================================
+   IMPORTANTE:
+   CONSERVAR FUENTE DE LOS ÍCONOS DE STREAMLIT
+   ========================================================= */
+
+section[data-testid="stSidebar"]
+[data-testid="stIconMaterial"] {
+
+    font-family:
+        "Material Symbols Rounded"
+        !important;
+
+    font-variation-settings:
+        'FILL' 0,
+        'wght' 400,
+        'GRAD' 0,
+        'opsz' 24;
+
+    font-style: normal !important;
+    font-weight: normal !important;
+    font-size: 20px !important;
+
+    line-height: 1 !important;
+
+    letter-spacing: normal !important;
+    text-transform: none !important;
+
+    white-space: nowrap !important;
+    word-wrap: normal !important;
+
+    direction: ltr !important;
+
+    -webkit-font-feature-settings:
+        'liga' !important;
+
+    -webkit-font-smoothing:
+        antialiased !important;
+}
+
+
+/* Color del contenido sidebar */
+
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] span,
+section[data-testid="stSidebar"] label {
+    color: #DCE6F0;
+}
+
 
 section[data-testid="stSidebar"] a {
     color: #DCE6F0 !important;
 }
 
+
 section[data-testid="stSidebar"] a:hover {
-    background: rgba(255,255,255,0.07);
+    background:
+        rgba(
+            255,
+            255,
+            255,
+            0.07
+        );
+
     border-radius: 10px;
 }
 
 
-/* CONTENIDO */
+/* =========================================================
+   CONTENIDO PRINCIPAL
+   ========================================================= */
 
 .block-container {
+
     max-width: 1500px;
+
     padding-top: 65px;
     padding-bottom: 50px;
+
     padding-left: 38px;
     padding-right: 38px;
 }
 
 
-/* CABECERA */
+/* =========================================================
+   CABECERA
+   ========================================================= */
 
 .page-eyebrow {
+
     color: #667085;
+
     font-size: 12px;
+
     font-weight: 700;
+
     letter-spacing: 1.2px;
+
     margin-bottom: 7px;
 }
+
 
 .page-title {
+
     color: #101828;
+
     font-size: 36px;
+
     line-height: 1.15;
+
     font-weight: 800;
+
     margin-bottom: 7px;
 }
 
+
 .page-description {
+
     color: #667085;
+
     font-size: 14px;
+
     line-height: 1.6;
+
     margin-bottom: 24px;
 }
 
 
-/* TARJETAS */
+/* =========================================================
+   TARJETAS
+   ========================================================= */
 
 .st-key-evento_calendario,
 .st-key-evento_detalle,
 .st-key-evento_estado,
 .st-key-evento_proximos,
 .st-key-evento_registro {
+
     background: #FFFFFF;
+
     border: 1px solid #E4E7EC;
+
     border-radius: 16px;
+
     padding: 22px 24px;
+
     box-shadow:
-        0 4px 14px rgba(16,24,40,0.035);
+        0 4px 14px rgba(
+            16,
+            24,
+            40,
+            0.035
+        );
+
     margin-bottom: 20px;
 }
 
+
 .card-title {
+
     color: #101828;
+
     font-size: 18px;
+
     font-weight: 800;
+
     line-height: 1.3;
+
     margin-bottom: 4px;
 }
 
+
 .card-subtitle {
+
     color: #98A2B3;
+
     font-size: 12px;
+
     line-height: 1.5;
+
     margin-bottom: 16px;
 }
 
 
-/* KPI */
+/* =========================================================
+   KPI
+   ========================================================= */
 
 div[data-testid="stMetric"] {
+
     background: #FFFFFF;
-    border: 1px solid #E4E7EC;
+
+    border:
+        1px solid #E4E7EC;
+
     border-radius: 14px;
-    padding: 16px 18px;
+
+    padding:
+        16px 18px;
+
     min-height: 112px;
+
     box-shadow:
-        0 4px 14px rgba(16,24,40,0.03);
+        0 4px 14px rgba(
+            16,
+            24,
+            40,
+            0.03
+        );
+
     margin-bottom: 18px;
 }
 
+
 div[data-testid="stMetricLabel"] {
+
     color: #667085;
+
     font-size: 11px;
+
     font-weight: 700;
 }
 
+
 div[data-testid="stMetricValue"] {
+
     color: #12263F;
+
     font-size: 26px;
+
     font-weight: 800;
 }
 
 
-/* CALENDARIO */
+/* =========================================================
+   CALENDARIO
+   ========================================================= */
 
 .calendar-month-title {
+
     text-align: center;
+
     color: #12263F;
+
     font-size: 20px;
+
     font-weight: 800;
+
     padding-top: 7px;
 }
 
+
 .calendar-weekday {
+
     text-align: center;
+
     color: #667085;
+
     font-size: 12px;
+
     font-weight: 700;
+
     padding: 8px 0;
 }
 
-.st-key-evento_calendario div[data-testid="stButton"] button {
+
+.st-key-evento_calendario
+div[data-testid="stButton"]
+button {
+
     width: 100%;
+
     min-height: 58px;
+
     border-radius: 10px;
+
     font-size: 13px;
+
     font-weight: 700;
 }
 
 
-/* AVISO */
+/* =========================================================
+   AVISO
+   ========================================================= */
 
 .event-note {
+
     background: #F7F9FC;
-    border: 1px solid #E4E7EC;
-    border-left: 4px solid #D4AF6A;
+
+    border:
+        1px solid #E4E7EC;
+
+    border-left:
+        4px solid #D4AF6A;
+
     border-radius: 12px;
-    padding: 13px 15px;
+
+    padding:
+        13px 15px;
+
     color: #667085;
+
     font-size: 13px;
+
     line-height: 1.6;
+
     margin-top: 16px;
+
     margin-bottom: 18px;
 }
 
 
-/* FORMULARIOS */
+/* =========================================================
+   FORMULARIOS
+   ========================================================= */
 
 div[data-testid="stForm"] {
+
     border: none;
+
     padding: 0;
 }
+
 
 div[data-testid="stTextInput"] input,
 div[data-testid="stDateInput"] input,
 div[data-testid="stTimeInput"] input,
 div[data-testid="stTextArea"] textarea {
-    border-radius: 10px !important;
-    border: 1px solid #D0D5DD !important;
+
+    border-radius:
+        10px !important;
+
+    border:
+        1px solid #D0D5DD
+        !important;
 }
 
-div[data-testid="stSelectbox"] > div > div {
-    border-radius: 10px !important;
+
+div[data-testid="stSelectbox"]
+> div
+> div {
+
+    border-radius:
+        10px !important;
 }
 
 
-/* BOTONES */
+/* =========================================================
+   BOTONES
+   ========================================================= */
 
-div[data-testid="stFormSubmitButton"] button {
-    background: #12263F !important;
-    color: #FFFFFF !important;
-    border: none !important;
-    border-radius: 10px !important;
+div[data-testid="stFormSubmitButton"]
+button {
+
+    background:
+        #12263F !important;
+
+    color:
+        #FFFFFF !important;
+
+    border:
+        none !important;
+
+    border-radius:
+        10px !important;
+
     min-height: 44px;
-    font-weight: 700 !important;
+
+    font-weight:
+        700 !important;
 }
 
-div[data-testid="stFormSubmitButton"] button:hover {
-    background: #1A385C !important;
-    color: #FFFFFF !important;
+
+div[data-testid="stFormSubmitButton"]
+button:hover {
+
+    background:
+        #1A385C !important;
+
+    color:
+        #FFFFFF !important;
 }
 
 
 div[data-testid="stAlert"] {
+
     border-radius: 11px;
 }
 
 
-/* RESPONSIVE */
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
 
 @media (max-width: 900px) {
 
     .block-container {
+
         padding-left: 18px;
+
         padding-right: 18px;
+
         padding-top: 55px;
     }
 
+
     .page-title {
+
         font-size: 30px;
     }
 }
@@ -600,13 +868,13 @@ st.markdown(
 
 
 # ============================================================
-# EVENTOS
+# OBTENER EVENTOS
 # ============================================================
 
 eventos = db.leer(
     "evento_legal",
     "*,caso(rol_causa,cliente(nombre_completo))",
-    orden="fecha",
+    orden="fecha"
 )
 
 
@@ -632,7 +900,11 @@ with t_calendario:
         st.session_state.evento_mes
     )
 
-    inicio_mes = mes_actual
+
+    inicio_mes = (
+        mes_actual
+    )
+
 
     fin_mes = (
         mes_siguiente(
@@ -748,7 +1020,7 @@ with t_calendario:
         "Eventos de hoy",
         len(
             eventos_hoy
-        ),
+        )
     )
 
 
@@ -756,7 +1028,7 @@ with t_calendario:
         "Próximos eventos",
         len(
             proximos_eventos
-        ),
+        )
     )
 
 
@@ -764,7 +1036,7 @@ with t_calendario:
         "Audiencias del mes",
         len(
             audiencias_mes
-        ),
+        )
     )
 
 
@@ -772,7 +1044,7 @@ with t_calendario:
         "Plazos del mes",
         len(
             plazos_mes
-        ),
+        )
     )
 
 
@@ -963,7 +1235,7 @@ with t_calendario:
         semanas = (
             calendario.monthdatescalendar(
                 mes_actual.year,
-                mes_actual.month,
+                mes_actual.month
             )
         )
 
@@ -1050,7 +1322,8 @@ with t_calendario:
                     if st.button(
                         texto_dia,
                         key=(
-                            f"evento_cal_{dia.isoformat()}"
+                            f"evento_cal_"
+                            f"{dia.isoformat()}"
                         ),
                         type=(
                             "primary"
@@ -1109,7 +1382,7 @@ with t_calendario:
                 1.6,
                 1,
             ],
-            gap="large",
+            gap="large"
         )
     )
 
@@ -1160,7 +1433,7 @@ with t_calendario:
                                 or ""
                             ).replace(
                                 "_",
-                                " ",
+                                " "
                             ),
 
                         "rol":
@@ -1258,7 +1531,10 @@ with t_calendario:
                 st.write("")
 
                 st.caption(
-                    "Copiar información para enviar al cliente"
+                    (
+                        "Copiar información "
+                        "para enviar al cliente"
+                    )
                 )
 
 
@@ -1297,7 +1573,7 @@ with t_calendario:
                         )
                         .replace(
                             "_",
-                            " ",
+                            " "
                         )
                         .capitalize()
                     )
@@ -1318,14 +1594,15 @@ with t_calendario:
                     )
 
 
-                    col_info, col_copiar = (
-                        st.columns(
-                            [
-                                12,
-                                1,
-                            ],
-                            vertical_alignment="center",
-                        )
+                    (
+                        col_info,
+                        col_copiar
+                    ) = st.columns(
+                        [
+                            12,
+                            1
+                        ],
+                        vertical_alignment="center"
                     )
 
 
@@ -1347,8 +1624,9 @@ with t_calendario:
                                 evento
                             ),
                             (
-                                f"evento_{evento['id_evento']}"
-                            ),
+                                "evento_"
+                                f"{evento['id_evento']}"
+                            )
                         )
 
 
@@ -1402,7 +1680,7 @@ with t_calendario:
                             "Evento",
                             list(
                                 etiquetas
-                            ),
+                            )
                         )
                     )
 
@@ -1440,7 +1718,7 @@ with t_calendario:
                                 if estado_actual
                                 in ESTADOS_EVENTO
                                 else 0
-                            ),
+                            )
                         )
                     )
 
@@ -1469,7 +1747,7 @@ with t_calendario:
                             {
                                 "estado":
                                     nuevo
-                            },
+                            }
                         )
 
 
@@ -1537,8 +1815,8 @@ with t_calendario:
                             "hora"
                         )
                         or ""
-                    ),
-                ),
+                    )
+                )
             )
         )
 
@@ -1568,7 +1846,7 @@ with t_calendario:
                             or ""
                         ).replace(
                             "_",
-                            " ",
+                            " "
                         ),
 
                     "rol":
@@ -1644,7 +1922,7 @@ with t_calendario:
             },
             vacio=(
                 "No hay próximos eventos jurídicos registrados."
-            ),
+            )
         )
 
 
@@ -1710,9 +1988,9 @@ with t_nuevo:
                     format_func=lambda t: (
                         t.replace(
                             "_",
-                            " ",
+                            " "
                         ).capitalize()
-                    ),
+                    )
                 )
             )
 
@@ -1728,7 +2006,7 @@ with t_nuevo:
                         "No aplica"
                         if m is None
                         else m.capitalize()
-                    ),
+                    )
                 )
             )
 
@@ -1739,7 +2017,7 @@ with t_nuevo:
 
             with st.form(
                 "evento",
-                clear_on_submit=True,
+                clear_on_submit=True
             ):
 
                 caso = (
@@ -1751,7 +2029,7 @@ with t_nuevo:
                         index=None,
                         placeholder=(
                             "Seleccione el caso"
-                        ),
+                        )
                     )
                 )
 
@@ -1768,7 +2046,7 @@ with t_nuevo:
                         "Fecha *",
                         hoy,
                         min_value=hoy,
-                        format="DD-MM-YYYY",
+                        format="DD-MM-YYYY"
                     )
                 )
 
@@ -1782,10 +2060,14 @@ with t_nuevo:
                             else "Hora"
                         ),
                         value=None,
-                        step=900,
+                        step=900
                     )
                 )
 
+
+                # =================================================
+                # LUGAR
+                # =================================================
 
                 lugar = (
                     st.text_input(
@@ -1800,12 +2082,17 @@ with t_nuevo:
                             "Vallenar · Sala 2"
                         ),
                         help=(
-                            "Si el evento es online, también puedes "
-                            "indicar el tribunal o una referencia."
-                        ),
+                            "Si el evento es online, "
+                            "también puedes indicar el tribunal "
+                            "o una referencia."
+                        )
                     )
                 )
 
+
+                # =================================================
+                # ACCESO ONLINE
+                # =================================================
 
                 enlace = (
                     st.text_area(
@@ -1830,7 +2117,7 @@ with t_nuevo:
                             "Puedes ingresar un enlace, "
                             "ID de reunión, código, clave "
                             "o instrucciones de acceso."
-                        ),
+                        )
                     )
                 )
 
@@ -1841,7 +2128,7 @@ with t_nuevo:
                         placeholder=(
                             "Información adicional "
                             "del evento..."
-                        ),
+                        )
                     )
                 )
 
@@ -1849,7 +2136,7 @@ with t_nuevo:
                 guardar = (
                     st.form_submit_button(
                         "Guardar evento",
-                        type="primary",
+                        type="primary"
                     )
                 )
 
@@ -1921,7 +2208,7 @@ with t_nuevo:
                             (
                                 "La fecha no puede "
                                 "ser anterior a hoy"
-                            ),
+                            )
                         )
                     )
 
@@ -1939,7 +2226,7 @@ with t_nuevo:
 
                         db.insertar(
                             "evento_legal",
-                            d,
+                            d
                         )
 
 
