@@ -11,7 +11,7 @@ from lib.validaciones import (
 
 
 # ============================================================
-# USUARIO
+# USUARIO Y FECHA
 # ============================================================
 
 ui.requiere_abogado()
@@ -20,7 +20,7 @@ hoy = date.today()
 
 
 # ============================================================
-# MENSAJE PERSISTENTE DESPUÉS DE RERUN
+# MENSAJE PERSISTENTE
 # ============================================================
 
 mensaje_caso = st.session_state.pop(
@@ -65,9 +65,6 @@ section[data-testid="stSidebar"] a {
     font-family: 'Manrope', sans-serif;
 }
 
-
-/* Mantener correctamente los iconos */
-
 section[data-testid="stSidebar"]
 [data-testid="stIconMaterial"] {
 
@@ -80,28 +77,7 @@ section[data-testid="stSidebar"]
         'wght' 400,
         'GRAD' 0,
         'opsz' 24;
-
-    font-style: normal !important;
-    font-weight: normal !important;
-    font-size: 20px !important;
-
-    line-height: 1 !important;
-
-    letter-spacing: normal !important;
-    text-transform: none !important;
-
-    white-space: nowrap !important;
-    word-wrap: normal !important;
-
-    direction: ltr !important;
-
-    -webkit-font-feature-settings:
-        'liga' !important;
-
-    -webkit-font-smoothing:
-        antialiased !important;
 }
-
 
 section[data-testid="stSidebar"] p,
 section[data-testid="stSidebar"] span,
@@ -161,6 +137,37 @@ section[data-testid="stSidebar"] a:hover {
 
 
 /* =========================================================
+   TARJETAS
+   ========================================================= */
+
+.st-key-card_casos,
+.st-key-card_estado_caso,
+.st-key-card_nuevo_caso {
+    background: #FFFFFF;
+    border: 1px solid #E4E7EC;
+    border-radius: 16px;
+    padding: 22px 24px;
+    box-shadow:
+        0 4px 14px rgba(16,24,40,0.035);
+    margin-bottom: 20px;
+}
+
+.card-title {
+    color: #101828;
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 4px;
+}
+
+.card-subtitle {
+    color: #98A2B3;
+    font-size: 12px;
+    line-height: 1.5;
+    margin-bottom: 16px;
+}
+
+
+/* =========================================================
    KPI
    ========================================================= */
 
@@ -185,38 +192,6 @@ div[data-testid="stMetricValue"] {
     color: #12263F;
     font-size: 26px;
     font-weight: 800;
-}
-
-
-/* =========================================================
-   TARJETAS
-   ========================================================= */
-
-.st-key-card_casos,
-.st-key-card_estado_caso,
-.st-key-card_nuevo_caso {
-    background: #FFFFFF;
-    border: 1px solid #E4E7EC;
-    border-radius: 16px;
-    padding: 22px 24px;
-    box-shadow:
-        0 4px 14px rgba(16,24,40,0.035);
-    margin-bottom: 20px;
-}
-
-.card-title {
-    color: #101828;
-    font-size: 18px;
-    font-weight: 800;
-    line-height: 1.3;
-    margin-bottom: 4px;
-}
-
-.card-subtitle {
-    color: #98A2B3;
-    font-size: 12px;
-    line-height: 1.5;
-    margin-bottom: 16px;
 }
 
 
@@ -256,18 +231,14 @@ div[data-testid="stForm"] {
 }
 
 div[data-testid="stTextInput"] input,
-div[data-testid="stDateInput"] input {
+div[data-testid="stDateInput"] input,
+div[data-testid="stTextArea"] textarea {
     border-radius: 10px !important;
     border: 1px solid #D0D5DD !important;
 }
 
 div[data-testid="stSelectbox"] > div > div {
     border-radius: 10px !important;
-}
-
-div[data-testid="stTextArea"] textarea {
-    border-radius: 10px !important;
-    border: 1px solid #D0D5DD !important;
 }
 
 
@@ -343,16 +314,16 @@ st.markdown(
     </div>
 
     <div class="page-description">
-        Administra las causas y asuntos asociados a los clientes
-        del estudio jurídico.
+        Administra las causas y asuntos asociados
+        a los clientes del estudio jurídico.
     </div>
     """,
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
 
 
 # ============================================================
-# MOSTRAR MENSAJE DE ÉXITO DESPUÉS DEL RERUN
+# MENSAJE
 # ============================================================
 
 if mensaje_caso:
@@ -380,7 +351,7 @@ casos = db.leer(
         "cliente(nombre_completo,rut)"
     ),
     orden="fecha_inicio",
-    desc=True
+    desc=True,
 )
 
 
@@ -477,7 +448,7 @@ t_lista, t_nuevo = st.tabs(
 
 
 # ============================================================
-# LISTADO DE CASOS
+# LISTADO
 # ============================================================
 
 with t_lista:
@@ -493,17 +464,13 @@ with t_lista:
             </div>
 
             <div class="card-subtitle">
-                Busca por rol, cliente o tribunal y filtra
-                las causas según su estado o materia.
+                Busca por rol, cliente o tribunal
+                y filtra según estado o materia.
             </div>
             """,
-            unsafe_allow_html=True
+            unsafe_allow_html=True,
         )
 
-
-        # ====================================================
-        # FILTROS
-        # ====================================================
 
         c1, c2, c3 = st.columns(
             [
@@ -519,7 +486,7 @@ with t_lista:
             placeholder=(
                 "Rol, cliente o tribunal"
             ),
-            key="buscar_caso"
+            key="buscar_caso",
         )
 
 
@@ -531,7 +498,7 @@ with t_lista:
                 "Suspendido",
                 "Cerrado",
             ],
-            key="estado_caso_filtro"
+            key="estado_caso_filtro",
         )
 
 
@@ -541,13 +508,9 @@ with t_lista:
                 "Todas",
                 *MATERIAS,
             ],
-            key="materia_caso_filtro"
+            key="materia_caso_filtro",
         )
 
-
-        # ====================================================
-        # FILTRAR
-        # ====================================================
 
         visibles = []
 
@@ -561,10 +524,6 @@ with t_lista:
                 or {}
             )
 
-
-            # ------------------------------------------------
-            # ESTADO
-            # ------------------------------------------------
 
             if estado_filtro != "Todos":
 
@@ -581,10 +540,6 @@ with t_lista:
                     continue
 
 
-            # ------------------------------------------------
-            # MATERIA
-            # ------------------------------------------------
-
             if materia_filtro != "Todas":
 
                 if (
@@ -597,13 +552,9 @@ with t_lista:
                     continue
 
 
-            # ------------------------------------------------
-            # BÚSQUEDA
-            # ------------------------------------------------
-
             if buscar:
 
-                texto = (
+                texto_busqueda = (
                     buscar
                     .strip()
                     .lower()
@@ -628,17 +579,21 @@ with t_lista:
 
                 tribunal_texto = str(
                     caso.get(
-                        "tribunal",
-                        ""
+                        "tribunal"
                     )
                     or ""
                 ).lower()
 
 
                 if not (
-                    texto in rol_texto
-                    or texto in nombre_cliente
-                    or texto in tribunal_texto
+                    texto_busqueda
+                    in rol_texto
+
+                    or texto_busqueda
+                    in nombre_cliente
+
+                    or texto_busqueda
+                    in tribunal_texto
                 ):
 
                     continue
@@ -648,10 +603,6 @@ with t_lista:
                 caso
             )
 
-
-        # ====================================================
-        # TABLA
-        # ====================================================
 
         filas = []
 
@@ -735,7 +686,7 @@ with t_lista:
                     f"{len(visibles)} caso"
                     f'{"s" if len(visibles) != 1 else ""} '
                     "encontrado"
-                    f'{"s" if len(visibles) != 1 else ""}."
+                    f'{"s" if len(visibles) != 1 else ""}.'
                 )
             )
 
@@ -769,7 +720,7 @@ with t_lista:
                 },
                 vacio=(
                     "No hay casos registrados."
-                )
+                ),
             )
 
 
@@ -784,18 +735,17 @@ with t_lista:
                     </div>
 
                     <div class="no-results-text">
-                        Cambie los filtros o realice
-                        otra búsqueda.
+                        Cambie los filtros o realice otra búsqueda.
                     </div>
 
                 </div>
                 """,
-                unsafe_allow_html=True
+                unsafe_allow_html=True,
             )
 
 
     # ========================================================
-    # ACTUALIZAR ESTADO DEL CASO
+    # ACTUALIZAR ESTADO
     # ========================================================
 
     if visibles:
@@ -814,7 +764,7 @@ with t_lista:
                     Cambia el estado de una causa registrada.
                 </div>
                 """,
-                unsafe_allow_html=True
+                unsafe_allow_html=True,
             )
 
 
@@ -840,8 +790,8 @@ with t_lista:
 
 
                 etiqueta = (
-                    f"{caso.get('rol_causa')}"
-                    f" · {nombre_cliente}"
+                    f"{caso.get('rol_causa')} "
+                    f"· {nombre_cliente}"
                 )
 
 
@@ -866,7 +816,7 @@ with t_lista:
                     "Caso",
                     list(
                         etiquetas
-                    )
+                    ),
                 )
 
 
@@ -901,14 +851,14 @@ with t_lista:
                     index=indice_estado,
                     format_func=lambda e: (
                         e.capitalize()
-                    )
+                    ),
                 )
 
 
                 guardar_estado = (
                     st.form_submit_button(
                         "Guardar estado",
-                        type="primary"
+                        type="primary",
                     )
                 )
 
@@ -926,15 +876,14 @@ with t_lista:
                         {
                             "estado":
                                 nuevo_estado
-                        }
+                        },
                     )
 
 
                     st.session_state.mensaje_caso = (
                         f"Caso "
                         f"{caso_actual['rol_causa']} "
-                        f"actualizado correctamente "
-                        f"a estado "
+                        "actualizado correctamente a estado "
                         f"{nuevo_estado.capitalize()}."
                     )
 
@@ -972,13 +921,9 @@ with t_nuevo:
                 de un cliente registrado.
             </div>
             """,
-            unsafe_allow_html=True
+            unsafe_allow_html=True,
         )
 
-
-        # ====================================================
-        # CLIENTES
-        # ====================================================
 
         clientes = (
             ui.opciones_clientes()
@@ -996,10 +941,6 @@ with t_nuevo:
 
 
         else:
-
-            # =================================================
-            # ROLES EXISTENTES
-            # =================================================
 
             roles_existentes = {
                 str(
@@ -1019,26 +960,20 @@ with t_nuevo:
             }
 
 
-            # =================================================
-            # FORMULARIO
-            # =================================================
-
             with st.form(
                 "nuevo_caso_form",
-                clear_on_submit=True
+                clear_on_submit=True,
             ):
 
-                cliente = (
-                    st.selectbox(
-                        "Cliente *",
-                        list(
-                            clientes
-                        ),
-                        index=None,
-                        placeholder=(
-                            "Seleccione un cliente"
-                        )
-                    )
+                cliente = st.selectbox(
+                    "Cliente *",
+                    list(
+                        clientes
+                    ),
+                    index=None,
+                    placeholder=(
+                        "Seleccione un cliente"
+                    ),
                 )
 
 
@@ -1051,7 +986,7 @@ with t_nuevo:
                     "Rol de causa *",
                     placeholder=(
                         "Ej.: C-1234-2026"
-                    )
+                    ),
                 )
 
 
@@ -1061,7 +996,7 @@ with t_nuevo:
                     index=None,
                     placeholder=(
                         "Seleccione la materia"
-                    )
+                    ),
                 )
 
 
@@ -1069,7 +1004,7 @@ with t_nuevo:
                     "Tribunal",
                     placeholder=(
                         "Ej.: Juzgado de Letras de Vallenar"
-                    )
+                    ),
                 )
 
 
@@ -1082,7 +1017,7 @@ with t_nuevo:
                     c3.date_input(
                         "Fecha de inicio *",
                         hoy,
-                        format="DD-MM-YYYY"
+                        format="DD-MM-YYYY",
                     )
                 )
 
@@ -1093,7 +1028,7 @@ with t_nuevo:
                     index=0,
                     format_func=lambda e: (
                         e.capitalize()
-                    )
+                    ),
                 )
 
 
@@ -1105,7 +1040,7 @@ with t_nuevo:
                             "antecedentes principales o "
                             "materia del conflicto."
                         ),
-                        height=110
+                        height=110,
                     )
                 )
 
@@ -1113,14 +1048,10 @@ with t_nuevo:
                 guardar = (
                     st.form_submit_button(
                         "Guardar caso",
-                        type="primary"
+                        type="primary",
                     )
                 )
 
-
-            # =================================================
-            # GUARDAR
-            # =================================================
 
             if guardar:
 
@@ -1166,7 +1097,7 @@ with t_nuevo:
                 errores = (
                     validar_caso(
                         datos,
-                        roles_existentes
+                        roles_existentes,
                     )
                 )
 
@@ -1184,13 +1115,9 @@ with t_nuevo:
 
                         db.insertar(
                             "caso",
-                            datos
+                            datos,
                         )
 
-
-                        # -------------------------------------
-                        # MENSAJE PERSISTENTE
-                        # -------------------------------------
 
                         st.session_state.mensaje_caso = (
                             f"Caso {rol_limpio} "
