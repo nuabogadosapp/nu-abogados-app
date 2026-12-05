@@ -1,5 +1,5 @@
-"""Carga y gestión de ingresos:
-planilla → vista previa → validación → guardar ingresos y actualizar cuotas.
+"""Gestión de ingresos:
+planilla → validación → vista previa → guardar ingresos nuevos.
 """
 
 from datetime import date
@@ -184,6 +184,14 @@ section[data-testid="stSidebar"] a:hover {
     color: #B42318;
 }
 
+.ingreso-kpi-existing {
+    color: #B7791F;
+}
+
+.ingreso-kpi-new {
+    color: #067647;
+}
+
 
 /* =========================================================
    AVISOS
@@ -332,16 +340,56 @@ st.markdown(
 
 
 # ============================================================
-# FUNCIONES
+# NOMBRES AMIGABLES
+# ============================================================
+
+NOMBRES_COLUMNAS = {
+
+    "fecha_ingreso":
+        "Fecha de ingreso",
+
+    "rut_cliente":
+        "RUT cliente",
+
+    "materia":
+        "Materia",
+
+    "tipo_gestion":
+        "Tipo de gestión",
+
+    "tribunal":
+        "Tribunal",
+
+    "rol_causa":
+        "Rol de causa",
+
+    "concepto":
+        "Concepto",
+
+    "monto":
+        "Monto",
+
+    "id_acuerdo":
+        "ID de acuerdo",
+
+    "numero_cuota":
+        "Número de cuota",
+
+    "medio_pago":
+        "Medio de pago",
+
+    "observaciones":
+        "Observaciones",
+}
+
+
+# ============================================================
+# NORMALIZAR ENCABEZADOS
 # ============================================================
 
 def normalizar_nombre_columna(
     nombre: str
 ) -> str:
-    """
-    Normaliza encabezados visibles del Excel:
-    quita tildes, pasa a minúsculas y limpia espacios.
-    """
 
     valor = unicodedata.normalize(
         "NFKD",
@@ -357,39 +405,81 @@ def normalizar_nombre_columna(
     )
 
     return " ".join(
-        valor.strip().lower().split()
+        valor
+        .strip()
+        .lower()
+        .split()
     )
 
 
 MAPA_COLUMNAS_EXCEL = {
-    "fecha de ingreso": "fecha_ingreso",
-    "fecha ingreso": "fecha_ingreso",
-    "rut cliente": "rut_cliente",
-    "materia": "materia",
-    "tipo de gestion": "tipo_gestion",
-    "tipo gestion": "tipo_gestion",
-    "tribunal": "tribunal",
-    "rol de causa": "rol_causa",
-    "rol causa": "rol_causa",
-    "concepto": "concepto",
-    "monto": "monto",
-    "id de acuerdo": "id_acuerdo",
-    "id acuerdo": "id_acuerdo",
-    "numero de cuota": "numero_cuota",
-    "numero cuota": "numero_cuota",
-    "medio de pago": "medio_pago",
-    "medio pago": "medio_pago",
-    "observaciones": "observaciones",
+
+    "fecha de ingreso":
+        "fecha_ingreso",
+
+    "fecha ingreso":
+        "fecha_ingreso",
+
+    "rut cliente":
+        "rut_cliente",
+
+    "materia":
+        "materia",
+
+    "tipo de gestion":
+        "tipo_gestion",
+
+    "tipo gestion":
+        "tipo_gestion",
+
+    "tribunal":
+        "tribunal",
+
+    "rol de causa":
+        "rol_causa",
+
+    "rol causa":
+        "rol_causa",
+
+    "concepto":
+        "concepto",
+
+    "monto":
+        "monto",
+
+    "id de acuerdo":
+        "id_acuerdo",
+
+    "id acuerdo":
+        "id_acuerdo",
+
+    "numero de cuota":
+        "numero_cuota",
+
+    "numero cuota":
+        "numero_cuota",
+
+    "medio de pago":
+        "medio_pago",
+
+    "medio pago":
+        "medio_pago",
+
+    "observaciones":
+        "observaciones",
 }
 
 
+# ============================================================
+# LEER PLANILLA
+# ============================================================
+
 def leer_planilla(
     archivo
-) -> tuple[list[dict] | None, str | None]:
-    """
-    Lee la hoja «ingresos» del Excel descargado desde Google Sheets.
-    Acepta encabezados amigables y los traduce a nombres internos.
-    """
+) -> tuple[
+    list[dict] | None,
+    str | None
+]:
 
     try:
 
@@ -404,14 +494,14 @@ def leer_planilla(
             None,
             (
                 "No se pudo abrir el archivo. "
-                "Debe ser un Excel (.xlsx) descargado "
-                "de la planilla de ingresos."
+                "Debe utilizar un archivo Excel (.xlsx)."
             ),
         )
 
     hoja = (
         "ingresos"
-        if "ingresos" in libro.sheet_names
+        if "ingresos"
+        in libro.sheet_names
         else libro.sheet_names[0]
     )
 
@@ -419,12 +509,14 @@ def leer_planilla(
         hoja
     )
 
-    columnas_normalizadas = []
+    columnas = []
 
     for columna in datos.columns:
 
-        nombre = normalizar_nombre_columna(
-            columna
+        nombre = (
+            normalizar_nombre_columna(
+                columna
+            )
         )
 
         nombre_interno = (
@@ -437,28 +529,39 @@ def leer_planilla(
             )
         )
 
-        columnas_normalizadas.append(
+        columnas.append(
             nombre_interno
         )
 
-    datos.columns = (
-        columnas_normalizadas
-    )
+    datos.columns = columnas
 
     faltan = [
-        c
-        for c in COLUMNAS_PLANILLA
-        if c not in datos.columns
+        columna
+        for columna
+        in COLUMNAS_PLANILLA
+        if columna
+        not in datos.columns
     ]
 
     if faltan:
 
+        nombres_faltantes = [
+            NOMBRES_COLUMNAS.get(
+                columna,
+                columna
+            )
+            for columna
+            in faltan
+        ]
+
         return (
             None,
             (
-                f"A la hoja «{hoja}» le faltan columnas: "
-                f"{', '.join(faltan)}."
-            )
+                "A la hoja «"
+                f"{hoja}"
+                "» le faltan las columnas: "
+                f"{', '.join(nombres_faltantes)}."
+            ),
         )
 
     datos = datos[
@@ -468,7 +571,9 @@ def leer_planilla(
     )
 
     datos = datos.where(
-        pd.notna(datos),
+        pd.notna(
+            datos
+        ),
         None
     )
 
@@ -476,18 +581,25 @@ def leer_planilla(
         datos.to_dict(
             "records"
         ),
-        None
+        None,
     )
 
 
+# ============================================================
+# CREAR EXCEL
+# ============================================================
+
 def a_excel(
-    hojas: dict[str, pd.DataFrame]
+    hojas: dict[
+        str,
+        pd.DataFrame
+    ]
 ) -> bytes:
 
-    buf = BytesIO()
+    buffer = BytesIO()
 
     with pd.ExcelWriter(
-        buf,
+        buffer,
         engine="openpyxl"
     ) as writer:
 
@@ -496,11 +608,17 @@ def a_excel(
             dataframe.to_excel(
                 writer,
                 sheet_name=nombre,
-                index=False
+                index=False,
             )
 
-    return buf.getvalue()
+    return (
+        buffer.getvalue()
+    )
 
+
+# ============================================================
+# DATOS PARA SUPABASE
+# ============================================================
 
 def datos_ingreso_bd(
     fila: dict,
@@ -508,12 +626,9 @@ def datos_ingreso_bd(
     id_cuota=None,
     origen=None
 ) -> dict:
-    """
-    Devuelve exclusivamente las columnas reales
-    de public.ingreso.
-    """
 
     return {
+
         "id_cliente":
             fila.get(
                 "id_cliente"
@@ -579,17 +694,26 @@ def datos_ingreso_bd(
     }
 
 
+# ============================================================
+# PREPARAR INGRESOS
+# ============================================================
+
 def preparar_ingresos_planilla(
     validas: list[dict]
-) -> tuple[list[dict], list]:
+) -> tuple[
+    list[dict],
+    list
+]:
 
     ingresos_bd = []
     ids_cuota = []
 
     for fila in validas:
 
-        id_cuota = fila.get(
-            "id_cuota"
+        id_cuota = (
+            fila.get(
+                "id_cuota"
+            )
         )
 
         if (
@@ -602,13 +726,15 @@ def preparar_ingresos_planilla(
             and not id_cuota
         ):
 
-            cuota = db.obtener_cuota(
-                fila[
-                    "_id_acuerdo"
-                ],
-                fila[
-                    "_numero_cuota"
-                ]
+            cuota = (
+                db.obtener_cuota(
+                    fila[
+                        "_id_acuerdo"
+                    ],
+                    fila[
+                        "_numero_cuota"
+                    ],
+                )
             )
 
             if not cuota:
@@ -619,8 +745,8 @@ def preparar_ingresos_planilla(
                         f"{fila['_numero_cuota']} "
                         "del acuerdo "
                         f"{fila['_id_acuerdo']}. "
-                        "El acuerdo y la cuota deben "
-                        "crearse primero en «Acuerdos y cuotas»."
+                        "Créela primero en "
+                        "«Acuerdos y cuotas»."
                     )
                 )
 
@@ -633,7 +759,7 @@ def preparar_ingresos_planilla(
         ingreso = datos_ingreso_bd(
             fila,
             id_cuota=id_cuota,
-            origen="google_sheets"
+            origen="google_sheets",
         )
 
         ingresos_bd.append(
@@ -666,7 +792,7 @@ t_carga, t_manual, t_hist = st.tabs(
 
 
 # ============================================================
-# CARGA DE PLANILLA
+# CARGAR PLANILLA
 # ============================================================
 
 with t_carga:
@@ -682,36 +808,35 @@ with t_carga:
             </div>
 
             <div class="card-subtitle">
-                Cada fila es revisada antes de incorporarse
+                Revisa los movimientos antes de incorporarlos
                 a la base de datos.
             </div>
             """,
-            unsafe_allow_html=True
+            unsafe_allow_html=True,
         )
 
         st.markdown(
-            (
-                '<div class="sensitive-note">'
-                '<b>Información financiera sensible.</b> '
-                'Nada se guarda automáticamente. '
-                'Primero se revisan y validan todas las filas '
-                'y luego debes confirmar la incorporación.'
-                '</div>'
-            ),
-            unsafe_allow_html=True
+            """
+            <div class="sensitive-note">
+                <b>Información financiera sensible.</b>
+                Nada se guarda automáticamente.
+                Primero se revisa la planilla y después
+                debes confirmar los ingresos nuevos.
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
         st.markdown(
-            (
-                '<div class="info-note">'
-                'Descarga la hoja «ingresos» como archivo Excel '
-                '(.xlsx) y súbela aquí. '
-                'Los acuerdos y cuotas deben existir previamente '
-                'en la app. La planilla solo registra ingresos '
-                'y puede asociarlos a una cuota existente.'
-                '</div>'
-            ),
-            unsafe_allow_html=True
+            """
+            <div class="info-note">
+                Las filas que ya se encuentran registradas
+                se omiten automáticamente.
+                Solo los ingresos nuevos se guardarán
+                cuando confirmes la carga.
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
         try:
@@ -719,23 +844,25 @@ with t_carga:
             with open(
                 "plantilla/plantilla_ingresos.xlsx",
                 "rb"
-            ) as f:
+            ) as archivo_plantilla:
 
-                plantilla = f.read()
+                plantilla = (
+                    archivo_plantilla.read()
+                )
 
             st.download_button(
                 "Descargar plantilla vacía",
                 plantilla,
                 "plantilla_ingresos.xlsx",
-                icon=":material/download:"
+                icon=":material/download:",
             )
 
         except FileNotFoundError:
 
             st.warning(
                 (
-                    "No se encontró la plantilla de ingresos "
-                    "en la carpeta «plantilla»."
+                    "No se encontró "
+                    "«plantilla/plantilla_ingresos.xlsx»."
                 )
             )
 
@@ -746,16 +873,19 @@ with t_carga:
             ],
             help=(
                 "La planilla oficial utiliza 12 columnas. "
-                "Si el pago corresponde a un acuerdo, indique "
-                "ID de acuerdo y Número de cuota de un acuerdo "
-                "ya creado en la app."
-            )
+                "Los acuerdos y cuotas deben existir "
+                "previamente en la app."
+            ),
         )
+
+    # ========================================================
+    # PROCESAR ARCHIVO
+    # ========================================================
 
     if archivo is not None:
 
         clave = (
-            f"v6-{archivo.name}-{archivo.size}"
+            f"v7-{archivo.name}-{archivo.size}"
         )
 
         if (
@@ -771,17 +901,19 @@ with t_carga:
                 )
             )
 
-            st.session_state.carga_clave = (
-                clave
-            )
+            st.session_state[
+                "carga_clave"
+            ] = clave
 
-            st.session_state.carga_guardada = (
-                False
-            )
+            st.session_state[
+                "carga_guardada"
+            ] = False
 
             if problema:
 
-                st.session_state.carga = {
+                st.session_state[
+                    "carga"
+                ] = {
                     "problema":
                         problema
                 }
@@ -792,54 +924,98 @@ with t_carga:
                     db.referencias_planilla()
                 )
 
-                clientes_supabase = db.leer(
-                    "cliente",
-                    "id_cliente,rut,nombre_completo"
+                # --------------------------------------------
+                # CLIENTES ACTUALES
+                # --------------------------------------------
+
+                clientes_supabase = (
+                    db.leer(
+                        "cliente",
+                        (
+                            "id_cliente,"
+                            "rut,"
+                            "nombre_completo"
+                        )
+                    )
                 )
 
-                ref["clientes"] = {
+                ref[
+                    "clientes"
+                ] = {
 
-                    str(c["rut"])
+                    str(
+                        cliente[
+                            "rut"
+                        ]
+                    )
                     .strip()
                     .upper():
-                        c["id_cliente"]
+                        cliente[
+                            "id_cliente"
+                        ]
 
-                    for c in clientes_supabase
+                    for cliente
+                    in clientes_supabase
 
                     if (
-                        c.get(
+                        cliente.get(
                             "rut"
                         )
-                        and c.get(
+                        and cliente.get(
                             "id_cliente"
                         )
                     )
                 }
 
-                ref["nombres"] = {
+                ref[
+                    "nombres"
+                ] = {
 
-                    c["id_cliente"]:
-                        c.get(
+                    cliente[
+                        "id_cliente"
+                    ]:
+                        cliente.get(
                             "nombre_completo",
                             ""
                         )
 
-                    for c in clientes_supabase
+                    for cliente
+                    in clientes_supabase
 
-                    if c.get(
+                    if cliente.get(
                         "id_cliente"
                     )
                 }
 
-                validas, errores, resumen = (
-                    validar_planilla(
-                        filas,
-                        ref,
-                        hoy
-                    )
+                # --------------------------------------------
+                # VALIDAR
+                # --------------------------------------------
+
+                (
+                    validas,
+                    errores,
+                    resumen,
+                ) = validar_planilla(
+                    filas,
+                    ref,
+                    hoy,
                 )
 
+                # --------------------------------------------
+                # AGREGAR NOMBRE CLIENTE AL RESUMEN
+                # --------------------------------------------
+
                 for fila in resumen:
+
+                    id_cliente = (
+                        ref[
+                            "clientes"
+                        ].get(
+                            fila[
+                                "rut_cliente"
+                            ]
+                        )
+                    )
 
                     fila[
                         "cliente"
@@ -847,18 +1023,15 @@ with t_carga:
                         ref[
                             "nombres"
                         ].get(
-                            ref[
-                                "clientes"
-                            ].get(
-                                fila[
-                                    "rut_cliente"
-                                ]
-                            ),
+                            id_cliente,
                             ""
                         )
                     )
 
-                st.session_state.carga = {
+                st.session_state[
+                    "carga"
+                ] = {
+
                     "validas":
                         validas,
 
@@ -869,10 +1042,16 @@ with t_carga:
                         resumen,
                 }
 
-        carga = st.session_state.get(
-            "carga",
-            {}
+        carga = (
+            st.session_state.get(
+                "carga",
+                {}
+            )
         )
+
+        # ====================================================
+        # ERROR DEL ARCHIVO
+        # ====================================================
 
         if "problema" in carga:
 
@@ -882,50 +1061,82 @@ with t_carga:
                 ]
             )
 
+        # ====================================================
+        # SIN DATOS
+        # ====================================================
+
         elif not carga.get(
             "resumen"
         ):
 
             st.warning(
-                "La planilla no tiene filas con datos."
+                (
+                    "La planilla no contiene "
+                    "filas con información."
+                )
             )
+
+        # ====================================================
+        # RESULTADOS
+        # ====================================================
 
         else:
 
-            validas = carga[
-                "validas"
-            ]
+            validas = (
+                carga[
+                    "validas"
+                ]
+            )
 
-            errores = carga[
-                "errores"
-            ]
+            errores = (
+                carga[
+                    "errores"
+                ]
+            )
 
-            resumen = carga[
-                "resumen"
-            ]
+            resumen = (
+                carga[
+                    "resumen"
+                ]
+            )
 
-            total_errores = sum(
-                1
-                for fila in resumen
-                if fila.get(
-                    "estado"
-                ) == "Con error"
+            total_nuevas = (
+                len(
+                    validas
+                )
             )
 
             total_registradas = sum(
                 1
-                for fila in resumen
+                for fila
+                in resumen
                 if fila.get(
                     "estado"
-                ) == "Ya registrada"
+                )
+                == "Ya registrada"
             )
 
-            monto_valido = sum(
-                v[
+            total_errores = sum(
+                1
+                for fila
+                in resumen
+                if fila.get(
+                    "estado"
+                )
+                == "Con error"
+            )
+
+            monto_nuevo = sum(
+                fila[
                     "monto"
                 ]
-                for v in validas
+                for fila
+                in validas
             )
+
+            # =================================================
+            # KPI
+            # =================================================
 
             c1, c2, c3, c4 = (
                 st.columns(
@@ -936,73 +1147,80 @@ with t_carga:
             with c1:
 
                 st.markdown(
-                    (
-                        '<div class="ingreso-kpi">'
-                        '<div class="ingreso-kpi-label">'
-                        'FILAS LEÍDAS'
-                        '</div>'
-                        '<div class="ingreso-kpi-value">'
-                        f'{len(resumen)}'
-                        '</div>'
-                        '</div>'
-                    ),
-                    unsafe_allow_html=True
+                    f"""
+                    <div class="ingreso-kpi">
+                        <div class="ingreso-kpi-label">
+                            FILAS LEÍDAS
+                        </div>
+
+                        <div class="ingreso-kpi-value">
+                            {len(resumen)}
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
                 )
 
             with c2:
 
                 st.markdown(
-                    (
-                        '<div class="ingreso-kpi">'
-                        '<div class="ingreso-kpi-label">'
-                        'NUEVAS'
-                        '</div>'
-                        '<div class="ingreso-kpi-value">'
-                        f'{len(validas)}'
-                        '</div>'
-                        '</div>'
-                    ),
-                    unsafe_allow_html=True
+                    f"""
+                    <div class="ingreso-kpi">
+                        <div class="ingreso-kpi-label">
+                            NUEVAS
+                        </div>
+
+                        <div class="ingreso-kpi-value ingreso-kpi-new">
+                            {total_nuevas}
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
                 )
 
             with c3:
 
                 st.markdown(
-                    (
-                        '<div class="ingreso-kpi">'
-                        '<div class="ingreso-kpi-label">'
-                        'YA REGISTRADAS'
-                        '</div>'
-                        '<div class="ingreso-kpi-value">'
-                        f'{total_registradas}'
-                        '</div>'
-                        '</div>'
-                    ),
-                    unsafe_allow_html=True
+                    f"""
+                    <div class="ingreso-kpi">
+                        <div class="ingreso-kpi-label">
+                            YA REGISTRADAS
+                        </div>
+
+                        <div class="ingreso-kpi-value ingreso-kpi-existing">
+                            {total_registradas}
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
                 )
 
             with c4:
 
                 clase_error = (
-                    "ingreso-kpi-value "
-                    "ingreso-kpi-error"
+                    "ingreso-kpi-value ingreso-kpi-error"
                     if total_errores
                     else "ingreso-kpi-value"
                 )
 
                 st.markdown(
-                    (
-                        '<div class="ingreso-kpi">'
-                        '<div class="ingreso-kpi-label">'
-                        'CON ERROR'
-                        '</div>'
-                        f'<div class="{clase_error}">'
-                        f'{total_errores}'
-                        '</div>'
-                        '</div>'
-                    ),
-                    unsafe_allow_html=True
+                    f"""
+                    <div class="ingreso-kpi">
+                        <div class="ingreso-kpi-label">
+                            CON ERROR
+                        </div>
+
+                        <div class="{clase_error}">
+                            {total_errores}
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
                 )
+
+            # =================================================
+            # VISTA PREVIA
+            # =================================================
 
             with st.container(
                 key="card_preview_ingresos"
@@ -1015,12 +1233,12 @@ with t_carga:
                     </div>
 
                     <div class="card-subtitle">
-                        Revisa el resultado antes de guardar.
-                        Las filas ya registradas se omiten automáticamente
-                        y las filas con error no serán incorporadas.
+                        Nueva = se puede guardar ·
+                        Ya registrada = se omite ·
+                        Con error = requiere corrección.
                     </div>
                     """,
-                    unsafe_allow_html=True
+                    unsafe_allow_html=True,
                 )
 
                 vista = pd.DataFrame(
@@ -1049,6 +1267,10 @@ with t_carga:
                     )
                 )
 
+                # ---------------------------------------------
+                # NO MOSTRAMOS DETALLE
+                # ---------------------------------------------
+
                 st.dataframe(
                     vista[
                         [
@@ -1058,7 +1280,6 @@ with t_carga:
                             "cliente",
                             "monto",
                             "estado",
-                            "detalle",
                         ]
                     ].rename(
                         columns={
@@ -1079,14 +1300,15 @@ with t_carga:
 
                             "estado":
                                 "Resultado",
-
-                            "detalle":
-                                "Detalle",
                         }
                     ),
                     hide_index=True,
-                    width="stretch"
+                    width="stretch",
                 )
+
+            # =================================================
+            # REPORTE DE ERRORES
+            # =================================================
 
             if errores:
 
@@ -1101,35 +1323,56 @@ with t_carga:
                         </div>
 
                         <div class="card-subtitle">
-                            Aquí solo aparecen errores reales.
-                            Corrígelos en la planilla y vuelve a cargarla.
+                            Aquí aparecen solamente las filas
+                            que necesitan corrección.
                         </div>
                         """,
-                        unsafe_allow_html=True
+                        unsafe_allow_html=True,
                     )
 
-                    rep = pd.DataFrame(
+                    reporte = pd.DataFrame(
                         errores
-                    ).rename(
-                        columns={
-                            "fila":
-                                "Fila",
+                    )
 
-                            "columna":
-                                "Columna",
+                    # -----------------------------------------
+                    # NOMBRES AMIGABLES DE COLUMNAS
+                    # -----------------------------------------
 
-                            "valor":
-                                "Valor",
+                    reporte[
+                        "columna"
+                    ] = reporte[
+                        "columna"
+                    ].map(
+                        lambda columna: (
+                            NOMBRES_COLUMNAS.get(
+                                columna,
+                                columna
+                            )
+                        )
+                    )
 
-                            "mensaje":
-                                "Mensaje",
-                        }
+                    reporte = (
+                        reporte.rename(
+                            columns={
+                                "fila":
+                                    "Fila",
+
+                                "columna":
+                                    "Campo",
+
+                                "valor":
+                                    "Valor",
+
+                                "mensaje":
+                                    "Problema",
+                            }
+                        )
                     )
 
                     st.dataframe(
-                        rep,
+                        reporte,
                         hide_index=True,
-                        width="stretch"
+                        width="stretch",
                     )
 
                     st.download_button(
@@ -1137,23 +1380,19 @@ with t_carga:
                         a_excel(
                             {
                                 "errores":
-                                    rep
+                                    reporte
                             }
                         ),
                         (
                             "reporte_errores_"
                             f"{hoy.isoformat()}.xlsx"
                         ),
-                        icon=":material/download:"
+                        icon=":material/download:",
                     )
 
-                    st.caption(
-                        (
-                            "Las filas «Ya registrada» no son errores: "
-                            "se omiten automáticamente para evitar "
-                            "guardar el mismo ingreso dos veces."
-                        )
-                    )
+            # =================================================
+            # CARGA YA REALIZADA
+            # =================================================
 
             if st.session_state.get(
                 "carga_guardada",
@@ -1161,30 +1400,35 @@ with t_carga:
             ):
 
                 st.markdown(
-                    (
-                        '<div class="success-box">'
-                        f'{len(validas)} ingresos nuevos fueron '
-                        'incorporados correctamente. '
-                        f'{total_registradas} fila'
-                        f'{"s" if total_registradas != 1 else ""} '
-                        'ya estaban registradas y se omitieron. '
-                        f'{total_errores} fila'
-                        f'{"s" if total_errores != 1 else ""} '
-                        'quedaron fuera por errores.'
-                        '</div>'
-                    ),
-                    unsafe_allow_html=True
+                    f"""
+                    <div class="success-box">
+                        {total_nuevas} ingreso{
+                            "s" if total_nuevas != 1 else ""
+                        } nuevo{
+                            "s" if total_nuevas != 1 else ""
+                        } fueron incorporados correctamente.
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
                 )
+
+            # =================================================
+            # HAY INGRESOS NUEVOS
+            # =================================================
 
             elif validas:
 
                 if st.button(
                     (
-                        f"Incorporar "
-                        f"{len(validas)} filas válidas"
+                        f"Guardar "
+                        f"{total_nuevas} "
+                        f"ingreso"
+                        f"{'s' if total_nuevas != 1 else ''} "
+                        f"nuevo"
+                        f"{'s' if total_nuevas != 1 else ''}"
                     ),
                     type="primary",
-                    icon=":material/check_circle:"
+                    icon=":material/check_circle:",
                 ):
 
                     try:
@@ -1192,14 +1436,24 @@ with t_carga:
                         (
                             ingresos_bd,
                             ids_cuota,
-                        ) = preparar_ingresos_planilla(
-                            validas
+                        ) = (
+                            preparar_ingresos_planilla(
+                                validas
+                            )
                         )
+
+                        # -------------------------------------
+                        # GUARDAR
+                        # -------------------------------------
 
                         db.insertar(
                             "ingreso",
                             ingresos_bd
                         )
+
+                        # -------------------------------------
+                        # ACTUALIZAR CUOTAS
+                        # -------------------------------------
 
                         db.sincronizar_estado_cuotas(
                             ids_cuota
@@ -1218,30 +1472,34 @@ with t_carga:
 
                     else:
 
-                        st.session_state.carga_guardada = (
-                            True
-                        )
+                        st.session_state[
+                            "carga_guardada"
+                        ] = True
 
                         mensaje = (
                             f"Se guardaron "
-                            f"{len(validas)} ingresos "
-                            f"por {ui.clp(monto_valido)}."
+                            f"{total_nuevas} ingresos nuevos "
+                            f"por {ui.clp(monto_nuevo)}."
                         )
 
                         if total_registradas:
 
                             mensaje += (
-                                f" {total_registradas} fila"
+                                f" {total_registradas} "
+                                f"fila"
                                 f"{'s' if total_registradas != 1 else ''} "
-                                "ya estaban registradas y se omitieron."
+                                "ya estaban registradas "
+                                "y fueron omitidas."
                             )
 
-                        if errores:
+                        if total_errores:
 
                             mensaje += (
-                                f" {total_errores} fila"
+                                f" {total_errores} "
+                                f"fila"
                                 f"{'s' if total_errores != 1 else ''} "
-                                "quedaron fuera por errores."
+                                "quedaron pendientes "
+                                "por errores."
                             )
 
                         st.success(
@@ -1250,29 +1508,39 @@ with t_carga:
 
                         st.rerun()
 
-            else:
+            # =================================================
+            # TODO YA ESTÁ REGISTRADO
+            # =================================================
 
-                if (
-                    total_registradas > 0
-                    and total_errores == 0
-                ):
+            elif (
+                total_registradas > 0
+                and total_errores == 0
+            ):
 
-                    st.info(
-                        (
-                            "Todos los ingresos de esta planilla "
-                            "ya estaban registrados. "
-                            "No hay nada nuevo que guardar."
-                        )
-                    )
+                st.info(
+                    (
+                        "Todos los ingresos de esta planilla "
+                        "ya están registrados. "
+                        "No hay movimientos nuevos "
+                        "por incorporar."
+                    ),
+                    icon=":material/check_circle:",
+                )
 
-                else:
+            # =================================================
+            # SOLO HAY ERRORES
+            # =================================================
 
-                    st.warning(
-                        (
-                            "No hay filas nuevas válidas "
-                            "para guardar."
-                        )
-                    )
+            elif total_errores > 0:
+
+                st.warning(
+                    (
+                        "No hay ingresos nuevos listos "
+                        "para guardar. Corrige los errores "
+                        "indicados y vuelve a cargar la planilla."
+                    ),
+                    icon=":material/warning:",
+                )
 
 
 # ============================================================
@@ -1292,30 +1560,29 @@ with t_manual:
             </div>
 
             <div class="card-subtitle">
-                Para pagos individuales que no requieren
-                utilizar una planilla.
+                Registra un pago individual sin utilizar
+                la planilla de ingresos.
             </div>
             """,
-            unsafe_allow_html=True
+            unsafe_allow_html=True,
         )
 
         st.markdown(
-            (
-                '<div class="info-note">'
-                'El registro manual utiliza las mismas reglas '
-                'de validación que la carga de Excel. '
-                'Los acuerdos nuevos se crean únicamente desde '
-                '«Acuerdos y cuotas».'
-                '</div>'
-            ),
-            unsafe_allow_html=True
+            """
+            <div class="info-note">
+                Los acuerdos y cuotas se crean únicamente
+                desde «Acuerdos y cuotas».
+                Aquí solo se registra el pago.
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
         ref = (
             db.referencias_planilla()
         )
 
-        ruts = {
+        opciones_clientes = {
 
             (
                 f"{ref['nombres'][id_cliente]} · {rut}"
@@ -1330,16 +1597,18 @@ with t_manual:
 
         with st.form(
             "ingreso_manual",
-            clear_on_submit=True
+            clear_on_submit=True,
         ):
 
             cliente = st.selectbox(
                 "Cliente *",
                 sorted(
-                    ruts
+                    opciones_clientes
                 ),
                 index=None,
-                placeholder="Seleccione un cliente"
+                placeholder=(
+                    "Seleccione un cliente"
+                ),
             )
 
             c1, c2, c3 = (
@@ -1352,7 +1621,7 @@ with t_manual:
                 "Fecha *",
                 hoy,
                 max_value=hoy,
-                format="DD-MM-YYYY"
+                format="DD-MM-YYYY",
             )
 
             monto = c2.number_input(
@@ -1360,75 +1629,86 @@ with t_manual:
                 min_value=1,
                 step=1000,
                 value=None,
-                placeholder="100000"
+                placeholder="100000",
             )
 
             medio = c3.selectbox(
                 "Medio de pago *",
                 MEDIOS_PAGO,
                 index=None,
-                placeholder="Seleccione"
+                placeholder="Seleccione",
             )
 
             materia = c1.selectbox(
                 "Materia *",
                 MATERIAS,
                 index=None,
-                placeholder="Seleccione"
+                placeholder="Seleccione",
             )
 
             gestion = c2.selectbox(
                 "Tipo de gestión *",
                 TIPOS_GESTION,
                 index=None,
-                placeholder="Seleccione"
+                placeholder="Seleccione",
             )
 
             concepto = c3.selectbox(
                 "Concepto *",
                 CONCEPTOS,
                 index=None,
-                placeholder="Seleccione"
+                placeholder="Seleccione",
             )
 
             rol = c1.text_input(
                 "Rol de la causa",
-                placeholder="Opcional"
+                placeholder="Opcional",
             )
 
             acuerdo = c2.text_input(
-                "Acuerdo de pago",
-                placeholder="Opcional · AC_001"
+                "ID de acuerdo",
+                placeholder="Opcional · AC_001",
             )
 
-            ncuota = c3.number_input(
-                "N° de cuota",
-                min_value=1,
-                step=1,
-                value=None,
-                placeholder="Opcional"
+            numero_cuota = (
+                c3.number_input(
+                    "Número de cuota",
+                    min_value=1,
+                    step=1,
+                    value=None,
+                    placeholder="Opcional",
+                )
             )
 
-            obs = st.text_input(
-                "Observaciones",
-                placeholder="Información adicional"
+            observaciones = (
+                st.text_input(
+                    "Observaciones",
+                    placeholder=(
+                        "Información adicional"
+                    ),
+                )
             )
 
             guardar_manual = (
                 st.form_submit_button(
                     "Guardar ingreso",
-                    type="primary"
+                    type="primary",
                 )
             )
+
+        # ====================================================
+        # GUARDAR MANUAL
+        # ====================================================
 
         if guardar_manual:
 
             fila = {
+
                 "fecha_ingreso":
                     fecha,
 
                 "rut_cliente":
-                    ruts.get(
+                    opciones_clientes.get(
                         cliente
                     ),
 
@@ -1454,67 +1734,90 @@ with t_manual:
                     acuerdo,
 
                 "numero_cuota":
-                    ncuota,
+                    numero_cuota,
 
                 "medio_pago":
                     medio,
 
                 "observaciones":
-                    obs,
+                    observaciones,
             }
 
-            validas, errores, _ = (
-                validar_planilla(
-                    [
-                        fila
-                    ],
-                    ref,
-                    hoy
-                )
+            (
+                validas,
+                errores,
+                resumen_manual,
+            ) = validar_planilla(
+                [
+                    fila
+                ],
+                ref,
+                hoy,
             )
+
+            # -----------------------------------------------
+            # ERROR REAL
+            # -----------------------------------------------
 
             if errores:
 
                 ui.errores(
                     [
                         (
-                            e[
-                                "columna"
-                            ],
-                            e[
+                            NOMBRES_COLUMNAS.get(
+                                error[
+                                    "columna"
+                                ],
+                                error[
+                                    "columna"
+                                ],
+                            ),
+                            error[
                                 "mensaje"
-                            ]
+                            ],
                         )
 
-                        for e in errores
+                        for error
+                        in errores
                     ]
                 )
+
+            # -----------------------------------------------
+            # YA EXISTE
+            # -----------------------------------------------
 
             elif not validas:
 
                 st.info(
                     (
-                        "Este ingreso ya está registrado "
-                        "y no se guardará nuevamente."
-                    )
+                        "Este ingreso ya está registrado. "
+                        "No se guardará nuevamente."
+                    ),
+                    icon=":material/info:",
                 )
+
+            # -----------------------------------------------
+            # NUEVO
+            # -----------------------------------------------
 
             else:
 
                 try:
 
-                    datos = datos_ingreso_bd(
-                        validas[
-                            0
-                        ],
-                        origen="manual"
+                    datos = (
+                        datos_ingreso_bd(
+                            validas[
+                                0
+                            ],
+                            origen="manual",
+                        )
                     )
 
                     db.insertar(
                         "ingreso",
                         [
                             datos
-                        ]
+                        ],
                     )
 
                     if datos.get(
@@ -1534,7 +1837,8 @@ with t_manual:
                             f"Ingreso de "
                             f"{ui.clp(monto)} "
                             "guardado correctamente."
-                        )
+                        ),
+                        icon=":material/check_circle:",
                     )
 
                 except Exception as e:
@@ -1567,7 +1871,7 @@ with t_hist:
                 dentro de un período.
             </div>
             """,
-            unsafe_allow_html=True
+            unsafe_allow_html=True,
         )
 
         ingresos = db.leer(
@@ -1578,7 +1882,7 @@ with t_hist:
                 "caso(rol_causa)"
             ),
             orden="fecha_ingreso",
-            desc=True
+            desc=True,
         )
 
         c1, c2 = (
@@ -1593,32 +1897,31 @@ with t_hist:
                 day=1
             ),
             format="DD-MM-YYYY",
-            key="h_desde"
+            key="h_desde",
         )
 
         hasta = c2.date_input(
             "Hasta",
             hoy,
             format="DD-MM-YYYY",
-            key="h_hasta"
+            key="h_hasta",
         )
 
         if hasta < desde:
 
             st.error(
                 (
-                    "La fecha final no puede ser anterior "
-                    "a la fecha inicial."
+                    "La fecha final no puede "
+                    "ser anterior a la fecha inicial."
                 )
             )
 
         else:
 
-            vis = [
+            visibles = [
                 ingreso
-
-                for ingreso in ingresos
-
+                for ingreso
+                in ingresos
                 if (
                     desde
                     <= ui.a_date(
@@ -1634,8 +1937,8 @@ with t_hist:
                 ingreso[
                     "monto"
                 ]
-
-                for ingreso in vis
+                for ingreso
+                in visibles
             )
 
             c1, c2 = (
@@ -1648,19 +1951,19 @@ with t_hist:
                 "Total del período",
                 ui.clp(
                     total_periodo
-                )
+                ),
             )
 
             c2.metric(
                 "Ingresos registrados",
                 len(
-                    vis
-                )
+                    visibles
+                ),
             )
 
             filas_historial = []
 
-            for ingreso in vis:
+            for ingreso in visibles:
 
                 cliente_data = (
                     ingreso.get(
@@ -1700,36 +2003,42 @@ with t_hist:
                             ),
 
                         "materia":
-                            ingreso[
-                                "materia"
-                            ],
+                            ingreso.get(
+                                "materia",
+                                ""
+                            ),
 
                         "gestion":
-                            ingreso[
-                                "tipo_gestion"
-                            ],
+                            ingreso.get(
+                                "tipo_gestion",
+                                ""
+                            ),
 
                         "concepto":
-                            ingreso[
-                                "concepto"
-                            ],
+                            ingreso.get(
+                                "concepto",
+                                ""
+                            ),
 
                         "monto":
                             ui.clp(
-                                ingreso[
-                                    "monto"
-                                ]
+                                ingreso.get(
+                                    "monto",
+                                    0
+                                )
                             ),
 
                         "medio":
-                            ingreso[
-                                "medio_pago"
-                            ],
+                            ingreso.get(
+                                "medio_pago",
+                                ""
+                            ),
 
                         "origen":
-                            ingreso[
-                                "origen"
-                            ],
+                            ingreso.get(
+                                "origen",
+                                ""
+                            ),
                     }
                 )
 
@@ -1765,5 +2074,5 @@ with t_hist:
                 },
                 vacio=(
                     "Sin ingresos en el período."
-                )
+                ),
             )
