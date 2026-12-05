@@ -12,10 +12,6 @@ import unicodedata
 from datetime import date, datetime, timedelta
 
 
-# ============================================================
-# LISTAS
-# ============================================================
-
 MATERIAS = [
     "Familia",
     "Civil",
@@ -88,7 +84,7 @@ TIPOS_SEGUIMIENTO = [
 
 
 # ============================================================
-# PLANILLA INGRESOS
+# COLUMNAS OFICIALES DE LA PLANILLA DE INGRESOS
 # ============================================================
 
 COLUMNAS_PLANILLA = [
@@ -104,10 +100,6 @@ COLUMNAS_PLANILLA = [
     "numero_cuota",
     "medio_pago",
     "observaciones",
-    "monto_acordado",
-    "total_cuotas",
-    "monto_cuota",
-    "primer_vencimiento",
 ]
 
 
@@ -142,7 +134,7 @@ RE_TELEFONO = re.compile(
 
 RE_EMAIL = re.compile(
     r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
-    re.IGNORECASE
+    re.IGNORECASE,
 )
 
 RE_RUT = re.compile(
@@ -151,7 +143,7 @@ RE_RUT = re.compile(
 
 
 # ============================================================
-# UTILIDADES
+# UTILIDADES GENERALES
 # ============================================================
 
 def es_vacio(v) -> bool:
@@ -160,21 +152,12 @@ def es_vacio(v) -> bool:
         return True
 
     if (
-        isinstance(
-            v,
-            float
-        )
-        and math.isnan(
-            v
-        )
+        isinstance(v, float)
+        and math.isnan(v)
     ):
         return True
 
-    if isinstance(
-        v,
-        str
-    ):
-
+    if isinstance(v, str):
         return (
             v.strip().lower()
             in _VACIOS
@@ -185,14 +168,10 @@ def es_vacio(v) -> bool:
 
 def texto(v) -> str | None:
 
-    if es_vacio(
-        v
-    ):
+    if es_vacio(v):
         return None
 
-    return str(
-        v
-    ).strip()
+    return str(v).strip()
 
 
 def _sin_tildes(
@@ -201,13 +180,13 @@ def _sin_tildes(
 
     return "".join(
         c
-        for c in unicodedata.normalize(
+        for c
+        in unicodedata.normalize(
             "NFD",
             s
         )
-        if unicodedata.category(
-            c
-        ) != "Mn"
+        if unicodedata.category(c)
+        != "Mn"
     )
 
 
@@ -216,46 +195,43 @@ def en_lista(
     opciones: list[str]
 ) -> str | None:
 
-    if es_vacio(
-        v
-    ):
+    if es_vacio(v):
         return None
 
-
     clave = _sin_tildes(
-        str(
-            v
-        ).strip().lower()
+        str(v)
+        .strip()
+        .lower()
     )
-
 
     for op in opciones:
 
-        if _sin_tildes(
-            op.lower()
-        ) == clave:
-
+        if (
+            _sin_tildes(
+                op.lower()
+            )
+            == clave
+        ):
             return op
-
 
     return None
 
+
+# ============================================================
+# RUT
+# ============================================================
 
 def normalizar_rut(
     rut
 ) -> str:
 
-    if es_vacio(
-        rut
-    ):
+    if es_vacio(rut):
         return ""
 
     return re.sub(
         r"[.\s]",
         "",
-        str(
-            rut
-        )
+        str(rut)
     ).upper()
 
 
@@ -267,11 +243,9 @@ def rut_valido(
         rut
     )
 
-
     if not RE_RUT.match(
         r
     ):
-
         return False
 
 
@@ -289,9 +263,7 @@ def rut_valido(
     ):
 
         suma += (
-            int(
-                d
-            )
+            int(d)
             * mult
         )
 
@@ -312,16 +284,11 @@ def rut_valido(
 
 
     esperado = {
-        11:
-            "0",
-
-        10:
-            "K",
+        11: "0",
+        10: "K",
     }.get(
         resto,
-        str(
-            resto
-        )
+        str(resto)
     )
 
 
@@ -331,13 +298,15 @@ def rut_valido(
     )
 
 
+# ============================================================
+# FECHAS
+# ============================================================
+
 def a_fecha(
     v
 ) -> date | None:
 
-    if es_vacio(
-        v
-    ):
+    if es_vacio(v):
         return None
 
 
@@ -345,7 +314,6 @@ def a_fecha(
         v,
         datetime
     ):
-
         return v.date()
 
 
@@ -353,7 +321,6 @@ def a_fecha(
         v,
         date
     ):
-
         return v
 
 
@@ -363,7 +330,8 @@ def a_fecha(
     ):
 
         return (
-            v.to_pydatetime()
+            v
+            .to_pydatetime()
             .date()
         )
 
@@ -377,9 +345,7 @@ def a_fecha(
             )
         )
         and 20000
-        < float(
-            v
-        )
+        < float(v)
         < 80000
     ):
 
@@ -390,16 +356,12 @@ def a_fecha(
                 30
             )
             + timedelta(
-                days=int(
-                    v
-                )
+                days=int(v)
             )
         )
 
 
-    s = str(
-        v
-    ).strip()
+    s = str(v).strip()
 
 
     for fmt in (
@@ -420,21 +382,21 @@ def a_fecha(
             )
 
         except ValueError:
-
             pass
 
 
     return None
 
 
+# ============================================================
+# NÚMEROS ENTEROS
+# ============================================================
+
 def a_entero(
     v
 ) -> int | None:
 
-    if es_vacio(
-        v
-    ):
-
+    if es_vacio(v):
         return None
 
 
@@ -442,7 +404,6 @@ def a_entero(
         v,
         bool
     ):
-
         return None
 
 
@@ -455,12 +416,8 @@ def a_entero(
     ):
 
         return (
-            int(
-                v
-            )
-            if float(
-                v
-            ).is_integer()
+            int(v)
+            if float(v).is_integer()
             else None
         )
 
@@ -468,9 +425,7 @@ def a_entero(
     s = re.sub(
         r"[$\s.]",
         "",
-        str(
-            v
-        )
+        str(v)
     ).replace(
         ",",
         "."
@@ -489,13 +444,15 @@ def a_entero(
 
 
     return (
-        int(
-            f
-        )
+        int(f)
         if f.is_integer()
         else None
     )
 
+
+# ============================================================
+# ACUERDOS
+# ============================================================
 
 def _acuerdo_existe(
     ref: dict,
@@ -519,7 +476,6 @@ def _acuerdo_existe(
 
 
     if acuerdo in acuerdos:
-
         return True
 
 
@@ -537,9 +493,7 @@ def _acuerdo_existe(
         try:
 
             acuerdo_ref = str(
-                clave[
-                    0
-                ]
+                clave[0]
             ).strip().upper()
 
         except (
@@ -550,8 +504,10 @@ def _acuerdo_existe(
             continue
 
 
-        if acuerdo_ref == acuerdo:
-
+        if (
+            acuerdo_ref
+            == acuerdo
+        ):
             return True
 
 
@@ -559,7 +515,7 @@ def _acuerdo_existe(
 
 
 # ============================================================
-# VALIDAR PLANILLA
+# VALIDACIÓN DE PLANILLA DE INGRESOS
 # ============================================================
 
 def validar_planilla(
@@ -584,16 +540,22 @@ def validar_planilla(
         filas
     ):
 
-        fila = i + 2
+        fila = (
+            i
+            + 2
+        )
 
+
+        # ====================================================
+        # IGNORAR FILAS COMPLETAMENTE VACÍAS
+        # ====================================================
 
         if all(
             es_vacio(
-                f.get(
-                    c
-                )
+                f.get(c)
             )
-            for c in COLUMNAS_PLANILLA
+            for c
+            in COLUMNAS_PLANILLA
         ):
 
             continue
@@ -619,14 +581,10 @@ def validar_planilla(
                         (
                             ""
                             if es_vacio(
-                                f.get(
-                                    col
-                                )
+                                f.get(col)
                             )
                             else str(
-                                f.get(
-                                    col
-                                )
+                                f.get(col)
                             )
                         ),
 
@@ -636,12 +594,14 @@ def validar_planilla(
             )
 
 
+        # ====================================================
+        # CAMPOS OBLIGATORIOS
+        # ====================================================
+
         for col in OBLIGATORIAS:
 
             if es_vacio(
-                f.get(
-                    col
-                )
+                f.get(col)
             ):
 
                 err(
@@ -652,6 +612,10 @@ def validar_planilla(
                     )
                 )
 
+
+        # ====================================================
+        # FECHA
+        # ====================================================
 
         fecha = a_fecha(
             f.get(
@@ -671,10 +635,10 @@ def validar_planilla(
                 err(
                     "fecha_ingreso",
                     (
-                        "fecha_ingreso debe ser "
-                        "una fecha válida "
+                        "fecha_ingreso debe "
+                        "ser una fecha válida "
                         "(dd-mm-aaaa)"
-                    )
+                    ),
                 )
 
 
@@ -685,9 +649,13 @@ def validar_planilla(
                     (
                         "fecha_ingreso no puede "
                         "ser una fecha futura"
-                    )
+                    ),
                 )
 
+
+        # ====================================================
+        # CLIENTE / RUT
+        # ====================================================
 
         rut = normalizar_rut(
             f.get(
@@ -711,7 +679,7 @@ def validar_planilla(
                         "rut_cliente no es un RUT válido "
                         "(formato 12345678-9, "
                         "dígito verificador correcto)"
-                    )
+                    ),
                 )
 
 
@@ -734,9 +702,13 @@ def validar_planilla(
                         (
                             "RUT no encontrado en CLIENTE: "
                             "registre primero al cliente"
-                        )
+                        ),
                     )
 
+
+        # ====================================================
+        # MATERIA
+        # ====================================================
 
         materia = en_lista(
             f.get(
@@ -762,9 +734,13 @@ def validar_planilla(
                     + ", ".join(
                         MATERIAS
                     )
-                )
+                ),
             )
 
+
+        # ====================================================
+        # TIPO DE GESTIÓN
+        # ====================================================
 
         gestion = en_lista(
             f.get(
@@ -790,9 +766,13 @@ def validar_planilla(
                     + ", ".join(
                         TIPOS_GESTION
                     )
-                )
+                ),
             )
 
+
+        # ====================================================
+        # CONCEPTO
+        # ====================================================
 
         concepto = en_lista(
             f.get(
@@ -818,9 +798,13 @@ def validar_planilla(
                     + ", ".join(
                         CONCEPTOS
                     )
-                )
+                ),
             )
 
+
+        # ====================================================
+        # MEDIO DE PAGO
+        # ====================================================
 
         medio = en_lista(
             f.get(
@@ -846,9 +830,13 @@ def validar_planilla(
                     + ", ".join(
                         MEDIOS_PAGO
                     )
-                )
+                ),
             )
 
+
+        # ====================================================
+        # MONTO DEL INGRESO
+        # ====================================================
 
         monto = a_entero(
             f.get(
@@ -871,7 +859,7 @@ def validar_planilla(
                         "monto debe ser "
                         "un número entero, "
                         "sin decimales"
-                    )
+                    ),
                 )
 
 
@@ -882,9 +870,13 @@ def validar_planilla(
                     (
                         "monto debe ser "
                         "mayor que 0"
-                    )
+                    ),
                 )
 
+
+        # ====================================================
+        # CASO / ROL
+        # ====================================================
 
         id_caso = None
 
@@ -916,24 +908,20 @@ def validar_planilla(
                         "rol_causa no existe en CASO "
                         "(déjelo vacío si el pago "
                         "no tiene causa)"
-                    )
+                    ),
                 )
 
 
             else:
 
                 id_caso = (
-                    caso[
-                        0
-                    ]
+                    caso[0]
                 )
 
 
                 if (
                     id_cliente
-                    and caso[
-                        1
-                    ]
+                    and caso[1]
                     != id_cliente
                 ):
 
@@ -942,12 +930,20 @@ def validar_planilla(
                         (
                             "rol_causa pertenece "
                             "a otro cliente"
-                        )
+                        ),
                     )
 
 
+        # ====================================================
+        # ACUERDO Y CUOTA
+        #
+        # REGLA:
+        # El Excel NO crea acuerdos.
+        # Si se informa un acuerdo/cuota,
+        # ambos deben existir previamente en la app.
+        # ====================================================
+
         id_cuota = None
-        nuevo_acuerdo = False
 
 
         acuerdo = texto(
@@ -963,11 +959,10 @@ def validar_planilla(
 
 
         ncuota = None
-        monto_acordado = None
-        total_cuotas = None
-        monto_cuota = None
-        primer_vencimiento = None
 
+
+        # Si se informa alguno de los dos campos,
+        # deben informarse ambos.
 
         if (
             acuerdo
@@ -981,6 +976,10 @@ def validar_planilla(
             )
 
 
+            # -----------------------------------------------
+            # NÚMERO DE CUOTA SIN ACUERDO
+            # -----------------------------------------------
+
             if not acuerdo:
 
                 err(
@@ -988,9 +987,13 @@ def validar_planilla(
                     (
                         "id_acuerdo es obligatorio "
                         "si se indica numero_cuota"
-                    )
+                    ),
                 )
 
+
+            # -----------------------------------------------
+            # ACUERDO SIN NÚMERO DE CUOTA
+            # -----------------------------------------------
 
             elif es_vacio(
                 ncuota_raw
@@ -1001,9 +1004,13 @@ def validar_planilla(
                     (
                         "numero_cuota es obligatorio "
                         "si se indica id_acuerdo"
-                    )
+                    ),
                 )
 
+
+            # -----------------------------------------------
+            # CUOTA INVÁLIDA
+            # -----------------------------------------------
 
             elif (
                 ncuota is None
@@ -1015,7 +1022,7 @@ def validar_planilla(
                     (
                         "numero_cuota debe ser "
                         "un entero mayor que 0"
-                    )
+                    ),
                 )
 
 
@@ -1028,13 +1035,29 @@ def validar_planilla(
                 )
 
 
-                existe = _acuerdo_existe(
+                # ===========================================
+                # EL ACUERDO DEBE EXISTIR EN LA APP
+                # ===========================================
+
+                if not _acuerdo_existe(
                     ref,
                     acuerdo
-                )
+                ):
+
+                    err(
+                        "id_acuerdo",
+                        (
+                            f"el acuerdo {acuerdo} no existe. "
+                            "Créelo primero en Acuerdos y cuotas"
+                        ),
+                    )
 
 
-                if existe:
+                else:
+
+                    # =======================================
+                    # LA CUOTA DEBE EXISTIR
+                    # =======================================
 
                     cu = (
                         ref.get(
@@ -1055,26 +1078,26 @@ def validar_planilla(
                             "numero_cuota",
                             (
                                 f"la cuota {ncuota} "
-                                "no existe en el acuerdo "
+                                f"no existe en el acuerdo "
                                 f"{acuerdo}"
-                            )
+                            ),
                         )
 
 
                     else:
 
                         id_cuota = (
-                            cu[
-                                0
-                            ]
+                            cu[0]
                         )
 
 
+                        # ===================================
+                        # ACUERDO DEBE PERTENECER AL CLIENTE
+                        # ===================================
+
                         if (
                             id_cliente
-                            and cu[
-                                1
-                            ]
+                            and cu[1]
                             != id_cliente
                         ):
 
@@ -1083,204 +1106,13 @@ def validar_planilla(
                                 (
                                     "el acuerdo de pago "
                                     "pertenece a otro cliente"
-                                )
+                                ),
                             )
 
 
-                else:
-
-                    nuevo_acuerdo = True
-
-
-                    monto_acordado = a_entero(
-                        f.get(
-                            "monto_acordado"
-                        )
-                    )
-
-
-                    total_cuotas = a_entero(
-                        f.get(
-                            "total_cuotas"
-                        )
-                    )
-
-
-                    monto_cuota = a_entero(
-                        f.get(
-                            "monto_cuota"
-                        )
-                    )
-
-
-                    primer_vencimiento = a_fecha(
-                        f.get(
-                            "primer_vencimiento"
-                        )
-                    )
-
-
-                    if es_vacio(
-                        f.get(
-                            "monto_acordado"
-                        )
-                    ):
-
-                        err(
-                            "monto_acordado",
-                            (
-                                "monto_acordado es obligatorio "
-                                "para crear un acuerdo nuevo"
-                            )
-                        )
-
-
-                    elif (
-                        monto_acordado is None
-                        or monto_acordado <= 0
-                    ):
-
-                        err(
-                            "monto_acordado",
-                            (
-                                "monto_acordado debe ser "
-                                "un entero mayor que 0"
-                            )
-                        )
-
-
-                    if es_vacio(
-                        f.get(
-                            "total_cuotas"
-                        )
-                    ):
-
-                        err(
-                            "total_cuotas",
-                            (
-                                "total_cuotas es obligatorio "
-                                "para crear un acuerdo nuevo"
-                            )
-                        )
-
-
-                    elif (
-                        total_cuotas is None
-                        or total_cuotas <= 0
-                    ):
-
-                        err(
-                            "total_cuotas",
-                            (
-                                "total_cuotas debe ser "
-                                "un entero mayor que 0"
-                            )
-                        )
-
-
-                    if es_vacio(
-                        f.get(
-                            "monto_cuota"
-                        )
-                    ):
-
-                        err(
-                            "monto_cuota",
-                            (
-                                "monto_cuota es obligatorio "
-                                "para crear un acuerdo nuevo"
-                            )
-                        )
-
-
-                    elif (
-                        monto_cuota is None
-                        or monto_cuota <= 0
-                    ):
-
-                        err(
-                            "monto_cuota",
-                            (
-                                "monto_cuota debe ser "
-                                "un entero mayor que 0"
-                            )
-                        )
-
-
-                    if es_vacio(
-                        f.get(
-                            "primer_vencimiento"
-                        )
-                    ):
-
-                        err(
-                            "primer_vencimiento",
-                            (
-                                "primer_vencimiento es obligatorio "
-                                "para crear un acuerdo nuevo"
-                            )
-                        )
-
-
-                    elif primer_vencimiento is None:
-
-                        err(
-                            "primer_vencimiento",
-                            (
-                                "primer_vencimiento debe ser "
-                                "una fecha válida"
-                            )
-                        )
-
-
-                    if (
-                        total_cuotas
-                        and ncuota
-                        and ncuota
-                        > total_cuotas
-                    ):
-
-                        err(
-                            "numero_cuota",
-                            (
-                                f"numero_cuota {ncuota} "
-                                "no puede superar las "
-                                f"{total_cuotas} cuotas "
-                                "del acuerdo"
-                            )
-                        )
-
-
-                    if (
-                        monto_acordado
-                        and total_cuotas
-                        and monto_cuota
-                    ):
-
-                        total_calculado = (
-                            total_cuotas
-                            * monto_cuota
-                        )
-
-
-                        if (
-                            total_calculado
-                            != monto_acordado
-                        ):
-
-                            err(
-                                "monto_cuota",
-                                (
-                                    "el monto de las cuotas "
-                                    "no coincide con el monto acordado: "
-                                    f"{total_cuotas} × "
-                                    f"{monto_cuota} = "
-                                    f"{total_calculado}, "
-                                    "pero monto_acordado es "
-                                    f"{monto_acordado}"
-                                )
-                            )
-
+        # ====================================================
+        # DUPLICADOS
+        # ====================================================
 
         if (
             not errs
@@ -1307,7 +1139,7 @@ def validar_planilla(
                         "posible duplicado: ya existe "
                         "un ingreso de este cliente "
                         "con la misma fecha y monto"
-                    )
+                    ),
                 )
 
 
@@ -1318,7 +1150,7 @@ def validar_planilla(
                     (
                         "fila repetida dentro "
                         "de la misma planilla"
-                    )
+                    ),
                 )
 
 
@@ -1327,6 +1159,10 @@ def validar_planilla(
             )
 
 
+        # ====================================================
+        # RESUMEN DE LA FILA
+        # ====================================================
+
         estado = (
             "Válida"
             if not errs
@@ -1334,26 +1170,13 @@ def validar_planilla(
         )
 
 
-        detalle = (
-            "; ".join(
-                e[
-                    "mensaje"
-                ]
-                for e in errs
-            )
+        detalle = "; ".join(
+            e[
+                "mensaje"
+            ]
+            for e
+            in errs
         )
-
-
-        if (
-            not errs
-            and nuevo_acuerdo
-        ):
-
-            detalle = (
-                f"Acuerdo nuevo {acuerdo}: "
-                "se crearán "
-                f"{total_cuotas} cuotas"
-            )
 
 
         resumen.append(
@@ -1362,10 +1185,8 @@ def validar_planilla(
                     fila,
 
                 "rut_cliente":
-                    (
-                        rut
-                        or ""
-                    ),
+                    rut
+                    or "",
 
                 "fecha_ingreso":
                     fecha,
@@ -1382,12 +1203,20 @@ def validar_planilla(
         )
 
 
+        # ====================================================
+        # ERRORES
+        # ====================================================
+
         if errs:
 
             errores.extend(
                 errs
             )
 
+
+        # ====================================================
+        # FILA VÁLIDA
+        # ====================================================
 
         else:
 
@@ -1430,30 +1259,14 @@ def validar_planilla(
                     "origen":
                         "google_sheets",
 
-                    "_nuevo_acuerdo":
-                        nuevo_acuerdo,
-
+                    # Estos dos campos son internos.
+                    # Sirven para trazabilidad,
+                    # pero NO crean acuerdos.
                     "_id_acuerdo":
                         acuerdo,
 
                     "_numero_cuota":
                         ncuota,
-
-                    "_monto_acordado":
-                        monto_acordado,
-
-                    "_total_cuotas":
-                        total_cuotas,
-
-                    "_monto_cuota":
-                        monto_cuota,
-
-                    "_primer_vencimiento":
-                        (
-                            primer_vencimiento.isoformat()
-                            if primer_vencimiento
-                            else None
-                        ),
                 }
             )
 
@@ -1461,17 +1274,22 @@ def validar_planilla(
     return (
         validas,
         errores,
-        resumen
+        resumen,
     )
 
 
 # ============================================================
-# CLIENTE
+# VALIDACIÓN DE CLIENTE
 # ============================================================
 
 def validar_cliente(
     d: dict
-) -> list[tuple[str, str]]:
+) -> list[
+    tuple[
+        str,
+        str
+    ]
+]:
 
     e = []
 
@@ -1527,7 +1345,8 @@ def validar_cliente(
             (
                 "Teléfono",
                 (
-                    "Teléfono inválido: use el formato "
+                    "Teléfono inválido: "
+                    "use el formato "
                     "+56 9 1234 5678"
                 ),
             )
@@ -1547,7 +1366,8 @@ def validar_cliente(
             (
                 "Correo",
                 (
-                    "Correo inválido: debe tener el formato "
+                    "Correo inválido: "
+                    "debe tener el formato "
                     "nombre@dominio.cl"
                 ),
             )
@@ -1558,12 +1378,17 @@ def validar_cliente(
 
 
 # ============================================================
-# RESERVA
+# VALIDACIÓN DE RESERVA
 # ============================================================
 
 def validar_reserva(
     d: dict
-) -> list[tuple[str, str]]:
+) -> list[
+    tuple[
+        str,
+        str
+    ]
+]:
 
     e = []
 
@@ -1643,15 +1468,24 @@ def validar_reserva(
 
 
 # ============================================================
-# EVENTOS
+# VALIDACIÓN DE AUDIENCIAS / EVENTOS
 # ============================================================
 
 def validar_evento(
     d: dict
-) -> list[tuple[str, str]]:
+) -> list[
+    tuple[
+        str,
+        str
+    ]
+]:
 
     e = []
 
+
+    # ========================================================
+    # CASO
+    # ========================================================
 
     if not d.get(
         "id_caso"
@@ -1664,6 +1498,10 @@ def validar_evento(
             )
         )
 
+
+    # ========================================================
+    # TIPO
+    # ========================================================
 
     if d.get(
         "tipo_evento"
@@ -1680,6 +1518,10 @@ def validar_evento(
         )
 
 
+    # ========================================================
+    # FECHA
+    # ========================================================
+
     if not d.get(
         "fecha"
     ):
@@ -1691,6 +1533,10 @@ def validar_evento(
             )
         )
 
+
+    # ========================================================
+    # HORA
+    # ========================================================
 
     if (
         d.get(
@@ -1713,13 +1559,21 @@ def validar_evento(
         )
 
 
-    modalidad = d.get(
+    # ========================================================
+    # MODALIDAD
+    # ========================================================
+
+    mod = d.get(
         "modalidad"
     )
 
 
+    # ========================================================
+    # PRESENCIAL
+    # ========================================================
+
     if (
-        modalidad
+        mod
         == "presencial"
         and not (
             d.get(
@@ -1734,11 +1588,23 @@ def validar_evento(
                 "Lugar",
                 (
                     "Indique el tribunal, sala "
-                    "o dirección de la audiencia presencial"
+                    "o dirección de la audiencia "
+                    "presencial"
                 ),
             )
         )
 
+
+    # ========================================================
+    # ONLINE
+    #
+    # Puede ser:
+    # - enlace
+    # - ID de reunión
+    # - código
+    # - clave
+    # - instrucciones
+    # ========================================================
 
     acceso = (
         d.get(
@@ -1749,7 +1615,7 @@ def validar_evento(
 
 
     if (
-        modalidad
+        mod
         == "online"
         and not acceso
     ):
@@ -1758,8 +1624,10 @@ def validar_evento(
             (
                 "Acceso online",
                 (
-                    "Indique el enlace, ID de reunión, "
-                    "código, clave o instrucciones de acceso"
+                    "Indique el enlace, "
+                    "ID de reunión, código, "
+                    "clave o instrucciones "
+                    "de acceso"
                 ),
             )
         )
@@ -1774,11 +1642,16 @@ def validar_evento(
                 "Acceso online",
                 (
                     "La información de acceso "
-                    "no puede superar 500 caracteres"
+                    "no puede superar "
+                    "500 caracteres"
                 ),
             )
         )
 
+
+    # ========================================================
+    # DESCRIPCIÓN
+    # ========================================================
 
     descripcion = (
         d.get(
@@ -1807,12 +1680,17 @@ def validar_evento(
 
 
 # ============================================================
-# BLOQUEOS
+# VALIDACIÓN DE BLOQUEO DE AGENDA
 # ============================================================
 
 def validar_bloqueo(
     d: dict
-) -> list[tuple[str, str]]:
+) -> list[
+    tuple[
+        str,
+        str
+    ]
+]:
 
     e = []
 
@@ -1848,8 +1726,9 @@ def validar_bloqueo(
             (
                 "Fechas",
                 (
-                    "La fecha de término no puede "
-                    "ser anterior a la de inicio"
+                    "La fecha de término "
+                    "no puede ser anterior "
+                    "a la de inicio"
                 ),
             )
         )
@@ -1877,7 +1756,8 @@ def validar_bloqueo(
             (
                 "Horas",
                 (
-                    "Indique hora de inicio y de término, "
+                    "Indique hora de inicio "
+                    "y de término, "
                     "o ninguna para bloquear "
                     "el día completo"
                 ),
@@ -1893,8 +1773,9 @@ def validar_bloqueo(
                 (
                     "Horas",
                     (
-                        "La hora de término debe ser "
-                        "posterior a la de inicio"
+                        "La hora de término "
+                        "debe ser posterior "
+                        "a la de inicio"
                     ),
                 )
             )
@@ -1904,10 +1785,11 @@ def validar_bloqueo(
             hi.hour < 9
             or (
                 hf.hour,
-                hf.minute,
-            ) > (
+                hf.minute
+            )
+            > (
                 16,
-                0,
+                0
             )
         ):
 
@@ -1944,13 +1826,18 @@ def validar_bloqueo(
 
 
 # ============================================================
-# CASOS
+# VALIDACIÓN DE CASOS
 # ============================================================
 
 def validar_caso(
     d: dict,
     roles_existentes: set[str]
-) -> list[tuple[str, str]]:
+) -> list[
+    tuple[
+        str,
+        str
+    ]
+]:
 
     e = []
 
@@ -1981,14 +1868,18 @@ def validar_caso(
             (
                 "Rol",
                 (
-                    "El rol de la causa es obligatorio "
+                    "El rol de la causa "
+                    "es obligatorio "
                     "(ej.: C-1234-2026)"
                 ),
             )
         )
 
 
-    elif rol in roles_existentes:
+    elif (
+        rol
+        in roles_existentes
+    ):
 
         e.append(
             (
@@ -2032,7 +1923,7 @@ def validar_caso(
 
 
 # ============================================================
-# CUOTAS
+# GENERAR CUOTAS DE UN ACUERDO
 # ============================================================
 
 def cuotas_de_acuerdo(
@@ -2059,7 +1950,8 @@ def cuotas_de_acuerdo(
             primera.month
             - 1
             + (
-                k - 1
+                k
+                - 1
             )
         )
 
