@@ -1,5 +1,5 @@
 import calendar
-from datetime import date, timedelta
+from datetime import date
 
 import streamlit as st
 
@@ -15,6 +15,7 @@ from lib.validaciones import (
 # ============================================================
 # USUARIO Y FECHA
 # ============================================================
+
 ui.requiere_abogado()
 
 hoy = date.today()
@@ -23,6 +24,7 @@ hoy = date.today()
 # ============================================================
 # ESTADO DEL CALENDARIO
 # ============================================================
+
 if "evento_mes" not in st.session_state:
     st.session_state.evento_mes = hoy.replace(day=1)
 
@@ -33,8 +35,11 @@ if "evento_dia" not in st.session_state:
 # ============================================================
 # FUNCIONES DEL CALENDARIO
 # ============================================================
+
 def mes_anterior(fecha):
+
     if fecha.month == 1:
+
         return date(
             fecha.year - 1,
             12,
@@ -49,7 +54,9 @@ def mes_anterior(fecha):
 
 
 def mes_siguiente(fecha):
+
     if fecha.month == 12:
+
         return date(
             fecha.year + 1,
             1,
@@ -64,8 +71,185 @@ def mes_siguiente(fecha):
 
 
 # ============================================================
+# MENSAJE PARA ENVIAR AL CLIENTE
+# ============================================================
+
+def texto_evento_cliente(
+    evento: dict
+) -> str:
+    """
+    Genera un texto completo listo para copiar
+    y enviar al cliente.
+    """
+
+    caso = (
+        evento.get(
+            "caso"
+        )
+        or {}
+    )
+
+    cliente_data = (
+        caso.get(
+            "cliente"
+        )
+        or {}
+    )
+
+
+    cliente = (
+        cliente_data.get(
+            "nombre_completo"
+        )
+        or "cliente"
+    )
+
+
+    rol = (
+        caso.get(
+            "rol_causa"
+        )
+        or "Sin rol asociado"
+    )
+
+
+    tipo = (
+        str(
+            evento.get(
+                "tipo_evento"
+            )
+            or "evento"
+        )
+        .replace(
+            "_",
+            " "
+        )
+        .capitalize()
+    )
+
+
+    fecha_evento = ui.fecha_corta(
+        evento.get(
+            "fecha"
+        )
+    )
+
+
+    hora_evento = ui.hora(
+        evento.get(
+            "hora"
+        )
+    )
+
+
+    modalidad = (
+        str(
+            evento.get(
+                "modalidad"
+            )
+            or ""
+        )
+        .strip()
+        .capitalize()
+    )
+
+
+    lugar = (
+        evento.get(
+            "lugar"
+        )
+        or ""
+    ).strip()
+
+
+    acceso = (
+        evento.get(
+            "enlace"
+        )
+        or ""
+    ).strip()
+
+
+    descripcion = (
+        evento.get(
+            "descripcion"
+        )
+        or ""
+    ).strip()
+
+
+    lineas = [
+        f"Estimado/a {cliente}:",
+        "",
+        (
+            "Le comparto la información "
+            f"de su {tipo.lower()}:"
+        ),
+        "",
+        f"Tipo de evento: {tipo}",
+        f"Causa: {rol}",
+        f"Fecha: {fecha_evento}",
+    ]
+
+
+    if hora_evento:
+
+        lineas.append(
+            f"Hora: {hora_evento} hrs."
+        )
+
+
+    if modalidad:
+
+        lineas.append(
+            f"Modalidad: {modalidad}"
+        )
+
+
+    if lugar:
+
+        lineas.append(
+            f"Tribunal / lugar: {lugar}"
+        )
+
+
+    if acceso:
+
+        lineas.append(
+            f"Acceso online: {acceso}"
+        )
+
+
+    if descripcion:
+
+        lineas.extend(
+            [
+                "",
+                (
+                    "Descripción: "
+                    f"{descripcion}"
+                ),
+            ]
+        )
+
+
+    lineas.extend(
+        [
+            "",
+            "Saludos.",
+        ]
+    )
+
+
+    return "\n".join(
+        lineas
+    )
+
+
+# ============================================================
 # ESTILOS
 # ============================================================
+
 st.markdown(
     """
 <style>
@@ -124,15 +308,13 @@ section[data-testid="stSidebar"] a:hover {
 
 
 /* =========================================================
-   CONTENIDO PRINCIPAL
+   CONTENIDO
    ========================================================= */
 
 .block-container {
     max-width: 1500px;
-
     padding-top: 65px;
     padding-bottom: 50px;
-
     padding-left: 38px;
     padding-right: 38px;
 }
@@ -144,35 +326,24 @@ section[data-testid="stSidebar"] a:hover {
 
 .page-eyebrow {
     color: #667085;
-
     font-size: 12px;
-
     font-weight: 700;
-
     letter-spacing: 1.2px;
-
     margin-bottom: 7px;
 }
 
 .page-title {
     color: #101828;
-
     font-size: 36px;
-
     line-height: 1.15;
-
     font-weight: 800;
-
     margin-bottom: 7px;
 }
 
 .page-description {
     color: #667085;
-
     font-size: 14px;
-
     line-height: 1.6;
-
     margin-bottom: 24px;
 }
 
@@ -183,41 +354,30 @@ section[data-testid="stSidebar"] a:hover {
 
 .st-key-evento_calendario,
 .st-key-evento_detalle,
+.st-key-evento_compartir,
 .st-key-evento_estado,
 .st-key-evento_registro {
     background: #FFFFFF;
-
     border: 1px solid #E4E7EC;
-
     border-radius: 16px;
-
     padding: 22px 24px;
-
     box-shadow:
         0 4px 14px rgba(16,24,40,0.035);
-
     margin-bottom: 20px;
 }
 
 .card-title {
     color: #101828;
-
     font-size: 18px;
-
     font-weight: 800;
-
     line-height: 1.3;
-
     margin-bottom: 4px;
 }
 
 .card-subtitle {
     color: #98A2B3;
-
     font-size: 12px;
-
     line-height: 1.5;
-
     margin-bottom: 16px;
 }
 
@@ -228,64 +388,43 @@ section[data-testid="stSidebar"] a:hover {
 
 .calendar-month-title {
     text-align: center;
-
     color: #12263F;
-
     font-size: 20px;
-
     font-weight: 800;
-
     padding-top: 7px;
 }
 
 .calendar-weekday {
     text-align: center;
-
     color: #667085;
-
     font-size: 12px;
-
     font-weight: 700;
-
     padding: 8px 0;
 }
 
 .st-key-evento_calendario div[data-testid="stButton"] button {
     width: 100%;
-
     min-height: 58px;
-
     border-radius: 10px;
-
     font-size: 13px;
-
     font-weight: 700;
 }
 
 
 /* =========================================================
-   AVISO
+   AVISOS
    ========================================================= */
 
 .event-note {
     background: #F7F9FC;
-
     border: 1px solid #E4E7EC;
-
     border-left: 4px solid #D4AF6A;
-
     border-radius: 12px;
-
     padding: 13px 15px;
-
     color: #667085;
-
     font-size: 13px;
-
     line-height: 1.6;
-
     margin-top: 16px;
-
     margin-bottom: 18px;
 }
 
@@ -296,7 +435,6 @@ section[data-testid="stSidebar"] a:hover {
 
 div[data-testid="stForm"] {
     border: none;
-
     padding: 0;
 }
 
@@ -304,7 +442,6 @@ div[data-testid="stTextInput"] input,
 div[data-testid="stDateInput"] input,
 div[data-testid="stTimeInput"] input {
     border-radius: 10px !important;
-
     border: 1px solid #D0D5DD !important;
 }
 
@@ -315,7 +452,6 @@ div[data-testid="stMultiSelect"] > div > div {
 
 div[data-testid="stTextArea"] textarea {
     border-radius: 10px !important;
-
     border: 1px solid #D0D5DD !important;
 }
 
@@ -326,22 +462,15 @@ div[data-testid="stTextArea"] textarea {
 
 div[data-testid="stFormSubmitButton"] button {
     background: #12263F !important;
-
     color: #FFFFFF !important;
-
     border: none !important;
-
     border-radius: 10px !important;
-
     min-height: 44px;
-
     font-weight: 700 !important;
 }
 
 div[data-testid="stFormSubmitButton"] button:hover {
     background: #1A385C !important;
-
-    color: #FFFFFF !important;
 }
 
 
@@ -380,6 +509,7 @@ div[data-testid="stAlert"] {
 # ============================================================
 # CABECERA
 # ============================================================
+
 st.markdown(
     """
     <div class="page-eyebrow">
@@ -402,6 +532,7 @@ st.markdown(
 # ============================================================
 # OBTENER EVENTOS
 # ============================================================
+
 eventos = db.leer(
     "evento_legal",
     "*,caso(rol_causa,cliente(nombre_completo))",
@@ -412,6 +543,7 @@ eventos = db.leer(
 # ============================================================
 # PESTAÑAS
 # ============================================================
+
 t_calendario, t_nuevo = st.tabs(
     [
         "Calendario",
@@ -423,6 +555,7 @@ t_calendario, t_nuevo = st.tabs(
 # ============================================================
 # CALENDARIO
 # ============================================================
+
 with t_calendario:
 
     with st.container(
@@ -449,9 +582,6 @@ with t_calendario:
         )
 
 
-        # ====================================================
-        # NAVEGACIÓN DEL MES
-        # ====================================================
         nav1, nav2, nav3 = st.columns(
             [1, 3, 1]
         )
@@ -526,9 +656,6 @@ with t_calendario:
         st.write("")
 
 
-        # ====================================================
-        # NOMBRES DE LOS DÍAS
-        # ====================================================
         nombres_dias = [
             "Lun",
             "Mar",
@@ -540,7 +667,9 @@ with t_calendario:
         ]
 
 
-        cabecera_dias = st.columns(7)
+        cabecera_dias = st.columns(
+            7
+        )
 
 
         for i, nombre in enumerate(
@@ -559,9 +688,6 @@ with t_calendario:
                 )
 
 
-        # ====================================================
-        # MATRIZ DEL MES
-        # ====================================================
         calendario = calendar.Calendar(
             firstweekday=0
         )
@@ -577,7 +703,9 @@ with t_calendario:
 
         for semana in semanas:
 
-            columnas = st.columns(7)
+            columnas = st.columns(
+                7
+            )
 
 
             for indice, dia in enumerate(
@@ -586,8 +714,10 @@ with t_calendario:
 
                 with columnas[indice]:
 
-                    # Día de otro mes
-                    if dia.month != mes_actual.month:
+                    if (
+                        dia.month
+                        != mes_actual.month
+                    ):
 
                         st.markdown(
                             (
@@ -601,21 +731,22 @@ with t_calendario:
                         continue
 
 
-                    eventos_dia = [
+                    eventos_dia_cal = [
                         e
                         for e in eventos
                         if ui.a_date(
-                            e["fecha"]
+                            e[
+                                "fecha"
+                            ]
                         ) == dia
                     ]
 
 
                     cantidad = len(
-                        eventos_dia
+                        eventos_dia_cal
                     )
 
 
-                    # Texto del botón
                     if cantidad:
 
                         texto_dia = (
@@ -627,7 +758,9 @@ with t_calendario:
                     else:
 
                         texto_dia = (
-                            str(dia.day)
+                            str(
+                                dia.day
+                            )
                         )
 
 
@@ -672,6 +805,7 @@ with t_calendario:
     # ========================================================
     # DETALLE DEL DÍA
     # ========================================================
+
     dia_seleccionado = (
         st.session_state.evento_dia
     )
@@ -681,7 +815,9 @@ with t_calendario:
         e
         for e in eventos
         if ui.a_date(
-            e["fecha"]
+            e[
+                "fecha"
+            ]
         ) == dia_seleccionado
     ]
 
@@ -709,51 +845,86 @@ with t_calendario:
         ui.tabla(
             [
                 {
-                    "hora": ui.hora(
-                        e["hora"]
-                    ),
-                    "tipo": (
-                        e["tipo_evento"]
-                        .replace(
+                    "hora":
+                        ui.hora(
+                            e[
+                                "hora"
+                            ]
+                        ),
+
+                    "tipo":
+                        e[
+                            "tipo_evento"
+                        ].replace(
                             "_",
                             " "
-                        )
-                    ),
-                    "rol": (
-                        e["caso"][
+                        ),
+
+                    "rol":
+                        e[
+                            "caso"
+                        ][
                             "rol_causa"
-                        ]
-                    ),
-                    "cliente": (
-                        e["caso"][
+                        ],
+
+                    "cliente":
+                        e[
+                            "caso"
+                        ][
                             "cliente"
                         ][
                             "nombre_completo"
-                        ]
-                    ),
-                    "modalidad": (
-                        e["modalidad"]
-                        or ""
-                    ),
-                    "lugar": (
-                        e["lugar"]
-                        or e["enlace"]
-                        or ""
-                    ),
-                    "estado": (
-                        e["estado"]
-                    ),
+                        ],
+
+                    "modalidad":
+                        (
+                            e[
+                                "modalidad"
+                            ]
+                            or ""
+                        ),
+
+                    "lugar":
+                        (
+                            e[
+                                "lugar"
+                            ]
+                            or e[
+                                "enlace"
+                            ]
+                            or ""
+                        ),
+
+                    "estado":
+                        e[
+                            "estado"
+                        ],
                 }
-                for e in eventos_dia
+
+                for e
+                in eventos_dia
             ],
             {
-                "hora": "Hora",
-                "tipo": "Tipo",
-                "rol": "Rol",
-                "cliente": "Cliente",
-                "modalidad": "Modalidad",
-                "lugar": "Lugar / enlace",
-                "estado": "Estado",
+                "hora":
+                    "Hora",
+
+                "tipo":
+                    "Tipo",
+
+                "rol":
+                    "Rol",
+
+                "cliente":
+                    "Cliente",
+
+                "modalidad":
+                    "Modalidad",
+
+                "lugar":
+                    "Lugar / acceso",
+
+                "estado":
+                    "Estado",
             },
             vacio=(
                 "No hay audiencias ni fechas "
@@ -763,8 +934,93 @@ with t_calendario:
 
 
     # ========================================================
+    # INFORMACIÓN PARA ENVIAR AL CLIENTE
+    # ========================================================
+
+    if eventos_dia:
+
+        with st.container(
+            key="evento_compartir"
+        ):
+
+            st.markdown(
+                """
+                <div class="card-title">
+                    Información para enviar al cliente
+                </div>
+
+                <div class="card-subtitle">
+                    Selecciona un evento y copia todo el mensaje
+                    para enviarlo por WhatsApp, correo u otro medio.
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
+
+
+            opciones_compartir = {
+                (
+                    f"{ui.hora(e['hora'])}"
+                    f" · "
+                    f"{e['tipo_evento'].replace('_', ' ').capitalize()}"
+                    f" · "
+                    f"{e['caso']['rol_causa']}"
+                    f" · "
+                    f"{e['caso']['cliente']['nombre_completo']}"
+                ):
+                    e
+
+                for e
+                in eventos_dia
+            }
+
+
+            seleccion_compartir = (
+                st.selectbox(
+                    "Evento para compartir",
+                    list(
+                        opciones_compartir
+                    ),
+                    key=(
+                        "evento_para_compartir"
+                    )
+                )
+            )
+
+
+            evento_compartir = (
+                opciones_compartir[
+                    seleccion_compartir
+                ]
+            )
+
+
+            mensaje_cliente = (
+                texto_evento_cliente(
+                    evento_compartir
+                )
+            )
+
+
+            st.caption(
+                (
+                    "Presiona el icono de copiar "
+                    "del recuadro y pega el mensaje "
+                    "directamente en WhatsApp o correo."
+                )
+            )
+
+
+            st.code(
+                mensaje_cliente,
+                language=None
+            )
+
+
+    # ========================================================
     # CAMBIAR ESTADO
     # ========================================================
+
     if eventos_dia:
 
         with st.container(
@@ -793,8 +1049,11 @@ with t_calendario:
                     f"{e['tipo_evento'].replace('_', ' ')}"
                     f" · "
                     f"{e['caso']['rol_causa']}"
-                ): e
-                for e in eventos_dia
+                ):
+                    e
+
+                for e
+                in eventos_dia
             }
 
 
@@ -809,7 +1068,9 @@ with t_calendario:
 
                 sel = c1.selectbox(
                     "Evento",
-                    list(etiquetas)
+                    list(
+                        etiquetas
+                    )
                 )
 
 
@@ -840,7 +1101,8 @@ with t_calendario:
                             "id_evento"
                         ],
                         {
-                            "estado": nuevo
+                            "estado":
+                                nuevo
                         }
                     )
 
@@ -849,18 +1111,23 @@ with t_calendario:
                         "Estado actualizado."
                     )
 
+
                     st.rerun()
+
 
                 except Exception as e:
 
                     st.error(
-                        db.mensaje_error(e)
+                        db.mensaje_error(
+                            e
+                        )
                     )
 
 
 # ============================================================
 # REGISTRAR EVENTO
 # ============================================================
+
 with t_nuevo:
 
     with st.container(
@@ -882,24 +1149,28 @@ with t_nuevo:
         )
 
 
-        casos = ui.opciones_casos(
-            solo_activos=True
+        casos = (
+            ui.opciones_casos(
+                solo_activos=True
+            )
         )
 
 
         if not casos:
 
             st.info(
-                "Primero cree un caso activo "
-                "en «Casos»."
+                (
+                    "Primero cree un caso activo "
+                    "en «Casos»."
+                )
             )
+
 
         else:
 
-            # =================================================
-            # CAMPOS QUE MODIFICAN EL FORMULARIO
-            # =================================================
-            c1, c2 = st.columns(2)
+            c1, c2 = st.columns(
+                2
+            )
 
 
             tipo = c1.selectbox(
@@ -916,7 +1187,10 @@ with t_nuevo:
 
             modalidad = c2.selectbox(
                 "Modalidad",
-                [None] + MODALIDADES,
+                [
+                    None
+                ]
+                + MODALIDADES,
                 format_func=lambda m: (
                     "No aplica"
                     if m is None
@@ -925,9 +1199,6 @@ with t_nuevo:
             )
 
 
-            # =================================================
-            # FORMULARIO
-            # =================================================
             with st.form(
                 "evento",
                 clear_on_submit=True
@@ -935,7 +1206,9 @@ with t_nuevo:
 
                 caso = st.selectbox(
                     "Caso *",
-                    list(casos),
+                    list(
+                        casos
+                    ),
                     index=None,
                     placeholder=(
                         "Seleccione el caso"
@@ -943,7 +1216,9 @@ with t_nuevo:
                 )
 
 
-                c3, c4 = st.columns(2)
+                c3, c4 = st.columns(
+                    2
+                )
 
 
                 fecha = c3.date_input(
@@ -957,7 +1232,8 @@ with t_nuevo:
                 hora = c4.time_input(
                     (
                         "Hora *"
-                        if tipo == "audiencia"
+                        if tipo
+                        == "audiencia"
                         else "Hora"
                     ),
                     value=None,
@@ -966,35 +1242,52 @@ with t_nuevo:
 
 
                 # =============================================
-                # PRESENCIAL
+                # LUGAR / TRIBUNAL
                 # =============================================
+
                 lugar = st.text_input(
                     (
                         "Lugar (tribunal y sala) *"
-                        if modalidad == "presencial"
+                        if modalidad
+                        == "presencial"
                         else "Lugar (tribunal y sala)"
                     ),
                     placeholder=(
-                        "Ej.: Juzgado de Letras de Vallenar"
+                        "Ej.: Juzgado de Letras de Vallenar · Sala 2"
                     ),
-                    disabled=(
-                        modalidad == "online"
+                    help=(
+                        "Si el evento es online, también puedes "
+                        "indicar el tribunal o referencia del evento."
                     )
                 )
 
 
                 # =============================================
-                # ONLINE
+                # ACCESO ONLINE
                 # =============================================
-                enlace = st.text_input(
+
+                enlace = st.text_area(
                     (
-                        "Enlace *"
-                        if modalidad == "online"
-                        else "Enlace"
+                        "Acceso online "
+                        "(enlace, ID, código o instrucciones) *"
+                        if modalidad
+                        == "online"
+                        else "Acceso online"
                     ),
-                    placeholder="https://",
+                    placeholder=(
+                        "Ej.: meet.google.com/... · "
+                        "ID 874 3321 4567 · "
+                        "Código 458721 · Clave 1234"
+                    ),
+                    height=95,
                     disabled=(
-                        modalidad != "online"
+                        modalidad
+                        != "online"
+                    ),
+                    help=(
+                        "Puedes ingresar un enlace, "
+                        "ID de reunión, código, clave "
+                        "o instrucciones de acceso."
                     )
                 )
 
@@ -1002,8 +1295,8 @@ with t_nuevo:
                 desc = st.text_area(
                     "Descripción",
                     placeholder=(
-                        "Información adicional "
-                        "del evento..."
+                        "Ej.: Audiencia preparatoria. "
+                        "Presentarse 15 minutos antes..."
                     )
                 )
 
@@ -1016,44 +1309,48 @@ with t_nuevo:
                 )
 
 
-            # =================================================
-            # GUARDAR
-            # =================================================
             if guardar:
 
                 d = {
-                    "id_caso": (
+                    "id_caso":
                         casos.get(
                             caso
-                        )
-                    ),
-                    "tipo_evento": tipo,
-                    "fecha": fecha,
-                    "hora": hora,
-                    "modalidad": modalidad,
+                        ),
 
-                    "lugar": (
+                    "tipo_evento":
+                        tipo,
+
+                    "fecha":
+                        fecha,
+
+                    "hora":
+                        hora,
+
+                    "modalidad":
+                        modalidad,
+
+                    "lugar":
                         (
                             lugar.strip()
                             or None
-                        )
-                        if modalidad != "online"
-                        else None
-                    ),
+                        ),
 
-                    "enlace": (
+                    "enlace":
                         (
-                            enlace.strip()
-                            or None
-                        )
-                        if modalidad == "online"
-                        else None
-                    ),
+                            (
+                                enlace.strip()
+                                or None
+                            )
+                            if modalidad
+                            == "online"
+                            else None
+                        ),
 
-                    "descripcion": (
-                        desc.strip()
-                        or None
-                    ),
+                    "descripcion":
+                        (
+                            desc.strip()
+                            or None
+                        ),
                 }
 
 
@@ -1067,8 +1364,10 @@ with t_nuevo:
                     errs.append(
                         (
                             "Fecha",
-                            "La fecha no puede "
-                            "ser anterior a hoy"
+                            (
+                                "La fecha no puede "
+                                "ser anterior a hoy"
+                            ),
                         )
                     )
 
@@ -1078,6 +1377,7 @@ with t_nuevo:
                     ui.errores(
                         errs
                     )
+
 
                 else:
 
@@ -1092,7 +1392,7 @@ with t_nuevo:
                         st.success(
                             (
                                 f"{tipo.replace('_', ' ').capitalize()} "
-                                f"registrada para el "
+                                "registrada para el "
                                 f"{ui.fecha_larga(fecha)}. "
                                 "Ya aparecerá en el calendario "
                                 "y en el panel principal."
@@ -1100,21 +1400,25 @@ with t_nuevo:
                         )
 
 
-                        # Seleccionar automáticamente
-                        # la fecha registrada
                         st.session_state.evento_mes = (
                             fecha.replace(
                                 day=1
                             )
                         )
 
+
                         st.session_state.evento_dia = (
                             fecha
                         )
 
 
+                        st.rerun()
+
+
                     except Exception as e:
 
                         st.error(
-                            db.mensaje_error(e)
+                            db.mensaje_error(
+                                e
+                            )
                         )
