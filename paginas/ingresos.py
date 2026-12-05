@@ -4,6 +4,7 @@ planilla → vista previa → validación → guardar ingresos y actualizar cuot
 
 from datetime import date
 from io import BytesIO
+import unicodedata
 
 import pandas as pd
 import streamlit as st
@@ -62,15 +63,6 @@ section[data-testid="stSidebar"] p,
 section[data-testid="stSidebar"] label,
 section[data-testid="stSidebar"] a {
     font-family: 'Manrope', sans-serif;
-}
-
-section[data-testid="stSidebar"] [data-testid="stIconMaterial"] {
-    font-family: "Material Symbols Rounded" !important;
-    font-variation-settings:
-        'FILL' 0,
-        'wght' 400,
-        'GRAD' 0,
-        'opsz' 24;
 }
 
 section[data-testid="stSidebar"] p,
@@ -343,6 +335,50 @@ st.markdown(
 # FUNCIONES
 # ============================================================
 
+def normalizar_nombre_columna(nombre: str) -> str:
+    """
+    Normaliza los encabezados visibles del Excel para que la app
+    pueda traducirlos a sus nombres internos.
+    """
+
+    valor = unicodedata.normalize(
+        "NFKD",
+        str(nombre)
+    )
+
+    valor = "".join(
+        caracter
+        for caracter in valor
+        if not unicodedata.combining(caracter)
+    )
+
+    return " ".join(
+        valor.strip().lower().split()
+    )
+
+
+MAPA_COLUMNAS_EXCEL = {
+    "fecha de ingreso": "fecha_ingreso",
+    "fecha ingreso": "fecha_ingreso",
+    "rut cliente": "rut_cliente",
+    "materia": "materia",
+    "tipo de gestion": "tipo_gestion",
+    "tipo gestion": "tipo_gestion",
+    "tribunal": "tribunal",
+    "rol de causa": "rol_causa",
+    "rol causa": "rol_causa",
+    "concepto": "concepto",
+    "monto": "monto",
+    "id de acuerdo": "id_acuerdo",
+    "id acuerdo": "id_acuerdo",
+    "numero de cuota": "numero_cuota",
+    "numero cuota": "numero_cuota",
+    "medio de pago": "medio_pago",
+    "medio pago": "medio_pago",
+    "observaciones": "observaciones",
+}
+
+
 def leer_planilla(
     archivo
 ) -> tuple[list[dict] | None, str | None]:
@@ -385,13 +421,30 @@ def leer_planilla(
     # NORMALIZAR ENCABEZADOS
     # --------------------------------------------------------
 
-    datos.columns = [
-        str(c)
-        .strip()
-        .lower()
-        .replace(" ", "_")
-        for c in datos.columns
-    ]
+    columnas_normalizadas = []
+
+    for columna in datos.columns:
+
+        nombre = normalizar_nombre_columna(
+            columna
+        )
+
+        nombre_interno = (
+            MAPA_COLUMNAS_EXCEL.get(
+                nombre,
+                nombre.replace(
+                    " ",
+                    "_"
+                )
+            )
+        )
+
+        columnas_normalizadas.append(
+            nombre_interno
+        )
+
+
+    datos.columns = columnas_normalizadas
 
 
     faltan = [
@@ -468,6 +521,9 @@ def datos_ingreso_bd(
     """
     Devuelve exclusivamente las columnas reales
     de public.ingreso.
+
+    Los campos internos que comienzan con _
+    nunca se envían a Supabase.
     """
 
     return {
@@ -540,11 +596,18 @@ def preparar_ingresos_planilla(
     validas: list[dict]
 ) -> tuple[list[dict], list]:
     """
-    Prepara las filas válidas.
+    Prepara las filas válidas para guardarlas en public.ingreso.
 
     Los acuerdos y cuotas NO se crean desde la planilla.
     Si una fila informa id_acuerdo y numero_cuota,
-    ambos deben existir previamente.
+    la validación ya comprobó que ambos existen.
+
+    Como refuerzo, si la fila trae el acuerdo/cuota pero
+    no viene id_cuota resuelto, se consulta la cuota existente.
+
+    Devuelve:
+    - ingresos listos para INSERT;
+    - ids de cuotas afectadas.
     """
 
     ingresos_bd = []
@@ -724,8 +787,8 @@ with t_carga:
             help=(
                 "La planilla oficial utiliza 12 columnas. "
                 "Si el pago corresponde a un acuerdo, indique "
-                "id_acuerdo y numero_cuota de un acuerdo ya creado "
-                "en la app."
+                "ID de acuerdo y Número de cuota de un acuerdo "
+                "ya creado en la app."
             )
         )
 
@@ -733,7 +796,7 @@ with t_carga:
     if archivo is not None:
 
         clave = (
-            f"v4-{archivo.name}-{archivo.size}"
+            f"v5-{archivo.name}-{archivo.size}"
         )
 
 
