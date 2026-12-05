@@ -1,5 +1,5 @@
 """Carga y gestión de ingresos:
-planilla → vista previa → validación → acuerdos/cuotas → guardar ingresos.
+planilla → vista previa → validación → guardar ingresos y actualizar cuotas.
 """
 
 from datetime import date
@@ -383,11 +383,6 @@ def leer_planilla(
 
     # --------------------------------------------------------
     # NORMALIZAR ENCABEZADOS
-    #
-    # Fecha Ingreso    -> fecha_ingreso
-    # Rut cliente      -> rut_cliente
-    # Tipo gestion     -> tipo_gestion
-    # Monto acordado   -> monto_acordado
     # --------------------------------------------------------
 
     datos.columns = [
@@ -418,7 +413,7 @@ def leer_planilla(
 
 
     # --------------------------------------------------------
-    # CONSERVAR LAS 16 COLUMNAS DE LA PLANILLA ACTUAL
+    # CONSERVAR LAS 12 COLUMNAS OFICIALES
     # --------------------------------------------------------
 
     datos = datos[
@@ -473,9 +468,6 @@ def datos_ingreso_bd(
     """
     Devuelve exclusivamente las columnas reales
     de public.ingreso.
-
-    Los campos internos que comienzan con _
-    nunca se envían a Supabase.
     """
 
     return {
@@ -546,26 +538,17 @@ def datos_ingreso_bd(
 
 def preparar_ingresos_planilla(
     validas: list[dict]
-) -> tuple[list[dict], list[str], int]:
+) -> tuple[list[dict], list]:
     """
-    Prepara las filas para guardar.
+    Prepara las filas válidas.
 
-    Si encuentra un acuerdo nuevo:
-    1. crea acuerdo_pago;
-    2. crea todas las cuotas;
-    3. recupera el id_cuota correspondiente;
-    4. prepara el ingreso.
-
-    Devuelve:
-    - ingresos listos para INSERT
-    - ids de cuotas afectadas
-    - cantidad de acuerdos nuevos creados
+    Los acuerdos y cuotas NO se crean desde la planilla.
+    Si una fila informa id_acuerdo y numero_cuota,
+    ambos deben existir previamente.
     """
 
     ingresos_bd = []
     ids_cuota = []
-
-    acuerdos_creados = set()
 
 
     for fila in validas:
@@ -575,82 +558,7 @@ def preparar_ingresos_planilla(
         )
 
 
-        # ====================================================
-        # ACUERDO NUEVO
-        # ====================================================
-
-        if fila.get(
-            "_nuevo_acuerdo"
-        ):
-
-            resultado = (
-                db.crear_acuerdo_desde_planilla(
-                    id_acuerdo=fila[
-                        "_id_acuerdo"
-                    ],
-
-                    id_cliente=fila[
-                        "id_cliente"
-                    ],
-
-                    id_caso=fila.get(
-                        "id_caso"
-                    ),
-
-                    monto_acordado=fila[
-                        "_monto_acordado"
-                    ],
-
-                    total_cuotas=fila[
-                        "_total_cuotas"
-                    ],
-
-                    monto_cuota=fila[
-                        "_monto_cuota"
-                    ],
-
-                    primer_vencimiento=fila[
-                        "_primer_vencimiento"
-                    ],
-
-                    numero_cuota=fila[
-                        "_numero_cuota"
-                    ],
-
-                    observaciones=fila.get(
-                        "observaciones"
-                    ),
-                )
-            )
-
-
-            id_cuota = (
-                resultado[
-                    "id_cuota"
-                ]
-            )
-
-
-            if (
-                resultado.get(
-                    "cuotas_creadas",
-                    0
-                )
-                > 0
-            ):
-
-                acuerdos_creados.add(
-                    resultado[
-                        "id_acuerdo"
-                    ]
-                )
-
-
-        # ====================================================
-        # ACUERDO EXISTENTE
-        # ====================================================
-
-        elif (
+        if (
             fila.get(
                 "_id_acuerdo"
             )
@@ -677,7 +585,9 @@ def preparar_ingresos_planilla(
                         "No se encontró la cuota "
                         f"{fila['_numero_cuota']} "
                         "del acuerdo "
-                        f"{fila['_id_acuerdo']}."
+                        f"{fila['_id_acuerdo']}. "
+                        "El acuerdo y la cuota deben "
+                        "crearse primero en «Acuerdos y cuotas»."
                     )
                 )
 
@@ -688,10 +598,6 @@ def preparar_ingresos_planilla(
                 ]
             )
 
-
-        # ====================================================
-        # PREPARAR INGRESO REAL
-        # ====================================================
 
         ingreso = datos_ingreso_bd(
             fila,
@@ -715,9 +621,6 @@ def preparar_ingresos_planilla(
     return (
         ingresos_bd,
         ids_cuota,
-        len(
-            acuerdos_creados
-        )
     )
 
 
@@ -777,18 +680,14 @@ with t_carga:
                 '<div class="info-note">'
                 'Descarga la hoja «ingresos» como archivo Excel '
                 '(.xlsx) y súbela aquí. '
-                'Si la planilla contiene un acuerdo nuevo con '
-                'todos sus datos, el sistema creará automáticamente '
-                'el acuerdo y sus cuotas al confirmar la carga.'
+                'Los acuerdos y cuotas deben existir previamente '
+                'en la app. La planilla solo registra ingresos '
+                'y puede asociarlos a una cuota existente.'
                 '</div>'
             ),
             unsafe_allow_html=True
         )
 
-
-        # ====================================================
-        # DESCARGAR PLANTILLA
-        # ====================================================
 
         try:
 
@@ -817,35 +716,24 @@ with t_carga:
             )
 
 
-        # ====================================================
-        # ARCHIVO
-        # ====================================================
-
         archivo = st.file_uploader(
             "Planilla de ingresos (.xlsx)",
             type=[
                 "xlsx"
             ],
             help=(
-                "La planilla actual utiliza 16 columnas, "
-                "incluidos los datos opcionales para crear "
-                "un acuerdo de pago nuevo."
+                "La planilla oficial utiliza 12 columnas. "
+                "Si el pago corresponde a un acuerdo, indique "
+                "id_acuerdo y numero_cuota de un acuerdo ya creado "
+                "en la app."
             )
         )
 
 
-    # ========================================================
-    # PROCESAR ARCHIVO
-    # ========================================================
-
     if archivo is not None:
 
-        # v3 fuerza una nueva validación aunque el usuario
-        # vuelva a subir el mismo archivo luego de actualizar
-        # el código.
-
         clave = (
-            f"v3-{archivo.name}-{archivo.size}"
+            f"v4-{archivo.name}-{archivo.size}"
         )
 
 
@@ -882,17 +770,10 @@ with t_carga:
 
             else:
 
-                # ============================================
-                # REFERENCIAS REALES DESDE SUPABASE
-                # ============================================
-
                 ref = (
                     db.referencias_planilla()
                 )
 
-
-                # Refuerzo: clientes directamente desde
-                # public.cliente como fuente de verdad.
 
                 clientes_supabase = db.leer(
                     "cliente",
@@ -983,10 +864,6 @@ with t_carga:
         )
 
 
-        # ====================================================
-        # PROBLEMA ARCHIVO
-        # ====================================================
-
         if "problema" in carga:
 
             st.error(
@@ -995,10 +872,6 @@ with t_carga:
                 ]
             )
 
-
-        # ====================================================
-        # PLANILLA VACÍA
-        # ====================================================
 
         elif not carga.get(
             "resumen"
@@ -1041,25 +914,6 @@ with t_carga:
                 for v in validas
             )
 
-
-            nuevos_acuerdos = len(
-                {
-                    v.get(
-                        "_id_acuerdo"
-                    )
-
-                    for v in validas
-
-                    if v.get(
-                        "_nuevo_acuerdo"
-                    )
-                }
-            )
-
-
-            # =================================================
-            # KPIs
-            # =================================================
 
             c1, c2, c3, c4 = (
                 st.columns(
@@ -1143,25 +997,6 @@ with t_carga:
                     unsafe_allow_html=True
                 )
 
-
-            if nuevos_acuerdos:
-
-                st.info(
-                    (
-                        f"La carga contiene "
-                        f"{nuevos_acuerdos} acuerdo"
-                        f"{'s' if nuevos_acuerdos != 1 else ''} "
-                        "nuevo"
-                        f"{'s' if nuevos_acuerdos != 1 else ''}. "
-                        "Se crearán automáticamente junto con "
-                        "sus cuotas al confirmar."
-                    )
-                )
-
-
-            # =================================================
-            # VISTA PREVIA
-            # =================================================
 
             with st.container(
                 key="card_preview_ingresos"
@@ -1251,10 +1086,6 @@ with t_carga:
                 )
 
 
-            # =================================================
-            # ERRORES
-            # =================================================
-
             if errores:
 
                 with st.container(
@@ -1328,10 +1159,6 @@ with t_carga:
                     )
 
 
-            # =================================================
-            # CONFIRMACIÓN
-            # =================================================
-
             if st.session_state.get(
                 "carga_guardada",
                 False
@@ -1364,34 +1191,19 @@ with t_carga:
 
                     try:
 
-                        # =====================================
-                        # 1. CREAR ACUERDOS/CUOTAS NUEVOS
-                        # 2. OBTENER ID_CUOTA
-                        # 3. LIMPIAR CAMPOS INTERNOS
-                        # =====================================
-
                         (
                             ingresos_bd,
                             ids_cuota,
-                            acuerdos_creados,
                         ) = preparar_ingresos_planilla(
                             validas
                         )
 
-
-                        # =====================================
-                        # GUARDAR INGRESOS
-                        # =====================================
 
                         db.insertar(
                             "ingreso",
                             ingresos_bd
                         )
 
-
-                        # =====================================
-                        # ACTUALIZAR ESTADOS DE CUOTAS
-                        # =====================================
 
                         db.sincronizar_estado_cuotas(
                             ids_cuota
@@ -1422,16 +1234,6 @@ with t_carga:
                             f"{len(validas)} ingresos "
                             f"por {ui.clp(monto_valido)}."
                         )
-
-
-                        if acuerdos_creados:
-
-                            mensaje += (
-                                f" Se crearon "
-                                f"{acuerdos_creados} acuerdo"
-                                f"{'s' if acuerdos_creados != 1 else ''} "
-                                "de pago con sus cuotas."
-                            )
 
 
                         if errores:
@@ -1488,8 +1290,8 @@ with t_manual:
                 '<div class="info-note">'
                 'El registro manual utiliza las mismas reglas '
                 'de validación que la carga de Excel. '
-                'Para crear un acuerdo nuevo utiliza la planilla '
-                'de ingresos.'
+                'Los acuerdos nuevos se crean únicamente desde '
+                '«Acuerdos y cuotas».'
                 '</div>'
             ),
             unsafe_allow_html=True
@@ -1661,20 +1463,6 @@ with t_manual:
 
                 "observaciones":
                     obs,
-
-                # Campos para acuerdo nuevo.
-                # En registro manual se dejan vacíos.
-                "monto_acordado":
-                    None,
-
-                "total_cuotas":
-                    None,
-
-                "monto_cuota":
-                    None,
-
-                "primer_vencimiento":
-                    None,
             }
 
 
