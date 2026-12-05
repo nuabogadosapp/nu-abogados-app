@@ -1,7 +1,10 @@
+import json
+import re
 from datetime import date
 
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 from lib import db, ui
 from lib.validaciones import cuotas_de_acuerdo
@@ -14,6 +17,165 @@ from lib.validaciones import cuotas_de_acuerdo
 ui.requiere_abogado()
 
 hoy = date.today()
+
+
+# ============================================================
+# COPIAR MENSAJES DE COBRO
+# ============================================================
+
+def boton_copiar(
+    texto: str,
+    clave: str
+):
+    """Muestra solo un botón pequeño con icono de copiar."""
+
+    texto_js = json.dumps(
+        texto,
+        ensure_ascii=False
+    )
+
+    clave_limpia = re.sub(
+        r"[^A-Za-z0-9_]",
+        "_",
+        str(clave)
+    )
+
+    components.html(
+        f"""
+        <div style="
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            height:42px;
+        ">
+            <button
+                id="copy_{clave_limpia}"
+                title="Copiar mensaje"
+                aria-label="Copiar mensaje"
+                onclick="copiar_{clave_limpia}()"
+                style="
+                    width:40px;
+                    height:40px;
+                    border:1px solid #E4E7EC;
+                    border-radius:9px;
+                    background:#FFFFFF;
+                    cursor:pointer;
+                    display:flex;
+                    align-items:center;
+                    justify-content:center;
+                    box-shadow:0 1px 3px rgba(16,24,40,.08);
+                    padding:0;
+                "
+            >
+                <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <rect
+                        x="8"
+                        y="8"
+                        width="10"
+                        height="11"
+                        rx="2"
+                        stroke="#667085"
+                        stroke-width="1.7"
+                    />
+                    <path
+                        d="M15 8V6C15 4.89543 14.1046 4 13 4H6C4.89543 4 4 4.89543 4 6V14C4 15.1046 4.89543 16 6 16H8"
+                        stroke="#667085"
+                        stroke-width="1.7"
+                        stroke-linecap="round"
+                    />
+                </svg>
+            </button>
+        </div>
+
+        <script>
+            async function copiar_{clave_limpia}() {{
+                const texto = {texto_js};
+
+                try {{
+                    await navigator.clipboard.writeText(texto);
+                }} catch (error) {{
+                    const area = document.createElement("textarea");
+                    area.value = texto;
+                    area.style.position = "fixed";
+                    area.style.opacity = "0";
+                    document.body.appendChild(area);
+                    area.focus();
+                    area.select();
+                    document.execCommand("copy");
+                    document.body.removeChild(area);
+                }}
+
+                const boton = document.getElementById(
+                    "copy_{clave_limpia}"
+                );
+
+                boton.style.background = "#ECFDF3";
+                boton.style.borderColor = "#ABEFC6";
+
+                setTimeout(() => {{
+                    boton.style.background = "#FFFFFF";
+                    boton.style.borderColor = "#E4E7EC";
+                }}, 900);
+            }}
+        </script>
+        """,
+        height=44,
+        width=52
+    )
+
+
+def mensaje_cuota_cliente(
+    *,
+    cliente: str,
+    acuerdo: str,
+    numero_cuota: int,
+    total_cuotas: int,
+    monto_cuota: int,
+    saldo: int,
+    fecha_vencimiento,
+    vencida: bool,
+) -> str:
+    """Construye el texto de recordatorio sin mostrarlo en pantalla."""
+
+    fecha_texto = ui.fecha_corta(
+        fecha_vencimiento
+    )
+
+    if vencida:
+        encabezado = (
+            "Le informamos que registra una cuota vencida "
+            "correspondiente a su acuerdo de pago."
+        )
+        cierre = (
+            "Agradecemos regularizar el pago a la brevedad."
+        )
+    else:
+        encabezado = (
+            "Le recordamos que tiene una cuota próxima a vencer "
+            "correspondiente a su acuerdo de pago."
+        )
+        cierre = (
+            "Agradecemos realizar el pago dentro de la fecha indicada."
+        )
+
+    return (
+        f"Estimado/a {cliente}:\n\n"
+        f"{encabezado}\n\n"
+        f"Acuerdo: {acuerdo}\n"
+        f"N° de cuota: {numero_cuota} de {total_cuotas}\n"
+        f"Monto de la cuota: {ui.clp(monto_cuota)}\n"
+        f"Saldo pendiente: {ui.clp(saldo)}\n"
+        f"Fecha de vencimiento: {fecha_texto}\n\n"
+        f"{cierre}\n\n"
+        "Saludos,\n"
+        "NU Abogados"
+    )
 
 
 # ============================================================
@@ -35,11 +197,6 @@ body,
 .stApp {
     background: #F5F7FA;
 }
-
-
-/* =========================================================
-   SIDEBAR
-   ========================================================= */
 
 section[data-testid="stSidebar"] {
     background: #12263F;
@@ -76,11 +233,6 @@ section[data-testid="stSidebar"] a:hover {
     border-radius: 10px;
 }
 
-
-/* =========================================================
-   CONTENIDO
-   ========================================================= */
-
 .block-container {
     max-width: 1500px;
     padding-top: 65px;
@@ -88,11 +240,6 @@ section[data-testid="stSidebar"] a:hover {
     padding-left: 38px;
     padding-right: 38px;
 }
-
-
-/* =========================================================
-   CABECERA
-   ========================================================= */
 
 .page-eyebrow {
     color: #667085;
@@ -116,11 +263,6 @@ section[data-testid="stSidebar"] a:hover {
     line-height: 1.6;
     margin-bottom: 24px;
 }
-
-
-/* =========================================================
-   KPI
-   ========================================================= */
 
 .cuota-kpi {
     background: #FFFFFF;
@@ -150,11 +292,6 @@ section[data-testid="stSidebar"] a:hover {
     color: #B42318;
 }
 
-
-/* =========================================================
-   TARJETAS
-   ========================================================= */
-
 .st-key-card_control_cuotas,
 .st-key-card_nuevo_acuerdo {
     background: #FFFFFF;
@@ -180,11 +317,6 @@ section[data-testid="stSidebar"] a:hover {
     margin-bottom: 16px;
 }
 
-
-/* =========================================================
-   AVISOS
-   ========================================================= */
-
 .cuotas-note {
     background: #F7F9FC;
     border: 1px solid #E4E7EC;
@@ -209,11 +341,6 @@ section[data-testid="stSidebar"] a:hover {
     margin-bottom: 18px;
 }
 
-
-/* =========================================================
-   FORMULARIOS
-   ========================================================= */
-
 div[data-testid="stForm"] {
     border: none;
     padding: 0;
@@ -230,11 +357,6 @@ div[data-testid="stSelectbox"] > div > div {
     border-radius: 10px !important;
 }
 
-
-/* =========================================================
-   BOTONES
-   ========================================================= */
-
 div[data-testid="stFormSubmitButton"] button {
     background: #12263F !important;
     color: #FFFFFF !important;
@@ -248,11 +370,6 @@ div[data-testid="stFormSubmitButton"] button:hover {
     background: #1A385C !important;
 }
 
-
-/* =========================================================
-   EXPANDERS
-   ========================================================= */
-
 div[data-testid="stExpander"] {
     background: #FFFFFF;
     border: 1px solid #E4E7EC;
@@ -265,21 +382,11 @@ div[data-testid="stExpander"] details summary {
     font-weight: 700;
 }
 
-
-/* =========================================================
-   TABLAS
-   ========================================================= */
-
 [data-testid="stDataFrame"] {
     border: 1px solid #EAECF0;
     border-radius: 11px;
     overflow: hidden;
 }
-
-
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
 
 @media (max-width: 900px) {
 
@@ -377,12 +484,10 @@ for cuota in cuotas:
         or 0
     )
 
-
     pagado_total += min(
         monto_pagado,
         monto_cuota
     )
-
 
     if (
         str(
@@ -393,7 +498,6 @@ for cuota in cuotas:
         ).lower()
         == "vencida"
     ):
-
         vencidas_total += 1
 
 
@@ -414,7 +518,6 @@ k1, k2, k3, k4 = st.columns(
 
 
 with k1:
-
     st.markdown(
         (
             '<div class="cuota-kpi">'
@@ -431,7 +534,6 @@ with k1:
 
 
 with k2:
-
     st.markdown(
         (
             '<div class="cuota-kpi">'
@@ -448,7 +550,6 @@ with k2:
 
 
 with k3:
-
     st.markdown(
         (
             '<div class="cuota-kpi">'
@@ -471,7 +572,6 @@ with k4:
         if vencidas_total
         else "cuota-kpi-value"
     )
-
 
     st.markdown(
         (
@@ -500,7 +600,6 @@ def resumen_acuerdo(
         "id_acuerdo"
     ]
 
-
     cuotas_acuerdo = [
         c
         for c in cuotas
@@ -508,7 +607,6 @@ def resumen_acuerdo(
             "id_acuerdo"
         ) == id_acuerdo
     ]
-
 
     cuotas_acuerdo = sorted(
         cuotas_acuerdo,
@@ -519,7 +617,6 @@ def resumen_acuerdo(
             or 0
         )
     )
-
 
     pagado = sum(
         min(
@@ -539,7 +636,6 @@ def resumen_acuerdo(
         for c in cuotas_acuerdo
     )
 
-
     pagadas = sum(
         str(
             c.get(
@@ -548,10 +644,8 @@ def resumen_acuerdo(
             )
         ).lower()
         == "pagada"
-
         for c in cuotas_acuerdo
     )
-
 
     vencidas = sum(
         str(
@@ -561,10 +655,8 @@ def resumen_acuerdo(
             )
         ).lower()
         == "vencida"
-
         for c in cuotas_acuerdo
     )
-
 
     monto_acordado = int(
         acuerdo.get(
@@ -573,13 +665,11 @@ def resumen_acuerdo(
         or 0
     )
 
-
     saldo = max(
         monto_acordado
         - pagado,
         0
     )
-
 
     total_cuotas = int(
         acuerdo.get(
@@ -590,7 +680,6 @@ def resumen_acuerdo(
         )
     )
 
-
     completamente_pagado = (
         bool(
             cuotas_acuerdo
@@ -599,7 +688,6 @@ def resumen_acuerdo(
         and pagadas >= total_cuotas
         and saldo == 0
     )
-
 
     return {
         "acuerdo":
@@ -661,7 +749,7 @@ acuerdos_pagados = [
 
 
 # ============================================================
-# FUNCIÓN PARA MOSTRAR ACUERDOS
+# MOSTRAR ACUERDOS
 # ============================================================
 
 def mostrar_acuerdos(
@@ -672,11 +760,9 @@ def mostrar_acuerdos(
 ):
 
     if not resumenes:
-
         st.info(
             vacio
         )
-
         return
 
 
@@ -730,7 +816,6 @@ def mostrar_acuerdos(
             or {}
         )
 
-
         cliente_nombre = (
             cliente_data.get(
                 "nombre_completo"
@@ -747,14 +832,9 @@ def mostrar_acuerdos(
 
 
         if completamente_pagado:
-
-            titulo += (
-                " · Pagado"
-            )
-
+            titulo += " · Pagado"
 
         elif vencidas:
-
             titulo += (
                 f" · {vencidas} vencida"
                 f"{'s' if vencidas != 1 else ''}"
@@ -778,7 +858,6 @@ def mostrar_acuerdos(
                 3
             )
 
-
             c1.metric(
                 "Monto acordado",
                 ui.clp(
@@ -786,14 +865,12 @@ def mostrar_acuerdos(
                 )
             )
 
-
             c2.metric(
                 "Pagado",
                 ui.clp(
                     pagado
                 )
             )
-
 
             c3.metric(
                 "Saldo pendiente",
@@ -813,11 +890,9 @@ def mostrar_acuerdos(
                 else 0
             )
 
-
             st.progress(
                 progreso
             )
-
 
             porcentaje = round(
                 progreso
@@ -826,16 +901,13 @@ def mostrar_acuerdos(
 
 
             if completamente_pagado:
-
                 st.caption(
                     (
                         "100% del acuerdo pagado · "
                         "Acuerdo finalizado"
                     )
                 )
-
             else:
-
                 st.caption(
                     (
                         f"{porcentaje}% "
@@ -851,7 +923,6 @@ def mostrar_acuerdos(
                 or {}
             )
 
-
             rol_causa = (
                 caso_data.get(
                     "rol_causa"
@@ -859,13 +930,11 @@ def mostrar_acuerdos(
                 or "Sin caso asociado"
             )
 
-
             estado_visual = (
                 "Pagado"
                 if completamente_pagado
                 else "Activo"
             )
-
 
             texto_info = (
                 f"Caso: {rol_causa}"
@@ -876,7 +945,6 @@ def mostrar_acuerdos(
             if acuerdo.get(
                 "observaciones"
             ):
-
                 texto_info += (
                     f" · "
                     f"{acuerdo['observaciones']}"
@@ -909,7 +977,6 @@ def mostrar_acuerdos(
                     "monto_pagado",
                     "saldo_cuota",
                 ):
-
                     dataframe[
                         columna
                     ] = dataframe[
@@ -972,6 +1039,201 @@ def mostrar_acuerdos(
                     hide_index=True,
                     width="stretch"
                 )
+
+
+                # =============================================
+                # RECORDATORIOS DE PAGO
+                # Solo vencidas o <= 5 días para vencer
+                # =============================================
+
+                cuotas_recordatorio = []
+
+
+                for cuota in cuotas_acuerdo:
+
+                    saldo_cuota = int(
+                        cuota.get(
+                            "saldo_cuota"
+                        )
+                        or 0
+                    )
+
+
+                    if saldo_cuota <= 0:
+                        continue
+
+
+                    fecha_vencimiento = ui.a_date(
+                        cuota.get(
+                            "fecha_vencimiento"
+                        )
+                    )
+
+
+                    if not fecha_vencimiento:
+                        continue
+
+
+                    dias = (
+                        fecha_vencimiento
+                        - hoy
+                    ).days
+
+
+                    estado_cuota = (
+                        str(
+                            cuota.get(
+                                "estado_calculado",
+                                ""
+                            )
+                        )
+                        .strip()
+                        .lower()
+                    )
+
+
+                    es_vencida = (
+                        estado_cuota
+                        == "vencida"
+                        or dias < 0
+                    )
+
+
+                    proxima_vencer = (
+                        0
+                        <= dias
+                        <= 5
+                    )
+
+
+                    if (
+                        es_vencida
+                        or proxima_vencer
+                    ):
+                        cuotas_recordatorio.append(
+                            (
+                                cuota,
+                                es_vencida,
+                                dias,
+                            )
+                        )
+
+
+                if cuotas_recordatorio:
+
+                    st.caption(
+                        "Recordatorios de pago"
+                    )
+
+
+                    for (
+                        cuota,
+                        es_vencida,
+                        dias,
+                    ) in cuotas_recordatorio:
+
+                        numero = int(
+                            cuota.get(
+                                "numero_cuota"
+                            )
+                            or 0
+                        )
+
+                        monto = int(
+                            cuota.get(
+                                "monto_cuota"
+                            )
+                            or 0
+                        )
+
+                        saldo_cuota = int(
+                            cuota.get(
+                                "saldo_cuota"
+                            )
+                            or 0
+                        )
+
+                        fecha_vencimiento = (
+                            cuota.get(
+                                "fecha_vencimiento"
+                            )
+                        )
+
+
+                        if es_vencida:
+                            estado_texto = "Vencida"
+
+                        elif dias == 0:
+                            estado_texto = "Vence hoy"
+
+                        elif dias == 1:
+                            estado_texto = "Vence mañana"
+
+                        else:
+                            estado_texto = (
+                                f"Vence en {dias} días"
+                            )
+
+
+                        (
+                            col_recordatorio,
+                            col_copiar,
+                        ) = st.columns(
+                            [12, 1],
+                            vertical_alignment="center"
+                        )
+
+
+                        with col_recordatorio:
+
+                            st.caption(
+                                (
+                                    f"Cuota {numero} · "
+                                    f"{ui.fecha_corta(fecha_vencimiento)} · "
+                                    f"{ui.clp(saldo_cuota)} · "
+                                    f"{estado_texto}"
+                                )
+                            )
+
+
+                        with col_copiar:
+
+                            mensaje = (
+                                mensaje_cuota_cliente(
+                                    cliente=
+                                        cliente_nombre,
+
+                                    acuerdo=
+                                        id_acuerdo,
+
+                                    numero_cuota=
+                                        numero,
+
+                                    total_cuotas=
+                                        total_cuotas,
+
+                                    monto_cuota=
+                                        monto,
+
+                                    saldo=
+                                        saldo_cuota,
+
+                                    fecha_vencimiento=
+                                        fecha_vencimiento,
+
+                                    vencida=
+                                        es_vencida,
+                                )
+                            )
+
+                            boton_copiar(
+                                mensaje,
+                                (
+                                    f"cuota_"
+                                    f"{id_acuerdo}_"
+                                    f"{numero}"
+                                )
+                            )
 
 
             else:
