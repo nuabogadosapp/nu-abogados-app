@@ -155,41 +155,30 @@ section[data-testid="stSidebar"] a:hover {
 
 
 /* =========================================================
-   KPI
+   KPI NATIVOS DE STREAMLIT
    ========================================================= */
 
-.ingreso-kpi {
+div[data-testid="stMetric"] {
     background: #FFFFFF;
     border: 1px solid #E4E7EC;
-    border-radius: 14px;
-    padding: 16px 18px;
-    margin-bottom: 18px;
+    border-radius: 16px;
+    padding: 18px 20px;
+    min-height: 120px;
+    box-shadow: 0 4px 14px rgba(16,24,40,0.035);
 }
 
-.ingreso-kpi-label {
+div[data-testid="stMetricLabel"] {
     color: #667085;
     font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .5px;
-    margin-bottom: 5px;
-}
-
-.ingreso-kpi-value {
-    color: #12263F;
-    font-size: 24px;
     font-weight: 800;
+    letter-spacing: .6px;
+    text-transform: uppercase;
 }
 
-.ingreso-kpi-error {
-    color: #B42318;
-}
-
-.ingreso-kpi-existing {
-    color: #B7791F;
-}
-
-.ingreso-kpi-new {
-    color: #067647;
+div[data-testid="stMetricValue"] {
+    color: #12263F;
+    font-size: 28px;
+    font-weight: 800;
 }
 
 
@@ -335,7 +324,7 @@ st.markdown(
         o ingreso manual y consulta el historial de movimientos.
     </div>
     """,
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
 
 
@@ -344,42 +333,18 @@ st.markdown(
 # ============================================================
 
 NOMBRES_COLUMNAS = {
-
-    "fecha_ingreso":
-        "Fecha de ingreso",
-
-    "rut_cliente":
-        "RUT cliente",
-
-    "materia":
-        "Materia",
-
-    "tipo_gestion":
-        "Tipo de gestión",
-
-    "tribunal":
-        "Tribunal",
-
-    "rol_causa":
-        "Rol de causa",
-
-    "concepto":
-        "Concepto",
-
-    "monto":
-        "Monto",
-
-    "id_acuerdo":
-        "ID de acuerdo",
-
-    "numero_cuota":
-        "Número de cuota",
-
-    "medio_pago":
-        "Medio de pago",
-
-    "observaciones":
-        "Observaciones",
+    "fecha_ingreso": "Fecha de ingreso",
+    "rut_cliente": "RUT cliente",
+    "materia": "Materia",
+    "tipo_gestion": "Tipo de gestión",
+    "tribunal": "Tribunal",
+    "rol_causa": "Rol de causa",
+    "concepto": "Concepto",
+    "monto": "Monto",
+    "id_acuerdo": "ID de acuerdo",
+    "numero_cuota": "Número de cuota",
+    "medio_pago": "Medio de pago",
+    "observaciones": "Observaciones",
 }
 
 
@@ -387,21 +352,17 @@ NOMBRES_COLUMNAS = {
 # NORMALIZAR ENCABEZADOS
 # ============================================================
 
-def normalizar_nombre_columna(
-    nombre: str
-) -> str:
+def normalizar_nombre_columna(nombre: str) -> str:
 
     valor = unicodedata.normalize(
         "NFKD",
-        str(nombre)
+        str(nombre),
     )
 
     valor = "".join(
         caracter
         for caracter in valor
-        if not unicodedata.combining(
-            caracter
-        )
+        if not unicodedata.combining(caracter)
     )
 
     return " ".join(
@@ -413,60 +374,24 @@ def normalizar_nombre_columna(
 
 
 MAPA_COLUMNAS_EXCEL = {
-
-    "fecha de ingreso":
-        "fecha_ingreso",
-
-    "fecha ingreso":
-        "fecha_ingreso",
-
-    "rut cliente":
-        "rut_cliente",
-
-    "materia":
-        "materia",
-
-    "tipo de gestion":
-        "tipo_gestion",
-
-    "tipo gestion":
-        "tipo_gestion",
-
-    "tribunal":
-        "tribunal",
-
-    "rol de causa":
-        "rol_causa",
-
-    "rol causa":
-        "rol_causa",
-
-    "concepto":
-        "concepto",
-
-    "monto":
-        "monto",
-
-    "id de acuerdo":
-        "id_acuerdo",
-
-    "id acuerdo":
-        "id_acuerdo",
-
-    "numero de cuota":
-        "numero_cuota",
-
-    "numero cuota":
-        "numero_cuota",
-
-    "medio de pago":
-        "medio_pago",
-
-    "medio pago":
-        "medio_pago",
-
-    "observaciones":
-        "observaciones",
+    "fecha de ingreso": "fecha_ingreso",
+    "fecha ingreso": "fecha_ingreso",
+    "rut cliente": "rut_cliente",
+    "materia": "materia",
+    "tipo de gestion": "tipo_gestion",
+    "tipo gestion": "tipo_gestion",
+    "tribunal": "tribunal",
+    "rol de causa": "rol_causa",
+    "rol causa": "rol_causa",
+    "concepto": "concepto",
+    "monto": "monto",
+    "id de acuerdo": "id_acuerdo",
+    "id acuerdo": "id_acuerdo",
+    "numero de cuota": "numero_cuota",
+    "numero cuota": "numero_cuota",
+    "medio de pago": "medio_pago",
+    "medio pago": "medio_pago",
+    "observaciones": "observaciones",
 }
 
 
@@ -475,17 +400,14 @@ MAPA_COLUMNAS_EXCEL = {
 # ============================================================
 
 def leer_planilla(
-    archivo
-) -> tuple[
-    list[dict] | None,
-    str | None
-]:
+    archivo,
+) -> tuple[list[dict] | None, str | None]:
 
     try:
 
         libro = pd.ExcelFile(
             archivo,
-            engine="openpyxl"
+            engine="openpyxl",
         )
 
     except Exception:
@@ -500,47 +422,40 @@ def leer_planilla(
 
     hoja = (
         "ingresos"
-        if "ingresos"
-        in libro.sheet_names
+        if "ingresos" in libro.sheet_names
         else libro.sheet_names[0]
     )
 
     datos = libro.parse(
-        hoja
+        hoja,
     )
 
     columnas = []
 
     for columna in datos.columns:
 
-        nombre = (
-            normalizar_nombre_columna(
-                columna
-            )
+        nombre = normalizar_nombre_columna(
+            columna,
         )
 
-        nombre_interno = (
-            MAPA_COLUMNAS_EXCEL.get(
-                nombre,
-                nombre.replace(
-                    " ",
-                    "_"
-                )
-            )
+        nombre_interno = MAPA_COLUMNAS_EXCEL.get(
+            nombre,
+            nombre.replace(
+                " ",
+                "_",
+            ),
         )
 
         columnas.append(
-            nombre_interno
+            nombre_interno,
         )
 
     datos.columns = columnas
 
     faltan = [
         columna
-        for columna
-        in COLUMNAS_PLANILLA
-        if columna
-        not in datos.columns
+        for columna in COLUMNAS_PLANILLA
+        if columna not in datos.columns
     ]
 
     if faltan:
@@ -548,18 +463,15 @@ def leer_planilla(
         nombres_faltantes = [
             NOMBRES_COLUMNAS.get(
                 columna,
-                columna
+                columna,
             )
-            for columna
-            in faltan
+            for columna in faltan
         ]
 
         return (
             None,
             (
-                "A la hoja «"
-                f"{hoja}"
-                "» le faltan las columnas: "
+                f"A la hoja «{hoja}» le faltan las columnas: "
                 f"{', '.join(nombres_faltantes)}."
             ),
         )
@@ -567,19 +479,17 @@ def leer_planilla(
     datos = datos[
         COLUMNAS_PLANILLA
     ].astype(
-        object
+        object,
     )
 
     datos = datos.where(
-        pd.notna(
-            datos
-        ),
-        None
+        pd.notna(datos),
+        None,
     )
 
     return (
         datos.to_dict(
-            "records"
+            "records",
         ),
         None,
     )
@@ -590,17 +500,14 @@ def leer_planilla(
 # ============================================================
 
 def a_excel(
-    hojas: dict[
-        str,
-        pd.DataFrame
-    ]
+    hojas: dict[str, pd.DataFrame],
 ) -> bytes:
 
     buffer = BytesIO()
 
     with pd.ExcelWriter(
         buffer,
-        engine="openpyxl"
+        engine="openpyxl",
     ) as writer:
 
         for nombre, dataframe in hojas.items():
@@ -611,9 +518,7 @@ def a_excel(
                 index=False,
             )
 
-    return (
-        buffer.getvalue()
-    )
+    return buffer.getvalue()
 
 
 # ============================================================
@@ -624,19 +529,18 @@ def datos_ingreso_bd(
     fila: dict,
     *,
     id_cuota=None,
-    origen=None
+    origen=None,
 ) -> dict:
 
     return {
-
         "id_cliente":
             fila.get(
-                "id_cliente"
+                "id_cliente",
             ),
 
         "id_caso":
             fila.get(
-                "id_caso"
+                "id_caso",
             ),
 
         "id_cuota":
@@ -644,52 +548,52 @@ def datos_ingreso_bd(
                 id_cuota
                 if id_cuota is not None
                 else fila.get(
-                    "id_cuota"
+                    "id_cuota",
                 )
             ),
 
         "fecha_ingreso":
             fila.get(
-                "fecha_ingreso"
+                "fecha_ingreso",
             ),
 
         "concepto":
             fila.get(
-                "concepto"
+                "concepto",
             ),
 
         "monto":
             fila.get(
-                "monto"
+                "monto",
             ),
 
         "origen":
             (
                 origen
                 or fila.get(
-                    "origen"
+                    "origen",
                 )
                 or "google_sheets"
             ),
 
         "medio_pago":
             fila.get(
-                "medio_pago"
+                "medio_pago",
             ),
 
         "observaciones":
             fila.get(
-                "observaciones"
+                "observaciones",
             ),
 
         "tipo_gestion":
             fila.get(
-                "tipo_gestion"
+                "tipo_gestion",
             ),
 
         "materia":
             fila.get(
-                "materia"
+                "materia",
             ),
     }
 
@@ -699,42 +603,35 @@ def datos_ingreso_bd(
 # ============================================================
 
 def preparar_ingresos_planilla(
-    validas: list[dict]
-) -> tuple[
-    list[dict],
-    list
-]:
+    validas: list[dict],
+) -> tuple[list[dict], list]:
 
     ingresos_bd = []
     ids_cuota = []
 
     for fila in validas:
 
-        id_cuota = (
-            fila.get(
-                "id_cuota"
-            )
+        id_cuota = fila.get(
+            "id_cuota",
         )
 
         if (
             fila.get(
-                "_id_acuerdo"
+                "_id_acuerdo",
             )
             and fila.get(
-                "_numero_cuota"
+                "_numero_cuota",
             )
             and not id_cuota
         ):
 
-            cuota = (
-                db.obtener_cuota(
-                    fila[
-                        "_id_acuerdo"
-                    ],
-                    fila[
-                        "_numero_cuota"
-                    ],
-                )
+            cuota = db.obtener_cuota(
+                fila[
+                    "_id_acuerdo"
+                ],
+                fila[
+                    "_numero_cuota"
+                ],
             )
 
             if not cuota:
@@ -750,11 +647,9 @@ def preparar_ingresos_planilla(
                     )
                 )
 
-            id_cuota = (
-                cuota[
-                    "id_cuota"
-                ]
-            )
+            id_cuota = cuota[
+                "id_cuota"
+            ]
 
         ingreso = datos_ingreso_bd(
             fila,
@@ -763,13 +658,13 @@ def preparar_ingresos_planilla(
         )
 
         ingresos_bd.append(
-            ingreso
+            ingreso,
         )
 
         if id_cuota:
 
             ids_cuota.append(
-                id_cuota
+                id_cuota,
             )
 
     return (
@@ -798,7 +693,7 @@ t_carga, t_manual, t_hist = st.tabs(
 with t_carga:
 
     with st.container(
-        key="card_carga_ingresos"
+        key="card_carga_ingresos",
     ):
 
         st.markdown(
@@ -843,12 +738,10 @@ with t_carga:
 
             with open(
                 "plantilla/plantilla_ingresos.xlsx",
-                "rb"
+                "rb",
             ) as archivo_plantilla:
 
-                plantilla = (
-                    archivo_plantilla.read()
-                )
+                plantilla = archivo_plantilla.read()
 
             st.download_button(
                 "Descargar plantilla vacía",
@@ -885,20 +778,18 @@ with t_carga:
     if archivo is not None:
 
         clave = (
-            f"v7-{archivo.name}-{archivo.size}"
+            f"v8-{archivo.name}-{archivo.size}"
         )
 
         if (
             st.session_state.get(
-                "carga_clave"
+                "carga_clave",
             )
             != clave
         ):
 
-            filas, problema = (
-                leer_planilla(
-                    archivo
-                )
+            filas, problema = leer_planilla(
+                archivo,
             )
 
             st.session_state[
@@ -920,29 +811,24 @@ with t_carga:
 
             else:
 
-                ref = (
-                    db.referencias_planilla()
-                )
+                ref = db.referencias_planilla()
 
-                # --------------------------------------------
+                # ============================================
                 # CLIENTES ACTUALES
-                # --------------------------------------------
+                # ============================================
 
-                clientes_supabase = (
-                    db.leer(
-                        "cliente",
-                        (
-                            "id_cliente,"
-                            "rut,"
-                            "nombre_completo"
-                        )
-                    )
+                clientes_supabase = db.leer(
+                    "cliente",
+                    (
+                        "id_cliente,"
+                        "rut,"
+                        "nombre_completo"
+                    ),
                 )
 
                 ref[
                     "clientes"
                 ] = {
-
                     str(
                         cliente[
                             "rut"
@@ -954,8 +840,7 @@ with t_carga:
                             "id_cliente"
                         ]
 
-                    for cliente
-                    in clientes_supabase
+                    for cliente in clientes_supabase
 
                     if (
                         cliente.get(
@@ -970,26 +855,24 @@ with t_carga:
                 ref[
                     "nombres"
                 ] = {
-
                     cliente[
                         "id_cliente"
                     ]:
                         cliente.get(
                             "nombre_completo",
-                            ""
+                            "",
                         )
 
-                    for cliente
-                    in clientes_supabase
+                    for cliente in clientes_supabase
 
                     if cliente.get(
                         "id_cliente"
                     )
                 }
 
-                # --------------------------------------------
+                # ============================================
                 # VALIDAR
-                # --------------------------------------------
+                # ============================================
 
                 (
                     validas,
@@ -1001,9 +884,9 @@ with t_carga:
                     hoy,
                 )
 
-                # --------------------------------------------
-                # AGREGAR NOMBRE CLIENTE AL RESUMEN
-                # --------------------------------------------
+                # ============================================
+                # AGREGAR NOMBRE DEL CLIENTE
+                # ============================================
 
                 for fila in resumen:
 
@@ -1024,14 +907,13 @@ with t_carga:
                             "nombres"
                         ].get(
                             id_cliente,
-                            ""
+                            "",
                         )
                     )
 
                 st.session_state[
                     "carga"
                 ] = {
-
                     "validas":
                         validas,
 
@@ -1042,11 +924,9 @@ with t_carga:
                         resumen,
                 }
 
-        carga = (
-            st.session_state.get(
-                "carga",
-                {}
-            )
+        carga = st.session_state.get(
+            "carga",
+            {},
         )
 
         # ====================================================
@@ -1062,11 +942,11 @@ with t_carga:
             )
 
         # ====================================================
-        # SIN DATOS
+        # PLANILLA VACÍA
         # ====================================================
 
         elif not carga.get(
-            "resumen"
+            "resumen",
         ):
 
             st.warning(
@@ -1082,34 +962,25 @@ with t_carga:
 
         else:
 
-            validas = (
-                carga[
-                    "validas"
-                ]
-            )
+            validas = carga[
+                "validas"
+            ]
 
-            errores = (
-                carga[
-                    "errores"
-                ]
-            )
+            errores = carga[
+                "errores"
+            ]
 
-            resumen = (
-                carga[
-                    "resumen"
-                ]
-            )
+            resumen = carga[
+                "resumen"
+            ]
 
-            total_nuevas = (
-                len(
-                    validas
-                )
+            total_nuevas = len(
+                validas,
             )
 
             total_registradas = sum(
                 1
-                for fila
-                in resumen
+                for fila in resumen
                 if fila.get(
                     "estado"
                 )
@@ -1118,8 +989,7 @@ with t_carga:
 
             total_errores = sum(
                 1
-                for fila
-                in resumen
+                for fila in resumen
                 if fila.get(
                     "estado"
                 )
@@ -1130,92 +1000,45 @@ with t_carga:
                 fila[
                     "monto"
                 ]
-                for fila
-                in validas
+                for fila in validas
             )
 
             # =================================================
-            # KPI
+            # KPI - CORREGIDOS
             # =================================================
 
-            c1, c2, c3, c4 = (
-                st.columns(
-                    4
-                )
+            c1, c2, c3, c4 = st.columns(
+                4,
             )
 
             with c1:
 
-                st.markdown(
-                    f"""
-                    <div class="ingreso-kpi">
-                        <div class="ingreso-kpi-label">
-                            FILAS LEÍDAS
-                        </div>
-
-                        <div class="ingreso-kpi-value">
-                            {len(resumen)}
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
+                st.metric(
+                    label="FILAS LEÍDAS",
+                    value=len(
+                        resumen,
+                    ),
                 )
 
             with c2:
 
-                st.markdown(
-                    f"""
-                    <div class="ingreso-kpi">
-                        <div class="ingreso-kpi-label">
-                            NUEVAS
-                        </div>
-
-                        <div class="ingreso-kpi-value ingreso-kpi-new">
-                            {total_nuevas}
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
+                st.metric(
+                    label="NUEVAS",
+                    value=total_nuevas,
                 )
 
             with c3:
 
-                st.markdown(
-                    f"""
-                    <div class="ingreso-kpi">
-                        <div class="ingreso-kpi-label">
-                            YA REGISTRADAS
-                        </div>
-
-                        <div class="ingreso-kpi-value ingreso-kpi-existing">
-                            {total_registradas}
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
+                st.metric(
+                    label="YA REGISTRADAS",
+                    value=total_registradas,
                 )
 
             with c4:
 
-                clase_error = (
-                    "ingreso-kpi-value ingreso-kpi-error"
-                    if total_errores
-                    else "ingreso-kpi-value"
-                )
-
-                st.markdown(
-                    f"""
-                    <div class="ingreso-kpi">
-                        <div class="ingreso-kpi-label">
-                            CON ERROR
-                        </div>
-
-                        <div class="{clase_error}">
-                            {total_errores}
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
+                st.metric(
+                    label="CON ERROR",
+                    value=total_errores,
                 )
 
             # =================================================
@@ -1223,7 +1046,7 @@ with t_carga:
             # =================================================
 
             with st.container(
-                key="card_preview_ingresos"
+                key="card_preview_ingresos",
             ):
 
                 st.markdown(
@@ -1233,7 +1056,7 @@ with t_carga:
                     </div>
 
                     <div class="card-subtitle">
-                        Nueva = se puede guardar ·
+                        Nueva = se guardará ·
                         Ya registrada = se omite ·
                         Con error = requiere corrección.
                     </div>
@@ -1242,7 +1065,7 @@ with t_carga:
                 )
 
                 vista = pd.DataFrame(
-                    resumen
+                    resumen,
                 )
 
                 vista[
@@ -1250,7 +1073,13 @@ with t_carga:
                 ] = vista[
                     "fecha_ingreso"
                 ].map(
-                    ui.fecha_corta
+                    lambda valor: (
+                        ui.fecha_corta(
+                            valor,
+                        )
+                        if valor
+                        else ""
+                    )
                 )
 
                 vista[
@@ -1260,48 +1089,50 @@ with t_carga:
                 ].map(
                     lambda monto: (
                         ui.clp(
-                            monto
+                            monto,
                         )
                         if monto
                         else ""
                     )
                 )
 
-                # ---------------------------------------------
-                # NO MOSTRAMOS DETALLE
-                # ---------------------------------------------
+                # =============================================
+                # DETALLE NO SE MUESTRA
+                # =============================================
+
+                tabla_vista = vista[
+                    [
+                        "fila",
+                        "fecha_ingreso",
+                        "rut_cliente",
+                        "cliente",
+                        "monto",
+                        "estado",
+                    ]
+                ].rename(
+                    columns={
+                        "fila":
+                            "Fila",
+
+                        "fecha_ingreso":
+                            "Fecha",
+
+                        "rut_cliente":
+                            "RUT",
+
+                        "cliente":
+                            "Cliente",
+
+                        "monto":
+                            "Monto",
+
+                        "estado":
+                            "Resultado",
+                    }
+                )
 
                 st.dataframe(
-                    vista[
-                        [
-                            "fila",
-                            "fecha_ingreso",
-                            "rut_cliente",
-                            "cliente",
-                            "monto",
-                            "estado",
-                        ]
-                    ].rename(
-                        columns={
-                            "fila":
-                                "Fila",
-
-                            "fecha_ingreso":
-                                "Fecha",
-
-                            "rut_cliente":
-                                "RUT",
-
-                            "cliente":
-                                "Cliente",
-
-                            "monto":
-                                "Monto",
-
-                            "estado":
-                                "Resultado",
-                        }
-                    ),
+                    tabla_vista,
                     hide_index=True,
                     width="stretch",
                 )
@@ -1313,7 +1144,7 @@ with t_carga:
             if errores:
 
                 with st.container(
-                    key="card_errores_ingresos"
+                    key="card_errores_ingresos",
                 ):
 
                     st.markdown(
@@ -1331,12 +1162,12 @@ with t_carga:
                     )
 
                     reporte = pd.DataFrame(
-                        errores
+                        errores,
                     )
 
-                    # -----------------------------------------
-                    # NOMBRES AMIGABLES DE COLUMNAS
-                    # -----------------------------------------
+                    # =========================================
+                    # NOMBRES AMIGABLES
+                    # =========================================
 
                     reporte[
                         "columna"
@@ -1346,27 +1177,25 @@ with t_carga:
                         lambda columna: (
                             NOMBRES_COLUMNAS.get(
                                 columna,
-                                columna
+                                columna,
                             )
                         )
                     )
 
-                    reporte = (
-                        reporte.rename(
-                            columns={
-                                "fila":
-                                    "Fila",
+                    reporte = reporte.rename(
+                        columns={
+                            "fila":
+                                "Fila",
 
-                                "columna":
-                                    "Campo",
+                            "columna":
+                                "Campo",
 
-                                "valor":
-                                    "Valor",
+                            "valor":
+                                "Valor",
 
-                                "mensaje":
-                                    "Problema",
-                            }
-                        )
+                            "mensaje":
+                                "Problema",
+                        }
                     )
 
                     st.dataframe(
@@ -1396,20 +1225,18 @@ with t_carga:
 
             if st.session_state.get(
                 "carga_guardada",
-                False
+                False,
             ):
 
-                st.markdown(
-                    f"""
-                    <div class="success-box">
-                        {total_nuevas} ingreso{
-                            "s" if total_nuevas != 1 else ""
-                        } nuevo{
-                            "s" if total_nuevas != 1 else ""
-                        } fueron incorporados correctamente.
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
+                st.success(
+                    (
+                        f"{total_nuevas} ingreso"
+                        f"{'s' if total_nuevas != 1 else ''} "
+                        "nuevo"
+                        f"{'s' if total_nuevas != 1 else ''} "
+                        "fueron incorporados correctamente."
+                    ),
+                    icon=":material/check_circle:",
                 )
 
             # =================================================
@@ -1418,15 +1245,16 @@ with t_carga:
 
             elif validas:
 
+                texto_boton = (
+                    f"Guardar {total_nuevas} "
+                    f"ingreso"
+                    f"{'s' if total_nuevas != 1 else ''} "
+                    f"nuevo"
+                    f"{'s' if total_nuevas != 1 else ''}"
+                )
+
                 if st.button(
-                    (
-                        f"Guardar "
-                        f"{total_nuevas} "
-                        f"ingreso"
-                        f"{'s' if total_nuevas != 1 else ''} "
-                        f"nuevo"
-                        f"{'s' if total_nuevas != 1 else ''}"
-                    ),
+                    texto_boton,
                     type="primary",
                     icon=":material/check_circle:",
                 ):
@@ -1436,35 +1264,35 @@ with t_carga:
                         (
                             ingresos_bd,
                             ids_cuota,
-                        ) = (
-                            preparar_ingresos_planilla(
-                                validas
-                            )
+                        ) = preparar_ingresos_planilla(
+                            validas,
                         )
 
-                        # -------------------------------------
-                        # GUARDAR
-                        # -------------------------------------
+                        # =====================================
+                        # GUARDAR INGRESOS
+                        # =====================================
 
                         db.insertar(
                             "ingreso",
-                            ingresos_bd
+                            ingresos_bd,
                         )
 
-                        # -------------------------------------
-                        # ACTUALIZAR CUOTAS
-                        # -------------------------------------
+                        # =====================================
+                        # ACTUALIZAR ESTADOS DE CUOTAS
+                        # =====================================
 
-                        db.sincronizar_estado_cuotas(
-                            ids_cuota
-                        )
+                        if ids_cuota:
+
+                            db.sincronizar_estado_cuotas(
+                                ids_cuota,
+                            )
 
                     except Exception as e:
 
                         st.error(
                             (
                                 db.mensaje_error(
-                                    e
+                                    e,
                                 )
                                 + " La carga no pudo completarse."
                             )
@@ -1478,7 +1306,11 @@ with t_carga:
 
                         mensaje = (
                             f"Se guardaron "
-                            f"{total_nuevas} ingresos nuevos "
+                            f"{total_nuevas} "
+                            f"ingreso"
+                            f"{'s' if total_nuevas != 1 else ''} "
+                            f"nuevo"
+                            f"{'s' if total_nuevas != 1 else ''} "
                             f"por {ui.clp(monto_nuevo)}."
                         )
 
@@ -1503,7 +1335,7 @@ with t_carga:
                             )
 
                         st.success(
-                            mensaje
+                            mensaje,
                         )
 
                         st.rerun()
@@ -1528,7 +1360,25 @@ with t_carga:
                 )
 
             # =================================================
-            # SOLO HAY ERRORES
+            # REGISTRADOS + ERRORES
+            # =================================================
+
+            elif (
+                total_registradas > 0
+                and total_errores > 0
+            ):
+
+                st.warning(
+                    (
+                        "No hay ingresos nuevos para guardar. "
+                        f"{total_registradas} ya están registrados "
+                        f"y {total_errores} requieren corrección."
+                    ),
+                    icon=":material/warning:",
+                )
+
+            # =================================================
+            # SOLO ERRORES
             # =================================================
 
             elif total_errores > 0:
@@ -1550,7 +1400,7 @@ with t_carga:
 with t_manual:
 
     with st.container(
-        key="card_manual_ingresos"
+        key="card_manual_ingresos",
     ):
 
         st.markdown(
@@ -1578,12 +1428,9 @@ with t_manual:
             unsafe_allow_html=True,
         )
 
-        ref = (
-            db.referencias_planilla()
-        )
+        ref = db.referencias_planilla()
 
         opciones_clientes = {
-
             (
                 f"{ref['nombres'][id_cliente]} · {rut}"
             ):
@@ -1603,7 +1450,7 @@ with t_manual:
             cliente = st.selectbox(
                 "Cliente *",
                 sorted(
-                    opciones_clientes
+                    opciones_clientes,
                 ),
                 index=None,
                 placeholder=(
@@ -1611,10 +1458,8 @@ with t_manual:
                 ),
             )
 
-            c1, c2, c3 = (
-                st.columns(
-                    3
-                )
+            c1, c2, c3 = st.columns(
+                3,
             )
 
             fecha = c1.date_input(
@@ -1670,23 +1515,19 @@ with t_manual:
                 placeholder="Opcional · AC_001",
             )
 
-            numero_cuota = (
-                c3.number_input(
-                    "Número de cuota",
-                    min_value=1,
-                    step=1,
-                    value=None,
-                    placeholder="Opcional",
-                )
+            numero_cuota = c3.number_input(
+                "Número de cuota",
+                min_value=1,
+                step=1,
+                value=None,
+                placeholder="Opcional",
             )
 
-            observaciones = (
-                st.text_input(
-                    "Observaciones",
-                    placeholder=(
-                        "Información adicional"
-                    ),
-                )
+            observaciones = st.text_input(
+                "Observaciones",
+                placeholder=(
+                    "Información adicional"
+                ),
             )
 
             guardar_manual = (
@@ -1703,13 +1544,12 @@ with t_manual:
         if guardar_manual:
 
             fila = {
-
                 "fecha_ingreso":
                     fecha,
 
                 "rut_cliente":
                     opciones_clientes.get(
-                        cliente
+                        cliente,
                     ),
 
                 "materia":
@@ -1755,9 +1595,9 @@ with t_manual:
                 hoy,
             )
 
-            # -----------------------------------------------
+            # ================================================
             # ERROR REAL
-            # -----------------------------------------------
+            # ================================================
 
             if errores:
 
@@ -1777,14 +1617,13 @@ with t_manual:
                             ],
                         )
 
-                        for error
-                        in errores
+                        for error in errores
                     ]
                 )
 
-            # -----------------------------------------------
-            # YA EXISTE
-            # -----------------------------------------------
+            # ================================================
+            # YA REGISTRADO
+            # ================================================
 
             elif not validas:
 
@@ -1796,21 +1635,19 @@ with t_manual:
                     icon=":material/info:",
                 )
 
-            # -----------------------------------------------
+            # ================================================
             # NUEVO
-            # -----------------------------------------------
+            # ================================================
 
             else:
 
                 try:
 
-                    datos = (
-                        datos_ingreso_bd(
-                            validas[
-                                0
-                            ],
-                            origen="manual",
-                        )
+                    datos = datos_ingreso_bd(
+                        validas[
+                            0
+                        ],
+                        origen="manual",
                     )
 
                     db.insertar(
@@ -1845,7 +1682,7 @@ with t_manual:
 
                     st.error(
                         db.mensaje_error(
-                            e
+                            e,
                         )
                     )
 
@@ -1857,7 +1694,7 @@ with t_manual:
 with t_hist:
 
     with st.container(
-        key="card_historial_ingresos"
+        key="card_historial_ingresos",
     ):
 
         st.markdown(
@@ -1885,16 +1722,14 @@ with t_hist:
             desc=True,
         )
 
-        c1, c2 = (
-            st.columns(
-                2
-            )
+        c1, c2 = st.columns(
+            2,
         )
 
         desde = c1.date_input(
             "Desde",
             hoy.replace(
-                day=1
+                day=1,
             ),
             format="DD-MM-YYYY",
             key="h_desde",
@@ -1920,8 +1755,7 @@ with t_hist:
 
             visibles = [
                 ingreso
-                for ingreso
-                in ingresos
+                for ingreso in ingresos
                 if (
                     desde
                     <= ui.a_date(
@@ -1937,27 +1771,24 @@ with t_hist:
                 ingreso[
                     "monto"
                 ]
-                for ingreso
-                in visibles
+                for ingreso in visibles
             )
 
-            c1, c2 = (
-                st.columns(
-                    2
-                )
+            c1, c2 = st.columns(
+                2,
             )
 
             c1.metric(
                 "Total del período",
                 ui.clp(
-                    total_periodo
+                    total_periodo,
                 ),
             )
 
             c2.metric(
                 "Ingresos registrados",
                 len(
-                    visibles
+                    visibles,
                 ),
             )
 
@@ -1991,7 +1822,7 @@ with t_hist:
                         "cliente":
                             cliente_data.get(
                                 "nombre_completo",
-                                ""
+                                "",
                             ),
 
                         "rol":
@@ -2005,39 +1836,39 @@ with t_hist:
                         "materia":
                             ingreso.get(
                                 "materia",
-                                ""
+                                "",
                             ),
 
                         "gestion":
                             ingreso.get(
                                 "tipo_gestion",
-                                ""
+                                "",
                             ),
 
                         "concepto":
                             ingreso.get(
                                 "concepto",
-                                ""
+                                "",
                             ),
 
                         "monto":
                             ui.clp(
                                 ingreso.get(
                                     "monto",
-                                    0
+                                    0,
                                 )
                             ),
 
                         "medio":
                             ingreso.get(
                                 "medio_pago",
-                                ""
+                                "",
                             ),
 
                         "origen":
                             ingreso.get(
                                 "origen",
-                                ""
+                                "",
                             ),
                     }
                 )
