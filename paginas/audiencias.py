@@ -1,7 +1,10 @@
 import calendar
+import json
+import re
 from datetime import date
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from lib import db, ui
 from lib.validaciones import (
@@ -71,15 +74,139 @@ def mes_siguiente(fecha):
 
 
 # ============================================================
-# MENSAJE PARA ENVIAR AL CLIENTE
+# COPIAR INFORMACIÓN DEL EVENTO
 # ============================================================
+
+def boton_copiar(
+    texto: str,
+    clave: str
+):
+    """
+    Muestra solo el botón pequeño con icono de copiar.
+    El mensaje queda oculto.
+    """
+
+    texto_js = json.dumps(
+        texto,
+        ensure_ascii=False
+    )
+
+    clave_limpia = re.sub(
+        r"[^A-Za-z0-9_]",
+        "_",
+        str(clave)
+    )
+
+    components.html(
+        f"""
+        <div style="
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            height:42px;
+        ">
+            <button
+                id="copy_{clave_limpia}"
+                title="Copiar información"
+                aria-label="Copiar información"
+                onclick="copiar_{clave_limpia}()"
+                style="
+                    width:40px;
+                    height:40px;
+                    border:1px solid #E4E7EC;
+                    border-radius:9px;
+                    background:#FFFFFF;
+                    cursor:pointer;
+                    display:flex;
+                    align-items:center;
+                    justify-content:center;
+                    box-shadow:0 1px 3px rgba(16,24,40,.08);
+                    padding:0;
+                "
+            >
+                <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <rect
+                        x="8"
+                        y="8"
+                        width="10"
+                        height="11"
+                        rx="2"
+                        stroke="#667085"
+                        stroke-width="1.7"
+                    />
+                    <path
+                        d="M15 8V6C15 4.89543 14.1046 4 13 4H6C4.89543 4 4 4.89543 4 6V14C4 15.1046 4.89543 16 6 16H8"
+                        stroke="#667085"
+                        stroke-width="1.7"
+                        stroke-linecap="round"
+                    />
+                </svg>
+            </button>
+        </div>
+
+        <script>
+            async function copiar_{clave_limpia}() {{
+
+                const texto = {texto_js};
+
+                try {{
+
+                    await navigator.clipboard.writeText(texto);
+
+                }} catch (error) {{
+
+                    const area =
+                        document.createElement("textarea");
+
+                    area.value = texto;
+
+                    area.style.position = "fixed";
+                    area.style.opacity = "0";
+
+                    document.body.appendChild(area);
+
+                    area.focus();
+                    area.select();
+
+                    document.execCommand("copy");
+
+                    document.body.removeChild(area);
+                }}
+
+                const boton =
+                    document.getElementById(
+                        "copy_{clave_limpia}"
+                    );
+
+                boton.style.background = "#ECFDF3";
+                boton.style.borderColor = "#ABEFC6";
+
+                setTimeout(() => {{
+
+                    boton.style.background = "#FFFFFF";
+                    boton.style.borderColor = "#E4E7EC";
+
+                }}, 900);
+            }}
+        </script>
+        """,
+        height=44,
+        width=52
+    )
+
 
 def texto_evento_cliente(
     evento: dict
 ) -> str:
     """
-    Genera un texto completo listo para copiar
-    y enviar al cliente.
+    Genera el mensaje completo que se copia
+    al portapapeles.
     """
 
     caso = (
@@ -96,7 +223,6 @@ def texto_evento_cliente(
         or {}
     )
 
-
     cliente = (
         cliente_data.get(
             "nombre_completo"
@@ -104,14 +230,12 @@ def texto_evento_cliente(
         or "cliente"
     )
 
-
     rol = (
         caso.get(
             "rol_causa"
         )
         or "Sin rol asociado"
     )
-
 
     tipo = (
         str(
@@ -127,20 +251,17 @@ def texto_evento_cliente(
         .capitalize()
     )
 
-
     fecha_evento = ui.fecha_corta(
         evento.get(
             "fecha"
         )
     )
 
-
     hora_evento = ui.hora(
         evento.get(
             "hora"
         )
     )
-
 
     modalidad = (
         str(
@@ -153,7 +274,6 @@ def texto_evento_cliente(
         .capitalize()
     )
 
-
     lugar = (
         evento.get(
             "lugar"
@@ -161,14 +281,12 @@ def texto_evento_cliente(
         or ""
     ).strip()
 
-
     acceso = (
         evento.get(
             "enlace"
         )
         or ""
     ).strip()
-
 
     descripcion = (
         evento.get(
@@ -225,10 +343,7 @@ def texto_evento_cliente(
         lineas.extend(
             [
                 "",
-                (
-                    "Descripción: "
-                    f"{descripcion}"
-                ),
+                f"Descripción: {descripcion}",
             ]
         )
 
@@ -236,7 +351,8 @@ def texto_evento_cliente(
     lineas.extend(
         [
             "",
-            "Saludos.",
+            "Saludos,",
+            "NU Abogados",
         ]
     )
 
@@ -308,13 +424,15 @@ section[data-testid="stSidebar"] a:hover {
 
 
 /* =========================================================
-   CONTENIDO
+   CONTENIDO PRINCIPAL
    ========================================================= */
 
 .block-container {
     max-width: 1500px;
+
     padding-top: 65px;
     padding-bottom: 50px;
+
     padding-left: 38px;
     padding-right: 38px;
 }
@@ -326,24 +444,35 @@ section[data-testid="stSidebar"] a:hover {
 
 .page-eyebrow {
     color: #667085;
+
     font-size: 12px;
+
     font-weight: 700;
+
     letter-spacing: 1.2px;
+
     margin-bottom: 7px;
 }
 
 .page-title {
     color: #101828;
+
     font-size: 36px;
+
     line-height: 1.15;
+
     font-weight: 800;
+
     margin-bottom: 7px;
 }
 
 .page-description {
     color: #667085;
+
     font-size: 14px;
+
     line-height: 1.6;
+
     margin-bottom: 24px;
 }
 
@@ -354,30 +483,41 @@ section[data-testid="stSidebar"] a:hover {
 
 .st-key-evento_calendario,
 .st-key-evento_detalle,
-.st-key-evento_compartir,
 .st-key-evento_estado,
 .st-key-evento_registro {
     background: #FFFFFF;
+
     border: 1px solid #E4E7EC;
+
     border-radius: 16px;
+
     padding: 22px 24px;
+
     box-shadow:
         0 4px 14px rgba(16,24,40,0.035);
+
     margin-bottom: 20px;
 }
 
 .card-title {
     color: #101828;
+
     font-size: 18px;
+
     font-weight: 800;
+
     line-height: 1.3;
+
     margin-bottom: 4px;
 }
 
 .card-subtitle {
     color: #98A2B3;
+
     font-size: 12px;
+
     line-height: 1.5;
+
     margin-bottom: 16px;
 }
 
@@ -388,43 +528,64 @@ section[data-testid="stSidebar"] a:hover {
 
 .calendar-month-title {
     text-align: center;
+
     color: #12263F;
+
     font-size: 20px;
+
     font-weight: 800;
+
     padding-top: 7px;
 }
 
 .calendar-weekday {
     text-align: center;
+
     color: #667085;
+
     font-size: 12px;
+
     font-weight: 700;
+
     padding: 8px 0;
 }
 
 .st-key-evento_calendario div[data-testid="stButton"] button {
     width: 100%;
+
     min-height: 58px;
+
     border-radius: 10px;
+
     font-size: 13px;
+
     font-weight: 700;
 }
 
 
 /* =========================================================
-   AVISOS
+   AVISO
    ========================================================= */
 
 .event-note {
     background: #F7F9FC;
+
     border: 1px solid #E4E7EC;
+
     border-left: 4px solid #D4AF6A;
+
     border-radius: 12px;
+
     padding: 13px 15px;
+
     color: #667085;
+
     font-size: 13px;
+
     line-height: 1.6;
+
     margin-top: 16px;
+
     margin-bottom: 18px;
 }
 
@@ -435,6 +596,7 @@ section[data-testid="stSidebar"] a:hover {
 
 div[data-testid="stForm"] {
     border: none;
+
     padding: 0;
 }
 
@@ -442,6 +604,7 @@ div[data-testid="stTextInput"] input,
 div[data-testid="stDateInput"] input,
 div[data-testid="stTimeInput"] input {
     border-radius: 10px !important;
+
     border: 1px solid #D0D5DD !important;
 }
 
@@ -452,6 +615,7 @@ div[data-testid="stMultiSelect"] > div > div {
 
 div[data-testid="stTextArea"] textarea {
     border-radius: 10px !important;
+
     border: 1px solid #D0D5DD !important;
 }
 
@@ -462,15 +626,22 @@ div[data-testid="stTextArea"] textarea {
 
 div[data-testid="stFormSubmitButton"] button {
     background: #12263F !important;
+
     color: #FFFFFF !important;
+
     border: none !important;
+
     border-radius: 10px !important;
+
     min-height: 44px;
+
     font-weight: 700 !important;
 }
 
 div[data-testid="stFormSubmitButton"] button:hover {
     background: #1A385C !important;
+
+    color: #FFFFFF !important;
 }
 
 
@@ -582,6 +753,10 @@ with t_calendario:
         )
 
 
+        # ====================================================
+        # NAVEGACIÓN DEL MES
+        # ====================================================
+
         nav1, nav2, nav3 = st.columns(
             [1, 3, 1]
         )
@@ -656,6 +831,10 @@ with t_calendario:
         st.write("")
 
 
+        # ====================================================
+        # NOMBRES DE LOS DÍAS
+        # ====================================================
+
         nombres_dias = [
             "Lun",
             "Mar",
@@ -687,6 +866,10 @@ with t_calendario:
                     unsafe_allow_html=True
                 )
 
+
+        # ====================================================
+        # MATRIZ DEL MES
+        # ====================================================
 
         calendario = calendar.Calendar(
             firstweekday=0
@@ -731,7 +914,7 @@ with t_calendario:
                         continue
 
 
-                    eventos_dia_cal = [
+                    eventos_dia_calendario = [
                         e
                         for e in eventos
                         if ui.a_date(
@@ -743,7 +926,7 @@ with t_calendario:
 
 
                     cantidad = len(
-                        eventos_dia_cal
+                        eventos_dia_calendario
                     )
 
 
@@ -853,28 +1036,35 @@ with t_calendario:
                         ),
 
                     "tipo":
-                        e[
-                            "tipo_evento"
-                        ].replace(
-                            "_",
-                            " "
+                        (
+                            e[
+                                "tipo_evento"
+                            ]
+                            .replace(
+                                "_",
+                                " "
+                            )
                         ),
 
                     "rol":
-                        e[
-                            "caso"
-                        ][
-                            "rol_causa"
-                        ],
+                        (
+                            e[
+                                "caso"
+                            ][
+                                "rol_causa"
+                            ]
+                        ),
 
                     "cliente":
-                        e[
-                            "caso"
-                        ][
-                            "cliente"
-                        ][
-                            "nombre_completo"
-                        ],
+                        (
+                            e[
+                                "caso"
+                            ][
+                                "cliente"
+                            ][
+                                "nombre_completo"
+                            ]
+                        ),
 
                     "modalidad":
                         (
@@ -896,9 +1086,11 @@ with t_calendario:
                         ),
 
                     "estado":
-                        e[
-                            "estado"
-                        ],
+                        (
+                            e[
+                                "estado"
+                            ]
+                        ),
                 }
 
                 for e
@@ -933,88 +1125,97 @@ with t_calendario:
         )
 
 
-    # ========================================================
-    # INFORMACIÓN PARA ENVIAR AL CLIENTE
-    # ========================================================
+        # ====================================================
+        # COPIAR INFORMACIÓN PARA EL CLIENTE
+        # ====================================================
 
-    if eventos_dia:
-
-        with st.container(
-            key="evento_compartir"
-        ):
-
-            st.markdown(
-                """
-                <div class="card-title">
-                    Información para enviar al cliente
-                </div>
-
-                <div class="card-subtitle">
-                    Selecciona un evento y copia todo el mensaje
-                    para enviarlo por WhatsApp, correo u otro medio.
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-
-            opciones_compartir = {
-                (
-                    f"{ui.hora(e['hora'])}"
-                    f" · "
-                    f"{e['tipo_evento'].replace('_', ' ').capitalize()}"
-                    f" · "
-                    f"{e['caso']['rol_causa']}"
-                    f" · "
-                    f"{e['caso']['cliente']['nombre_completo']}"
-                ):
-                    e
-
-                for e
-                in eventos_dia
-            }
-
-
-            seleccion_compartir = (
-                st.selectbox(
-                    "Evento para compartir",
-                    list(
-                        opciones_compartir
-                    ),
-                    key=(
-                        "evento_para_compartir"
-                    )
-                )
-            )
-
-
-            evento_compartir = (
-                opciones_compartir[
-                    seleccion_compartir
-                ]
-            )
-
-
-            mensaje_cliente = (
-                texto_evento_cliente(
-                    evento_compartir
-                )
-            )
-
+        if eventos_dia:
 
             st.caption(
-                (
-                    "Presiona el icono de copiar "
-                    "del recuadro y pega el mensaje "
-                    "directamente en WhatsApp o correo."
+                "Copiar información para enviar al cliente"
+            )
+
+
+            for evento in eventos_dia:
+
+                caso_evento = (
+                    evento.get(
+                        "caso"
+                    )
+                    or {}
                 )
-            )
+
+                cliente_evento = (
+                    caso_evento.get(
+                        "cliente"
+                    )
+                    or {}
+                )
+
+                nombre_cliente = (
+                    cliente_evento.get(
+                        "nombre_completo"
+                    )
+                    or "Cliente"
+                )
+
+                tipo_evento = (
+                    str(
+                        evento.get(
+                            "tipo_evento"
+                        )
+                        or "evento"
+                    )
+                    .replace(
+                        "_",
+                        " "
+                    )
+                    .capitalize()
+                )
+
+                hora_evento = ui.hora(
+                    evento.get(
+                        "hora"
+                    )
+                )
+
+                hora_mostrar = (
+                    hora_evento
+                    or "Sin hora"
+                )
 
 
-            st.code(
-                mensaje_cliente,
-                language=None
-            )
+                (
+                    col_info,
+                    col_copiar,
+                ) = st.columns(
+                    [12, 1],
+                    vertical_alignment="center"
+                )
+
+
+                with col_info:
+
+                    st.caption(
+                        (
+                            f"{hora_mostrar} · "
+                            f"{tipo_evento} · "
+                            f"{nombre_cliente}"
+                        )
+                    )
+
+
+                with col_copiar:
+
+                    boton_copiar(
+                        texto_evento_cliente(
+                            evento
+                        ),
+                        (
+                            "evento_"
+                            f"{evento['id_evento']}"
+                        )
+                    )
 
 
     # ========================================================
@@ -1168,6 +1369,10 @@ with t_nuevo:
 
         else:
 
+            # =================================================
+            # CAMPOS QUE MODIFICAN EL FORMULARIO
+            # =================================================
+
             c1, c2 = st.columns(
                 2
             )
@@ -1198,6 +1403,10 @@ with t_nuevo:
                 )
             )
 
+
+            # =================================================
+            # FORMULARIO
+            # =================================================
 
             with st.form(
                 "evento",
@@ -1257,7 +1466,7 @@ with t_nuevo:
                     ),
                     help=(
                         "Si el evento es online, también puedes "
-                        "indicar el tribunal o referencia del evento."
+                        "indicar el tribunal o una referencia."
                     )
                 )
 
@@ -1285,9 +1494,8 @@ with t_nuevo:
                         != "online"
                     ),
                     help=(
-                        "Puedes ingresar un enlace, "
-                        "ID de reunión, código, clave "
-                        "o instrucciones de acceso."
+                        "Puedes ingresar un enlace, ID de reunión, "
+                        "código, clave o instrucciones de acceso."
                     )
                 )
 
@@ -1295,8 +1503,8 @@ with t_nuevo:
                 desc = st.text_area(
                     "Descripción",
                     placeholder=(
-                        "Ej.: Audiencia preparatoria. "
-                        "Presentarse 15 minutos antes..."
+                        "Información adicional "
+                        "del evento..."
                     )
                 )
 
@@ -1308,6 +1516,10 @@ with t_nuevo:
                     )
                 )
 
+
+            # =================================================
+            # GUARDAR
+            # =================================================
 
             if guardar:
 
@@ -1392,7 +1604,7 @@ with t_nuevo:
                         st.success(
                             (
                                 f"{tipo.replace('_', ' ').capitalize()} "
-                                "registrada para el "
+                                f"registrada para el "
                                 f"{ui.fecha_larga(fecha)}. "
                                 "Ya aparecerá en el calendario "
                                 "y en el panel principal."
