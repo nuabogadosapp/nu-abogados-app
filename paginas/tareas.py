@@ -17,6 +17,16 @@ fin_7_dias = hoy + timedelta(days=7)
 
 
 # ============================================================
+# MENSAJE PERSISTENTE
+# ============================================================
+
+mensaje_tarea = st.session_state.pop(
+    "mensaje_tarea",
+    None
+)
+
+
+# ============================================================
 # ESTILOS
 # ============================================================
 
@@ -53,7 +63,7 @@ section[data-testid="stSidebar"] a {
 }
 
 
-/* Mantener correctamente los íconos de Streamlit */
+/* Mantener los íconos de Streamlit */
 
 section[data-testid="stSidebar"]
 [data-testid="stIconMaterial"] {
@@ -73,11 +83,13 @@ section[data-testid="stSidebar"]
     font-size: 20px !important;
 
     line-height: 1 !important;
-
     letter-spacing: normal !important;
     text-transform: none !important;
 
     white-space: nowrap !important;
+    word-wrap: normal !important;
+
+    direction: ltr !important;
 
     -webkit-font-feature-settings:
         'liga' !important;
@@ -355,8 +367,19 @@ st.markdown(
         el seguimiento de cada cliente y evitar atrasos.
     </div>
     """,
-    unsafe_allow_html=True,
+    unsafe_allow_html=True
 )
+
+
+# ============================================================
+# MOSTRAR MENSAJE DESPUÉS DEL RERUN
+# ============================================================
+
+if mensaje_tarea:
+
+    st.success(
+        mensaje_tarea
+    )
 
 
 # ============================================================
@@ -372,7 +395,7 @@ tareas = db.leer(
         "estado,"
         "cliente(nombre_completo,rut)"
     ),
-    orden="fecha_limite",
+    orden="fecha_limite"
 )
 
 
@@ -383,14 +406,18 @@ tareas = db.leer(
 pendientes = [
     t
     for t in tareas
-    if t.get("estado") == "pendiente"
+    if t.get(
+        "estado"
+    ) == "pendiente"
 ]
 
 
 hechas = [
     t
     for t in tareas
-    if t.get("estado") == "hecha"
+    if t.get(
+        "estado"
+    ) == "hecha"
 ]
 
 
@@ -398,9 +425,13 @@ atrasadas = [
     t
     for t in pendientes
     if (
-        t.get("fecha_limite")
+        t.get(
+            "fecha_limite"
+        )
         and ui.a_date(
-            t["fecha_limite"]
+            t[
+                "fecha_limite"
+            ]
         ) < hoy
     )
 ]
@@ -410,9 +441,13 @@ vencen_hoy = [
     t
     for t in pendientes
     if (
-        t.get("fecha_limite")
+        t.get(
+            "fecha_limite"
+        )
         and ui.a_date(
-            t["fecha_limite"]
+            t[
+                "fecha_limite"
+            ]
         ) == hoy
     )
 ]
@@ -422,9 +457,13 @@ vencen_manana = [
     t
     for t in pendientes
     if (
-        t.get("fecha_limite")
+        t.get(
+            "fecha_limite"
+        )
         and ui.a_date(
-            t["fecha_limite"]
+            t[
+                "fecha_limite"
+            ]
         ) == manana
     )
 ]
@@ -434,10 +473,14 @@ proximos_7 = [
     t
     for t in pendientes
     if (
-        t.get("fecha_limite")
+        t.get(
+            "fecha_limite"
+        )
         and hoy
         <= ui.a_date(
-            t["fecha_limite"]
+            t[
+                "fecha_limite"
+            ]
         )
         <= fin_7_dias
     )
@@ -494,7 +537,7 @@ k5.metric(
 
 
 # ============================================================
-# ALERTAS
+# AVISOS
 # ============================================================
 
 if atrasadas:
@@ -508,7 +551,7 @@ if atrasadas:
             'Estas tareas requieren revisión prioritaria.'
             '</div>'
         ),
-        unsafe_allow_html=True,
+        unsafe_allow_html=True
     )
 
 
@@ -522,7 +565,7 @@ elif vencen_hoy:
             'Revísala antes de finalizar la jornada.'
             '</div>'
         ),
-        unsafe_allow_html=True,
+        unsafe_allow_html=True
     )
 
 
@@ -545,7 +588,7 @@ t_lista, t_nueva = st.tabs(
 with t_lista:
 
     # ========================================================
-    # PRIORIDAD INMEDIATA
+    # PRIORIDAD
     # ========================================================
 
     tareas_prioritarias = (
@@ -561,13 +604,15 @@ with t_lista:
             tareas_prioritarias,
             key=lambda t: (
                 ui.a_date(
-                    t["fecha_limite"]
+                    t[
+                        "fecha_limite"
+                    ]
                 )
                 if t.get(
                     "fecha_limite"
                 )
                 else date.max
-            ),
+            )
         )
 
 
@@ -586,7 +631,7 @@ with t_lista:
                     entre hoy y mañana.
                 </div>
                 """,
-                unsafe_allow_html=True,
+                unsafe_allow_html=True
             )
 
 
@@ -677,7 +722,7 @@ with t_lista:
                 },
                 vacio=(
                     "No existen tareas prioritarias."
-                ),
+                )
             )
 
 
@@ -700,13 +745,9 @@ with t_lista:
                 asociados a los clientes.
             </div>
             """,
-            unsafe_allow_html=True,
+            unsafe_allow_html=True
         )
 
-
-        # ====================================================
-        # FILTROS
-        # ====================================================
 
         c1, c2, c3 = st.columns(
             [
@@ -721,7 +762,7 @@ with t_lista:
             "Buscar",
             placeholder=(
                 "Tarea o nombre del cliente"
-            ),
+            )
         )
 
 
@@ -731,7 +772,7 @@ with t_lista:
                 "Pendientes",
                 "Hechas",
                 "Todas",
-            ],
+            ]
         )
 
 
@@ -744,12 +785,12 @@ with t_lista:
                 "Mañana",
                 "Próximos 7 días",
                 "Sin fecha",
-            ],
+            ]
         )
 
 
         # ====================================================
-        # FILTRAR
+        # FILTROS
         # ====================================================
 
         visibles = []
@@ -761,10 +802,6 @@ with t_lista:
                 "estado"
             )
 
-
-            # ------------------------------------------------
-            # ESTADO
-            # ------------------------------------------------
 
             if (
                 estado_filtro
@@ -786,10 +823,6 @@ with t_lista:
                 continue
 
 
-            # ------------------------------------------------
-            # FECHA
-            # ------------------------------------------------
-
             fecha_limite = None
 
 
@@ -806,10 +839,7 @@ with t_lista:
                 )
 
 
-            if (
-                plazo_filtro
-                == "Atrasadas"
-            ):
+            if plazo_filtro == "Atrasadas":
 
                 if not (
                     estado
@@ -822,36 +852,21 @@ with t_lista:
                     continue
 
 
-            elif (
-                plazo_filtro
-                == "Hoy"
-            ):
+            elif plazo_filtro == "Hoy":
 
-                if (
-                    fecha_limite
-                    != hoy
-                ):
+                if fecha_limite != hoy:
 
                     continue
 
 
-            elif (
-                plazo_filtro
-                == "Mañana"
-            ):
+            elif plazo_filtro == "Mañana":
 
-                if (
-                    fecha_limite
-                    != manana
-                ):
+                if fecha_limite != manana:
 
                     continue
 
 
-            elif (
-                plazo_filtro
-                == "Próximos 7 días"
-            ):
+            elif plazo_filtro == "Próximos 7 días":
 
                 if not (
                     fecha_limite
@@ -863,19 +878,12 @@ with t_lista:
                     continue
 
 
-            elif (
-                plazo_filtro
-                == "Sin fecha"
-            ):
+            elif plazo_filtro == "Sin fecha":
 
                 if fecha_limite:
 
                     continue
 
-
-            # ------------------------------------------------
-            # BÚSQUEDA
-            # ------------------------------------------------
 
             if buscar:
 
@@ -908,10 +916,8 @@ with t_lista:
 
 
                 if not (
-                    texto
-                    in descripcion
-                    or texto
-                    in cliente
+                    texto in descripcion
+                    or texto in cliente
                 ):
 
                     continue
@@ -944,10 +950,6 @@ with t_lista:
             )
 
 
-            # ------------------------------------------------
-            # SITUACIÓN
-            # ------------------------------------------------
-
             if (
                 tarea.get(
                     "estado"
@@ -971,20 +973,14 @@ with t_lista:
                 )
 
 
-            elif (
-                fecha_limite
-                == hoy
-            ):
+            elif fecha_limite == hoy:
 
                 situacion = (
                     "Vence hoy"
                 )
 
 
-            elif (
-                fecha_limite
-                == manana
-            ):
+            elif fecha_limite == manana:
 
                 situacion = (
                     "Vence mañana"
@@ -1084,7 +1080,7 @@ with t_lista:
                 },
                 vacio=(
                     "Sin tareas."
-                ),
+                )
             )
 
 
@@ -1093,6 +1089,7 @@ with t_lista:
             st.markdown(
                 """
                 <div class="no-results">
+
                     <div class="no-results-title">
                         No se encontraron tareas
                     </div>
@@ -1101,9 +1098,10 @@ with t_lista:
                         Cambie los filtros o realice
                         otra búsqueda.
                     </div>
+
                 </div>
                 """,
-                unsafe_allow_html=True,
+                unsafe_allow_html=True
             )
 
 
@@ -1128,7 +1126,7 @@ with t_lista:
                     o completada.
                 </div>
                 """,
-                unsafe_allow_html=True,
+                unsafe_allow_html=True
             )
 
 
@@ -1178,7 +1176,7 @@ with t_lista:
                         "Tarea",
                         list(
                             etiquetas
-                        ),
+                        )
                     )
                 )
 
@@ -1220,10 +1218,9 @@ with t_lista:
                         index=indice,
                         format_func=lambda e: (
                             "Pendiente"
-                            if e
-                            == "pendiente"
+                            if e == "pendiente"
                             else "Completada"
-                        ),
+                        )
                     )
                 )
 
@@ -1231,7 +1228,7 @@ with t_lista:
                 guardar_estado = (
                     st.form_submit_button(
                         "Guardar estado",
-                        type="primary",
+                        type="primary"
                     )
                 )
 
@@ -1249,16 +1246,25 @@ with t_lista:
                         {
                             "estado":
                                 nuevo_estado
-                        },
+                        }
                     )
 
 
-                    st.success(
-                        (
-                            "Estado de la tarea "
-                            "actualizado."
+                    # -----------------------------------------
+                    # MENSAJE PERSISTENTE
+                    # -----------------------------------------
+
+                    if nuevo_estado == "hecha":
+
+                        st.session_state.mensaje_tarea = (
+                            "Tarea marcada como completada correctamente."
                         )
-                    )
+
+                    else:
+
+                        st.session_state.mensaje_tarea = (
+                            "Tarea marcada como pendiente correctamente."
+                        )
 
 
                     st.rerun()
@@ -1294,7 +1300,7 @@ with t_nueva:
                 y define su fecha límite.
             </div>
             """,
-            unsafe_allow_html=True,
+            unsafe_allow_html=True
         )
 
 
@@ -1317,7 +1323,7 @@ with t_nueva:
 
             with st.form(
                 "nueva_tarea_form",
-                clear_on_submit=True,
+                clear_on_submit=True
             ):
 
                 descripcion = (
@@ -1326,7 +1332,7 @@ with t_nueva:
                         placeholder=(
                             "Ej.: Preparar escrito "
                             "para audiencia"
-                        ),
+                        )
                     )
                 )
 
@@ -1340,7 +1346,7 @@ with t_nueva:
                         index=None,
                         placeholder=(
                             "Seleccione un cliente"
-                        ),
+                        )
                     )
                 )
 
@@ -1350,7 +1356,7 @@ with t_nueva:
                         "Fecha límite *",
                         hoy,
                         min_value=hoy,
-                        format="DD-MM-YYYY",
+                        format="DD-MM-YYYY"
                     )
                 )
 
@@ -1358,7 +1364,7 @@ with t_nueva:
                 guardar = (
                     st.form_submit_button(
                         "Guardar tarea",
-                        type="primary",
+                        type="primary"
                     )
                 )
 
@@ -1376,7 +1382,7 @@ with t_nueva:
                             (
                                 "Debe ingresar "
                                 "una descripción."
-                            ),
+                            )
                         )
                     )
 
@@ -1389,7 +1395,7 @@ with t_nueva:
                             (
                                 "Debe seleccionar "
                                 "un cliente."
-                            ),
+                            )
                         )
                     )
 
@@ -1424,15 +1430,17 @@ with t_nueva:
 
                         db.insertar(
                             "tarea",
-                            datos,
+                            datos
                         )
 
 
-                        st.success(
-                            (
-                                "Tarea creada "
-                                "correctamente."
-                            )
+                        # -------------------------------------
+                        # MENSAJE PERSISTENTE
+                        # -------------------------------------
+
+                        st.session_state.mensaje_tarea = (
+                            f"Tarea «{descripcion.strip()}» "
+                            "creada correctamente."
                         )
 
 
