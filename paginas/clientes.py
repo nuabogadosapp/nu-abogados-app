@@ -163,16 +163,32 @@ def mensaje_cita_cliente(cliente: str, cita: dict) -> str:
 def mensaje_evento_cliente(cliente: str, evento: dict) -> str:
     caso = evento.get("caso") or {}
     rol = caso.get("rol_causa") or "Sin rol asociado"
+
     tipo = (
         str(evento.get("tipo_evento") or "evento")
         .replace("_", " ")
         .capitalize()
     )
-    fecha_evento = ui.fecha_corta(evento.get("fecha"))
-    hora_evento = ui.hora(evento.get("hora"))
-    modalidad = str(evento.get("modalidad") or "").strip().capitalize()
-    lugar = str(evento.get("lugar") or "").strip()
-    enlace = str(evento.get("enlace") or "").strip()
+
+    fecha_evento = ui.fecha_corta(
+        evento.get("fecha")
+    )
+
+    hora_evento = ui.hora(
+        evento.get("hora")
+    )
+
+    modalidad = str(
+        evento.get("modalidad") or ""
+    ).strip().capitalize()
+
+    lugar = str(
+        evento.get("lugar") or ""
+    ).strip()
+
+    enlace = str(
+        evento.get("enlace") or ""
+    ).strip()
 
     lineas = [
         f"Estimado/a {cliente}:",
@@ -184,16 +200,24 @@ def mensaje_evento_cliente(cliente: str, evento: dict) -> str:
     ]
 
     if hora_evento:
-        lineas.append(f"Hora: {hora_evento} hrs.")
+        lineas.append(
+            f"Hora: {hora_evento} hrs."
+        )
 
     if modalidad:
-        lineas.append(f"Modalidad: {modalidad}")
+        lineas.append(
+            f"Modalidad: {modalidad}"
+        )
 
     if lugar:
-        lineas.append(f"Tribunal / lugar: {lugar}")
+        lineas.append(
+            f"Tribunal / lugar: {lugar}"
+        )
 
     if enlace:
-        lineas.append(f"Acceso online: {enlace}")
+        lineas.append(
+            f"Acceso online: {enlace}"
+        )
 
     lineas.extend([
         "",
@@ -205,12 +229,40 @@ def mensaje_evento_cliente(cliente: str, evento: dict) -> str:
 
 
 def mensaje_cuota_cliente(cliente: str, cuota: dict) -> str:
-    acuerdo = cuota.get("id_acuerdo") or ""
-    numero = cuota.get("numero_cuota") or ""
-    vencimiento = ui.fecha_corta(cuota.get("fecha_vencimiento"))
-    monto = int(cuota.get("monto_cuota") or 0)
-    pagado = int(cuota.get("monto_pagado") or 0)
-    saldo = int(cuota.get("saldo_cuota") or 0)
+    acuerdo = cuota.get(
+        "id_acuerdo"
+    ) or ""
+
+    numero = cuota.get(
+        "numero_cuota"
+    ) or ""
+
+    vencimiento = ui.fecha_corta(
+        cuota.get(
+            "fecha_vencimiento"
+        )
+    )
+
+    monto = int(
+        cuota.get(
+            "monto_cuota"
+        )
+        or 0
+    )
+
+    pagado = int(
+        cuota.get(
+            "monto_pagado"
+        )
+        or 0
+    )
+
+    saldo = int(
+        cuota.get(
+            "saldo_cuota"
+        )
+        or 0
+    )
 
     lineas = [
         f"Estimado/a {cliente}:",
@@ -224,9 +276,13 @@ def mensaje_cuota_cliente(cliente: str, cuota: dict) -> str:
     ]
 
     if pagado > 0:
-        lineas.append(f"Pagado: {ui.clp(pagado)}")
+        lineas.append(
+            f"Pagado: {ui.clp(pagado)}"
+        )
 
-    lineas.append(f"Saldo pendiente: {ui.clp(saldo)}")
+    lineas.append(
+        f"Saldo pendiente: {ui.clp(saldo)}"
+    )
 
     lineas.extend([
         "",
@@ -987,7 +1043,9 @@ with t_lista:
         eventos_cliente = [
             evento
             for evento in eventos_todos
-            if (evento.get("caso") or {}).get("id_caso")
+            if (
+                evento.get("caso") or {}
+            ).get("id_caso")
             in ids_casos_cliente
         ]
 
@@ -1186,6 +1244,10 @@ with t_lista:
                 unsafe_allow_html=True
             )
 
+
+            # =================================================
+            # RESUMEN GENERAL
+            # =================================================
 
             r1, r2, r3, r4 = st.columns(
                 4
@@ -1440,8 +1502,24 @@ with t_lista:
                 citas_ordenadas = sorted(
                     reuniones,
                     key=lambda reunion: (
-                        (reunion.get("bloque_horario") or {}).get("fecha") or "",
-                        (reunion.get("bloque_horario") or {}).get("hora_inicio") or ""
+                        (
+                            reunion.get(
+                                "bloque_horario"
+                            )
+                            or {}
+                        ).get(
+                            "fecha"
+                        )
+                        or "",
+                        (
+                            reunion.get(
+                                "bloque_horario"
+                            )
+                            or {}
+                        ).get(
+                            "hora_inicio"
+                        )
+                        or ""
                     )
                 )
 
@@ -1456,19 +1534,28 @@ with t_lista:
 
 
                         fecha_cita = ui.fecha_corta(
-                            bloque.get("fecha")
+                            bloque.get(
+                                "fecha"
+                            )
                         )
 
 
                         hora_cita = ui.hora(
-                            bloque.get("hora_inicio")
+                            bloque.get(
+                                "hora_inicio"
+                            )
                         )
 
 
                         estado_cita = str(
-                            reunion.get("estado")
+                            reunion.get(
+                                "estado"
+                            )
                             or ""
-                        ).replace("_", " ").capitalize()
+                        ).replace(
+                            "_",
+                            " "
+                        ).capitalize()
 
 
                         col_info, col_copiar = st.columns(
@@ -1481,17 +1568,23 @@ with t_lista:
 
                             st.markdown(
                                 (
-                                    f"**{fecha_cita} · {hora_cita} hrs.**  "
-                                    f"  \n{reunion.get('modalidad', '').capitalize()} "
+                                    f"**{fecha_cita} · "
+                                    f"{hora_cita} hrs.**  "
+                                    f"  \n"
+                                    f"{reunion.get('modalidad', '').capitalize()} "
                                     f"· {estado_cita}"
                                 )
                             )
 
 
-                            if reunion.get("motivo"):
+                            if reunion.get(
+                                "motivo"
+                            ):
 
                                 st.caption(
-                                    reunion.get("motivo")
+                                    reunion.get(
+                                        "motivo"
+                                    )
                                 )
 
 
@@ -1499,10 +1592,15 @@ with t_lista:
 
                             boton_copiar(
                                 mensaje_cita_cliente(
-                                    c["nombre_completo"],
+                                    c[
+                                        "nombre_completo"
+                                    ],
                                     reunion
                                 ),
-                                f"cita_{reunion.get('id_reunion')}"
+                                (
+                                    f"cita_"
+                                    f"{reunion.get('id_reunion')}"
+                                )
                             )
 
                 else:
@@ -1512,9 +1610,7 @@ with t_lista:
                     )
 
 
-                st.write(
-                    ""
-                )
+                st.write("")
 
 
                 st.markdown(
@@ -1525,8 +1621,14 @@ with t_lista:
                 eventos_ordenados = sorted(
                     eventos_cliente,
                     key=lambda evento: (
-                        evento.get("fecha") or "",
-                        evento.get("hora") or ""
+                        evento.get(
+                            "fecha"
+                        )
+                        or "",
+                        evento.get(
+                            "hora"
+                        )
+                        or ""
                     )
                 )
 
@@ -1535,23 +1637,33 @@ with t_lista:
 
                     for evento in eventos_ordenados:
 
-                        caso_evento = evento.get(
-                            "caso"
-                        ) or {}
+                        caso_evento = (
+                            evento.get(
+                                "caso"
+                            )
+                            or {}
+                        )
 
 
                         tipo_evento = (
                             str(
-                                evento.get("tipo_evento")
+                                evento.get(
+                                    "tipo_evento"
+                                )
                                 or "evento"
                             )
-                            .replace("_", " ")
+                            .replace(
+                                "_",
+                                " "
+                            )
                             .capitalize()
                         )
 
 
                         hora_evento = ui.hora(
-                            evento.get("hora")
+                            evento.get(
+                                "hora"
+                            )
                         )
 
 
@@ -1572,17 +1684,25 @@ with t_lista:
 
                             st.markdown(
                                 (
-                                    f"**{ui.fecha_corta(evento.get('fecha'))}"
-                                    f"{texto_hora} · {tipo_evento}**  "
-                                    f"  \nCausa: "
+                                    f"**"
+                                    f"{ui.fecha_corta(evento.get('fecha'))}"
+                                    f"{texto_hora} "
+                                    f"· {tipo_evento}"
+                                    f"**  "
+                                    f"  \n"
+                                    f"Causa: "
                                     f"{caso_evento.get('rol_causa') or '—'}"
                                 )
                             )
 
 
                             referencia = (
-                                evento.get("lugar")
-                                or evento.get("enlace")
+                                evento.get(
+                                    "lugar"
+                                )
+                                or evento.get(
+                                    "enlace"
+                                )
                                 or ""
                             )
 
@@ -1598,10 +1718,15 @@ with t_lista:
 
                             boton_copiar(
                                 mensaje_evento_cliente(
-                                    c["nombre_completo"],
+                                    c[
+                                        "nombre_completo"
+                                    ],
                                     evento
                                 ),
-                                f"evento_{evento.get('id_evento')}"
+                                (
+                                    f"evento_"
+                                    f"{evento.get('id_evento')}"
+                                )
                             )
 
                 else:
@@ -1868,81 +1993,156 @@ with t_lista:
                 )
 
 
+                # =============================================
+                # PRÓXIMO RECORDATORIO DE PAGO
+                # =============================================
+
                 cuotas_con_saldo = [
                     cuota
+
                     for cuota in cuotas_cliente
+
                     if int(
-                        cuota.get("saldo_cuota")
+                        cuota.get(
+                            "saldo_cuota"
+                        )
                         or 0
                     ) > 0
+
+                    and cuota.get(
+                        "fecha_vencimiento"
+                    )
                 ]
+
+
+                cuota_recordatorio = None
 
 
                 if cuotas_con_saldo:
 
-                    st.write(
-                        ""
-                    )
+                    cuotas_vencidas_recordatorio = [
+                        cuota
+
+                        for cuota in cuotas_con_saldo
+
+                        if ui.a_date(
+                            cuota.get(
+                                "fecha_vencimiento"
+                            )
+                        ) <= date.today()
+                    ]
+
+
+                    cuotas_futuras_recordatorio = [
+                        cuota
+
+                        for cuota in cuotas_con_saldo
+
+                        if ui.a_date(
+                            cuota.get(
+                                "fecha_vencimiento"
+                            )
+                        ) > date.today()
+                    ]
+
+
+                    if cuotas_vencidas_recordatorio:
+
+                        cuota_recordatorio = min(
+                            cuotas_vencidas_recordatorio,
+                            key=lambda cuota: ui.a_date(
+                                cuota.get(
+                                    "fecha_vencimiento"
+                                )
+                            )
+                        )
+
+
+                    elif cuotas_futuras_recordatorio:
+
+                        cuota_recordatorio = min(
+                            cuotas_futuras_recordatorio,
+                            key=lambda cuota: ui.a_date(
+                                cuota.get(
+                                    "fecha_vencimiento"
+                                )
+                            )
+                        )
+
+
+                if cuota_recordatorio:
+
+                    st.write("")
 
 
                     st.markdown(
-                        "**Recordatorios de pago**"
+                        "**Próximo recordatorio de pago**"
                     )
 
 
                     st.caption(
                         (
-                            "Use el ícono para copiar un mensaje "
-                            "con el estado de la cuota y enviarlo al cliente."
+                            "Se muestra únicamente la cuota "
+                            "que requiere atención primero."
                         )
                     )
 
 
-                    for cuota in cuotas_con_saldo:
-
-                        estado_cuota = (
-                            str(
-                                cuota.get("estado_calculado")
-                                or "pendiente"
+                    estado_cuota = (
+                        str(
+                            cuota_recordatorio.get(
+                                "estado_calculado"
                             )
-                            .replace("_", " ")
-                            .capitalize()
+                            or "pendiente"
+                        )
+                        .replace(
+                            "_",
+                            " "
+                        )
+                        .capitalize()
+                    )
+
+
+                    col_info, col_copiar = st.columns(
+                        [12, 1],
+                        vertical_alignment="center"
+                    )
+
+
+                    with col_info:
+
+                        st.markdown(
+                            (
+                                f"**"
+                                f"{cuota_recordatorio.get('id_acuerdo') or ''} "
+                                f"· Cuota "
+                                f"{cuota_recordatorio.get('numero_cuota') or ''} "
+                                f"· {estado_cuota}"
+                                f"**  "
+                                f"  \n"
+                                f"Vence: "
+                                f"{ui.fecha_corta(cuota_recordatorio.get('fecha_vencimiento'))} "
+                                f"· Saldo: "
+                                f"{ui.clp(cuota_recordatorio.get('saldo_cuota') or 0)}"
+                            )
                         )
 
 
-                        col_info, col_copiar = st.columns(
-                            [12, 1],
-                            vertical_alignment="center"
+                    with col_copiar:
+
+                        boton_copiar(
+                            mensaje_cuota_cliente(
+                                c[
+                                    "nombre_completo"
+                                ],
+                                cuota_recordatorio
+                            ),
+                            (
+                                f"cuota_"
+                                f"{cuota_recordatorio.get('id_acuerdo')}_"
+                                f"{cuota_recordatorio.get('numero_cuota')}"
+                            )
                         )
-
-
-                        with col_info:
-
-                            st.markdown(
-                                (
-                                    f"**{cuota.get('id_acuerdo') or ''} "
-                                    f"· Cuota {cuota.get('numero_cuota') or ''} "
-                                    f"· {estado_cuota}**  "
-                                    f"  \nVence: "
-                                    f"{ui.fecha_corta(cuota.get('fecha_vencimiento'))} "
-                                    f"· Saldo: "
-                                    f"{ui.clp(cuota.get('saldo_cuota') or 0)}"
-                                )
-                            )
-
-
-                        with col_copiar:
-
-                            boton_copiar(
-                                mensaje_cuota_cliente(
-                                    c["nombre_completo"],
-                                    cuota
-                                ),
-                                (
-                                    f"cuota_{cuota.get('id_acuerdo')}_"
-                                    f"{cuota.get('numero_cuota')}"
-                                )
-                            )
 
 
             # =================================================
