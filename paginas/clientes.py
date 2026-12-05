@@ -14,12 +14,14 @@ from lib.validaciones import (
 # ============================================================
 # USUARIO
 # ============================================================
+
 u = ui.requiere_abogado()
 
 
 # ============================================================
 # ESTILOS
 # ============================================================
+
 st.markdown(
     """
 <style>
@@ -83,10 +85,8 @@ section[data-testid="stSidebar"] a:hover {
 
 .block-container {
     max-width: 1500px;
-
     padding-top: 65px;
     padding-bottom: 50px;
-
     padding-left: 38px;
     padding-right: 38px;
 }
@@ -98,35 +98,24 @@ section[data-testid="stSidebar"] a:hover {
 
 .page-eyebrow {
     color: #667085;
-
     font-size: 12px;
-
     font-weight: 700;
-
     letter-spacing: 1.2px;
-
     margin-bottom: 7px;
 }
 
 .page-title {
     color: #101828;
-
     font-size: 36px;
-
     line-height: 1.15;
-
     font-weight: 800;
-
     margin-bottom: 7px;
 }
 
 .page-description {
     color: #667085;
-
     font-size: 14px;
-
     line-height: 1.6;
-
     margin-bottom: 24px;
 }
 
@@ -139,98 +128,68 @@ section[data-testid="stSidebar"] a:hover {
 .st-key-card_ficha,
 .st-key-card_nuevo {
     background: #FFFFFF;
-
     border: 1px solid #E4E7EC;
-
     border-radius: 16px;
-
     padding: 22px 24px;
-
-    box-shadow:
-        0 4px 14px rgba(16,24,40,0.035);
-
+    box-shadow: 0 4px 14px rgba(16,24,40,0.035);
     margin-bottom: 20px;
 }
 
 .card-title {
     color: #101828;
-
     font-size: 18px;
-
     font-weight: 800;
-
     line-height: 1.3;
-
     margin-bottom: 4px;
 }
 
 .card-subtitle {
     color: #98A2B3;
-
     font-size: 12px;
-
     line-height: 1.5;
-
     margin-bottom: 16px;
 }
 
 
 /* =========================================================
-   FICHA DEL CLIENTE
+   FICHA
    ========================================================= */
 
 .client-header {
     background: #F8FAFC;
-
     border: 1px solid #EAECF0;
-
     border-radius: 14px;
-
     padding: 18px 20px;
-
     margin-bottom: 18px;
 }
 
 .client-name {
     color: #12263F;
-
     font-size: 23px;
-
     font-weight: 800;
-
     margin-bottom: 5px;
 }
 
 .client-meta {
     color: #667085;
-
     font-size: 13px;
-
     line-height: 1.7;
 }
 
 
 /* =========================================================
-   AVISO CONFIDENCIAL
+   AVISOS
    ========================================================= */
 
 .confidential-note {
     background: #F7F9FC;
-
     border: 1px solid #E4E7EC;
-
     border-left: 4px solid #D4AF6A;
-
     border-radius: 12px;
-
     padding: 13px 15px;
-
     color: #667085;
-
     font-size: 13px;
-
     line-height: 1.6;
-
     margin-bottom: 18px;
 }
 
@@ -241,41 +200,29 @@ section[data-testid="stSidebar"] a:hover {
 
 .result-info {
     color: #667085;
-
     font-size: 13px;
-
     margin-top: 8px;
-
     margin-bottom: 14px;
 }
 
 .no-results {
     background: #F9FAFB;
-
     border: 1px dashed #D0D5DD;
-
     border-radius: 14px;
-
     padding: 28px;
-
     text-align: center;
-
     margin-top: 10px;
 }
 
 .no-results-title {
     color: #344054;
-
     font-size: 17px;
-
     font-weight: 700;
-
     margin-bottom: 6px;
 }
 
 .no-results-text {
     color: #98A2B3;
-
     font-size: 13px;
 }
 
@@ -286,14 +233,12 @@ section[data-testid="stSidebar"] a:hover {
 
 div[data-testid="stForm"] {
     border: none;
-
     padding: 0;
 }
 
 div[data-testid="stTextInput"] input,
 div[data-testid="stDateInput"] input {
     border-radius: 10px !important;
-
     border: 1px solid #D0D5DD !important;
 }
 
@@ -303,7 +248,6 @@ div[data-testid="stSelectbox"] > div > div {
 
 div[data-testid="stTextArea"] textarea {
     border-radius: 10px !important;
-
     border: 1px solid #D0D5DD !important;
 }
 
@@ -314,21 +258,15 @@ div[data-testid="stTextArea"] textarea {
 
 div[data-testid="stFormSubmitButton"] button {
     background: #12263F !important;
-
     color: #FFFFFF !important;
-
     border: none !important;
-
     border-radius: 10px !important;
-
     min-height: 44px;
-
     font-weight: 700 !important;
 }
 
 div[data-testid="stFormSubmitButton"] button:hover {
     background: #1A385C !important;
-
     color: #FFFFFF !important;
 }
 
@@ -343,25 +281,14 @@ div[data-testid="stButton"] button {
 
 [data-testid="stDataFrame"] {
     border: 1px solid #EAECF0;
-
     border-radius: 11px;
-
     overflow: hidden;
 }
-
-
-/* =========================================================
-   ALERTAS
-   ========================================================= */
 
 div[data-testid="stAlert"] {
     border-radius: 11px;
 }
 
-
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
 
 @media (max-width: 900px) {
 
@@ -385,6 +312,7 @@ div[data-testid="stAlert"] {
 # ============================================================
 # CABECERA
 # ============================================================
+
 st.markdown(
     """
     <div class="page-eyebrow">
@@ -397,16 +325,13 @@ st.markdown(
 
     <div class="page-description">
         Cada cliente cuenta con una ficha que reúne sus datos,
-        casos, seguimientos, tareas y pagos registrados.
+        casos, seguimientos, tareas, acuerdos, cuotas y pagos.
     </div>
     """,
     unsafe_allow_html=True
 )
 
 
-# ============================================================
-# AVISO
-# ============================================================
 st.markdown(
     """
     <div class="confidential-note">
@@ -421,6 +346,7 @@ st.markdown(
 # ============================================================
 # PESTAÑAS PRINCIPALES
 # ============================================================
+
 t_lista, t_nuevo = st.tabs(
     [
         "Clientes",
@@ -432,25 +358,21 @@ t_lista, t_nuevo = st.tabs(
 # ============================================================
 # CLIENTES
 # ============================================================
+
 with t_lista:
 
-    # ========================================================
-    # CARGAR DATOS
-    # ========================================================
     clientes_todos = db.leer(
         "cliente",
         orden="nombre_completo"
     )
 
 
-    # Casos para permitir búsqueda por rol
     casos_busqueda = db.leer(
         "caso",
         "id_cliente,rol_causa,estado"
     )
 
 
-    # Tareas para mostrar cantidad pendiente
     tareas_resumen = db.leer(
         "tarea",
         "id_cliente,estado"
@@ -458,9 +380,11 @@ with t_lista:
 
 
     # ========================================================
-    # MAPA DE CASOS POR CLIENTE
+    # CASOS POR CLIENTE
     # ========================================================
+
     casos_por_cliente = {}
+
 
     for caso in casos_busqueda:
 
@@ -474,17 +398,23 @@ with t_lista:
         casos_por_cliente.setdefault(
             id_cliente,
             []
-        ).append(caso)
+        ).append(
+            caso
+        )
 
 
     # ========================================================
-    # MAPA DE TAREAS PENDIENTES
+    # TAREAS PENDIENTES POR CLIENTE
     # ========================================================
+
     tareas_por_cliente = {}
+
 
     for tarea in tareas_resumen:
 
-        if tarea.get("estado") != "pendiente":
+        if tarea.get(
+            "estado"
+        ) != "pendiente":
             continue
 
         id_cliente = tarea.get(
@@ -506,8 +436,9 @@ with t_lista:
 
 
     # ========================================================
-    # FILTROS
+    # BÚSQUEDA
     # ========================================================
+
     with st.container(
         key="card_busqueda"
     ):
@@ -549,17 +480,14 @@ with t_lista:
         )
 
 
-        # ====================================================
-        # APLICAR FILTROS
-        # ====================================================
         clientes = []
 
 
         for cliente in clientes_todos:
 
-            id_cliente = (
-                cliente["id_cliente"]
-            )
+            id_cliente = cliente[
+                "id_cliente"
+            ]
 
 
             casos_cliente = (
@@ -583,28 +511,20 @@ with t_lista:
             )
 
 
-            # -----------------------------------------------
-            # FILTRO DE SITUACIÓN
-            # -----------------------------------------------
             if (
-                situacion
-                == "Caso activo"
+                situacion == "Caso activo"
                 and not tiene_caso_activo
             ):
                 continue
 
 
             if (
-                situacion
-                == "Sin caso activo"
+                situacion == "Sin caso activo"
                 and tiene_caso_activo
             ):
                 continue
 
 
-            # -----------------------------------------------
-            # FILTRO DE BÚSQUEDA
-            # -----------------------------------------------
             if buscar:
 
                 b = (
@@ -618,7 +538,7 @@ with t_lista:
                 )
 
 
-                nombre = (
+                nombre_cliente = (
                     cliente.get(
                         "nombre_completo",
                         ""
@@ -627,7 +547,7 @@ with t_lista:
                 )
 
 
-                rut = (
+                rut_cliente = (
                     cliente.get(
                         "rut",
                         ""
@@ -653,8 +573,8 @@ with t_lista:
 
 
                 coincide = (
-                    b in nombre
-                    or b in rut
+                    b in nombre_cliente
+                    or b in rut_cliente
                     or any(
                         b in rol
                         for rol in roles
@@ -671,9 +591,6 @@ with t_lista:
             )
 
 
-        # ====================================================
-        # CONTADOR
-        # ====================================================
         cantidad = len(
             clientes
         )
@@ -709,17 +626,14 @@ with t_lista:
             )
 
 
-        # ====================================================
-        # TABLA DE CLIENTES
-        # ====================================================
         filas_clientes = []
 
 
         for cliente in clientes:
 
-            id_cliente = (
-                cliente["id_cliente"]
-            )
+            id_cliente = cliente[
+                "id_cliente"
+            ]
 
 
             casos_cliente = (
@@ -745,36 +659,33 @@ with t_lista:
 
             filas_clientes.append(
                 {
-                    "nombre": (
+                    "nombre":
                         cliente[
                             "nombre_completo"
-                        ]
-                    ),
+                        ],
 
-                    "rut": (
+                    "rut":
                         cliente[
                             "rut"
-                        ]
-                    ),
+                        ],
 
-                    "situacion": (
-                        "Caso activo"
-                        if caso_activo
-                        else "Sin caso activo"
-                    ),
+                    "situacion":
+                        (
+                            "Caso activo"
+                            if caso_activo
+                            else "Sin caso activo"
+                        ),
 
-                    "tareas": (
+                    "telefono":
+                        cliente.get(
+                            "telefono"
+                        ),
+
+                    "tareas":
                         tareas_por_cliente.get(
                             id_cliente,
                             0
-                        )
-                    ),
-
-                    "telefono": (
-                        cliente.get(
-                            "telefono"
-                        )
-                    ),
+                        ),
                 }
             )
 
@@ -784,11 +695,20 @@ with t_lista:
             ui.tabla(
                 filas_clientes,
                 {
-                    "nombre": "Cliente",
-                    "rut": "RUT",
-                    "situacion": "Situación",
-                    "telefono": "Teléfono",
-                    "tareas": "Tareas pendientes",
+                    "nombre":
+                        "Cliente",
+
+                    "rut":
+                        "RUT",
+
+                    "situacion":
+                        "Situación",
+
+                    "telefono":
+                        "Teléfono",
+
+                    "tareas":
+                        "Tareas pendientes",
                 },
                 vacio=(
                     "No se encontraron clientes."
@@ -825,15 +745,17 @@ with t_lista:
     # ========================================================
     # ABRIR FICHA
     # ========================================================
+
     if clientes:
 
         por_etiqueta = {
             (
-                f"{c['nombre_completo']} "
-                f"· {c['rut']}"
-            ): c
+                f"{cliente['nombre_completo']} "
+                f"· {cliente['rut']}"
+            ):
+                cliente
 
-            for c in clientes
+            for cliente in clientes
         }
 
 
@@ -856,9 +778,6 @@ with t_lista:
         ]
 
 
-        # ====================================================
-        # ENCABEZADO FICHA
-        # ====================================================
         with st.container(
             key="card_ficha"
         ):
@@ -882,13 +801,15 @@ with t_lista:
 
 
             # =================================================
-            # PESTAÑAS DE FICHA
+            # PESTAÑAS
             # =================================================
+
             (
                 f_datos,
                 f_casos,
                 f_seg,
                 f_tareas,
+                f_acuerdos,
                 f_pagos,
             ) = st.tabs(
                 [
@@ -896,6 +817,7 @@ with t_lista:
                     "Casos",
                     "Seguimiento",
                     "Tareas",
+                    "Acuerdos y cuotas",
                     "Pagos",
                 ]
             )
@@ -904,6 +826,7 @@ with t_lista:
             # =================================================
             # DATOS
             # =================================================
+
             with f_datos:
 
                 with st.form(
@@ -943,15 +866,13 @@ with t_lista:
                     )
 
 
-                    direccion = (
-                        st.text_input(
-                            "Dirección",
-                            (
-                                c.get(
-                                    "direccion"
-                                )
-                                or ""
+                    direccion = st.text_input(
+                        "Dirección",
+                        (
+                            c.get(
+                                "direccion"
                             )
+                            or ""
                         )
                     )
 
@@ -966,32 +887,30 @@ with t_lista:
 
                 if guardar_datos:
 
-                    d = {
-                        "rut": c["rut"],
+                    datos_cliente = {
+                        "rut":
+                            c["rut"],
 
-                        "nombre_completo": (
-                            nombre.strip()
-                        ),
+                        "nombre_completo":
+                            nombre.strip(),
 
-                        "telefono": (
-                            tel.strip()
-                        ),
+                        "telefono":
+                            tel.strip(),
 
-                        "email": (
-                            email.strip()
-                        ),
+                        "email":
+                            email.strip(),
                     }
 
 
-                    errs = validar_cliente(
-                        d
+                    errores = validar_cliente(
+                        datos_cliente
                     )
 
 
-                    if errs:
+                    if errores:
 
                         ui.errores(
-                            errs
+                            errores
                         )
 
                     else:
@@ -1003,12 +922,13 @@ with t_lista:
                                 "id_cliente",
                                 idc,
                                 {
-                                    **d,
+                                    **datos_cliente,
 
-                                    "direccion": (
-                                        direccion.strip()
-                                        or None
-                                    ),
+                                    "direccion":
+                                        (
+                                            direccion.strip()
+                                            or None
+                                        ),
                                 }
                             )
 
@@ -1019,6 +939,7 @@ with t_lista:
 
 
                             st.rerun()
+
 
                         except Exception as e:
 
@@ -1032,6 +953,7 @@ with t_lista:
             # =================================================
             # CASOS
             # =================================================
+
             casos = db.leer(
                 "caso",
                 orden="fecha_inicio",
@@ -1044,26 +966,36 @@ with t_lista:
                 ui.tabla(
                     [
                         {
-                            **k,
+                            **caso,
 
-                            "fecha_inicio": (
+                            "fecha_inicio":
                                 ui.fecha_corta(
-                                    k[
+                                    caso[
                                         "fecha_inicio"
                                     ]
-                                )
-                            ),
+                                ),
                         }
 
-                        for k in casos
+                        for caso in casos
                     ],
                     {
-                        "rol_causa": "Rol",
-                        "materia": "Materia",
-                        "tribunal": "Tribunal",
-                        "fecha_inicio": "Inicio",
-                        "estado": "Estado",
-                        "descripcion": "Descripción",
+                        "rol_causa":
+                            "Rol",
+
+                        "materia":
+                            "Materia",
+
+                        "tribunal":
+                            "Tribunal",
+
+                        "fecha_inicio":
+                            "Inicio",
+
+                        "estado":
+                            "Estado",
+
+                        "descripcion":
+                            "Descripción",
                     },
                     vacio=(
                         "Este cliente no tiene casos. "
@@ -1075,6 +1007,7 @@ with t_lista:
             # =================================================
             # SEGUIMIENTO
             # =================================================
+
             with f_seg:
 
                 st.markdown(
@@ -1088,18 +1021,22 @@ with t_lista:
                 ):
 
                     c1, c2, c3 = (
-                        st.columns(3)
+                        st.columns(
+                            3
+                        )
                     )
 
 
                     tipo = c1.selectbox(
                         "Tipo *",
                         TIPOS_SEGUIMIENTO,
-                        format_func=lambda t: (
-                            t.replace(
+                        format_func=lambda valor: (
+                            valor
+                            .replace(
                                 "_",
                                 " "
-                            ).capitalize()
+                            )
+                            .capitalize()
                         )
                     )
 
@@ -1112,35 +1049,37 @@ with t_lista:
 
 
                     casos_op = {
-                        "(sin caso)": None
+                        "(sin caso)":
+                            None
                     }
 
 
                     casos_op.update(
                         {
-                            k[
+                            caso[
                                 "rol_causa"
-                            ]: k[
-                                "id_caso"
-                            ]
+                            ]:
+                                caso[
+                                    "id_caso"
+                                ]
 
-                            for k in casos
+                            for caso in casos
                         }
                     )
 
 
-                    caso = c3.selectbox(
-                        "Caso",
-                        list(
-                            casos_op
+                    caso_seleccionado = (
+                        c3.selectbox(
+                            "Caso",
+                            list(
+                                casos_op
+                            )
                         )
                     )
 
 
-                    detalle = (
-                        st.text_area(
-                            "Detalle *"
-                        )
+                    detalle = st.text_area(
+                        "Detalle *"
                     )
 
 
@@ -1160,8 +1099,10 @@ with t_lista:
                             [
                                 (
                                     "Detalle",
-                                    "El detalle no puede "
-                                    "quedar vacío"
+                                    (
+                                        "El detalle no puede "
+                                        "quedar vacío"
+                                    ),
                                 )
                             ]
                         )
@@ -1173,25 +1114,27 @@ with t_lista:
                             db.insertar(
                                 "seguimiento",
                                 {
-                                    "id_cliente": idc,
+                                    "id_cliente":
+                                        idc,
 
-                                    "id_caso": (
+                                    "id_caso":
                                         casos_op[
-                                            caso
-                                        ]
-                                    ),
+                                            caso_seleccionado
+                                        ],
 
-                                    "id_usuario": (
-                                        u["id"]
-                                    ),
+                                    "id_usuario":
+                                        u[
+                                            "id"
+                                        ],
 
-                                    "tipo": tipo,
+                                    "tipo":
+                                        tipo,
 
-                                    "fecha": fecha,
+                                    "fecha":
+                                        fecha,
 
-                                    "detalle": (
-                                        detalle.strip()
-                                    ),
+                                    "detalle":
+                                        detalle.strip(),
                                 }
                             )
 
@@ -1203,6 +1146,7 @@ with t_lista:
 
                             st.rerun()
 
+
                         except Exception as e:
 
                             st.error(
@@ -1212,10 +1156,11 @@ with t_lista:
                             )
 
 
-                # ---------------------------------------------
+                # =============================================
                 # HISTORIAL
-                # ---------------------------------------------
-                seg = db.leer(
+                # =============================================
+
+                seguimientos = db.leer(
                     "seguimiento",
                     (
                         "tipo,fecha,detalle,"
@@ -1230,43 +1175,52 @@ with t_lista:
                 ui.tabla(
                     [
                         {
-                            "fecha": (
+                            "fecha":
                                 ui.fecha_corta(
-                                    s["fecha"]
-                                )
-                            ),
+                                    seguimiento[
+                                        "fecha"
+                                    ]
+                                ),
 
-                            "tipo": (
-                                s["tipo"]
-                                .replace(
+                            "tipo":
+                                seguimiento[
+                                    "tipo"
+                                ].replace(
                                     "_",
                                     " "
-                                )
-                            ),
+                                ),
 
-                            "caso": (
+                            "caso":
                                 (
-                                    s.get(
+                                    seguimiento.get(
                                         "caso"
                                     )
                                     or {}
                                 ).get(
                                     "rol_causa"
-                                )
-                            ),
+                                ),
 
-                            "detalle": (
-                                s["detalle"]
-                            ),
+                            "detalle":
+                                seguimiento[
+                                    "detalle"
+                                ],
                         }
 
-                        for s in seg
+                        for seguimiento
+                        in seguimientos
                     ],
                     {
-                        "fecha": "Fecha",
-                        "tipo": "Tipo",
-                        "caso": "Caso",
-                        "detalle": "Detalle",
+                        "fecha":
+                            "Fecha",
+
+                        "tipo":
+                            "Tipo",
+
+                        "caso":
+                            "Caso",
+
+                        "detalle":
+                            "Detalle",
                     },
                     vacio=(
                         "Sin registros de "
@@ -1278,6 +1232,7 @@ with t_lista:
             # =================================================
             # TAREAS
             # =================================================
+
             with f_tareas:
 
                 st.markdown(
@@ -1295,8 +1250,10 @@ with t_lista:
                     )
 
 
-                    desc = c1.text_input(
-                        "Tarea *"
+                    descripcion_tarea = (
+                        c1.text_input(
+                            "Tarea *"
+                        )
                     )
 
 
@@ -1317,7 +1274,7 @@ with t_lista:
 
                 if agregar_tarea:
 
-                    if not desc.strip():
+                    if not descripcion_tarea.strip():
 
                         ui.errores(
                             [
@@ -1335,15 +1292,14 @@ with t_lista:
                             db.insertar(
                                 "tarea",
                                 {
-                                    "id_cliente": idc,
+                                    "id_cliente":
+                                        idc,
 
-                                    "descripcion": (
-                                        desc.strip()
-                                    ),
+                                    "descripcion":
+                                        descripcion_tarea.strip(),
 
-                                    "fecha_limite": (
-                                        limite
-                                    ),
+                                    "fecha_limite":
+                                        limite,
                                 }
                             )
 
@@ -1355,6 +1311,7 @@ with t_lista:
 
                             st.rerun()
 
+
                         except Exception as e:
 
                             st.error(
@@ -1364,9 +1321,6 @@ with t_lista:
                             )
 
 
-                # ---------------------------------------------
-                # LISTADO TAREAS
-                # ---------------------------------------------
                 tareas = db.leer(
                     "tarea",
                     orden="fecha_limite",
@@ -1376,45 +1330,46 @@ with t_lista:
 
                 if tareas:
 
-                    editado = (
-                        st.data_editor(
-                            pd.DataFrame(
-                                [
-                                    {
-                                        "Hecha": (
-                                            t["estado"]
+                    editado = st.data_editor(
+                        pd.DataFrame(
+                            [
+                                {
+                                    "Hecha":
+                                        (
+                                            tarea[
+                                                "estado"
+                                            ]
                                             == "hecha"
                                         ),
 
-                                        "Tarea": (
-                                            t[
-                                                "descripcion"
-                                            ]
-                                        ),
+                                    "Tarea":
+                                        tarea[
+                                            "descripcion"
+                                        ],
 
-                                        "Límite": (
+                                    "Límite":
+                                        (
                                             ui.fecha_corta(
-                                                t[
+                                                tarea[
                                                     "fecha_limite"
                                                 ]
                                             )
-                                            if t.get(
+                                            if tarea.get(
                                                 "fecha_limite"
                                             )
                                             else ""
                                         ),
-                                    }
+                                }
 
-                                    for t in tareas
-                                ]
-                            ),
-                            disabled=[
-                                "Tarea",
-                                "Límite",
-                            ],
-                            hide_index=True,
-                            key="ed_tareas"
-                        )
+                                for tarea in tareas
+                            ]
+                        ),
+                        disabled=[
+                            "Tarea",
+                            "Límite",
+                        ],
+                        hide_index=True,
+                        key="ed_tareas"
                     )
 
 
@@ -1425,14 +1380,14 @@ with t_lista:
 
                         try:
 
-                            for orig, hecha in zip(
+                            for original, hecha in zip(
                                 tareas,
                                 editado[
                                     "Hecha"
                                 ].tolist()
                             ):
 
-                                estado = (
+                                nuevo_estado = (
                                     "hecha"
                                     if hecha
                                     else "pendiente"
@@ -1440,8 +1395,8 @@ with t_lista:
 
 
                                 if (
-                                    estado
-                                    != orig[
+                                    nuevo_estado
+                                    != original[
                                         "estado"
                                     ]
                                 ):
@@ -1449,13 +1404,12 @@ with t_lista:
                                     db.actualizar(
                                         "tarea",
                                         "id_tarea",
-                                        orig[
+                                        original[
                                             "id_tarea"
                                         ],
                                         {
-                                            "estado": (
-                                                estado
-                                            )
+                                            "estado":
+                                                nuevo_estado
                                         }
                                     )
 
@@ -1466,6 +1420,7 @@ with t_lista:
 
 
                             st.rerun()
+
 
                         except Exception as e:
 
@@ -1483,8 +1438,366 @@ with t_lista:
 
 
             # =================================================
+            # ACUERDOS Y CUOTAS
+            # =================================================
+
+            with f_acuerdos:
+
+                acuerdos = db.leer(
+                    "acuerdo_pago",
+                    "*,caso(rol_causa)",
+                    orden="fecha_acuerdo",
+                    desc=True,
+                    id_cliente=idc
+                )
+
+
+                ids_acuerdos = {
+                    acuerdo.get(
+                        "id_acuerdo"
+                    )
+
+                    for acuerdo in acuerdos
+
+                    if acuerdo.get(
+                        "id_acuerdo"
+                    )
+                }
+
+
+                cuotas_todas = db.leer(
+                    "v_control_cuotas",
+                    "*",
+                    orden="fecha_vencimiento"
+                )
+
+
+                cuotas_cliente = [
+                    cuota
+
+                    for cuota in cuotas_todas
+
+                    if cuota.get(
+                        "id_acuerdo"
+                    ) in ids_acuerdos
+                ]
+
+
+                # =============================================
+                # KPIs DEL CLIENTE
+                # =============================================
+
+                total_acordado = sum(
+                    int(
+                        acuerdo.get(
+                            "monto_acordado"
+                        )
+                        or 0
+                    )
+
+                    for acuerdo in acuerdos
+                )
+
+
+                total_pagado_acuerdos = sum(
+                    int(
+                        cuota.get(
+                            "monto_pagado"
+                        )
+                        or 0
+                    )
+
+                    for cuota in cuotas_cliente
+                )
+
+
+                saldo_pendiente = sum(
+                    int(
+                        cuota.get(
+                            "saldo_cuota"
+                        )
+                        or 0
+                    )
+
+                    for cuota in cuotas_cliente
+                )
+
+
+                cuotas_vencidas = [
+                    cuota
+
+                    for cuota in cuotas_cliente
+
+                    if str(
+                        cuota.get(
+                            "estado_calculado",
+                            ""
+                        )
+                    ).lower()
+                    == "vencida"
+                ]
+
+
+                k1, k2, k3, k4 = st.columns(
+                    4
+                )
+
+
+                k1.metric(
+                    "Total acordado",
+                    ui.clp(
+                        total_acordado
+                    )
+                )
+
+
+                k2.metric(
+                    "Pagado en acuerdos",
+                    ui.clp(
+                        total_pagado_acuerdos
+                    )
+                )
+
+
+                k3.metric(
+                    "Saldo pendiente",
+                    ui.clp(
+                        saldo_pendiente
+                    )
+                )
+
+
+                k4.metric(
+                    "Cuotas vencidas",
+                    len(
+                        cuotas_vencidas
+                    )
+                )
+
+
+                # =============================================
+                # ACUERDOS
+                # =============================================
+
+                st.markdown(
+                    "**Acuerdos de pago**"
+                )
+
+
+                filas_acuerdos = []
+
+
+                for acuerdo in acuerdos:
+
+                    caso_acuerdo = (
+                        acuerdo.get(
+                            "caso"
+                        )
+                        or {}
+                    )
+
+
+                    filas_acuerdos.append(
+                        {
+                            "acuerdo":
+                                (
+                                    acuerdo.get(
+                                        "id_acuerdo"
+                                    )
+                                    or ""
+                                ),
+
+                            "caso":
+                                (
+                                    caso_acuerdo.get(
+                                        "rol_causa"
+                                    )
+                                    or "—"
+                                ),
+
+                            "fecha":
+                                (
+                                    ui.fecha_corta(
+                                        acuerdo.get(
+                                            "fecha_acuerdo"
+                                        )
+                                    )
+                                    if acuerdo.get(
+                                        "fecha_acuerdo"
+                                    )
+                                    else ""
+                                ),
+
+                            "monto":
+                                ui.clp(
+                                    acuerdo.get(
+                                        "monto_acordado"
+                                    )
+                                    or 0
+                                ),
+
+                            "cuotas":
+                                (
+                                    acuerdo.get(
+                                        "total_cuotas"
+                                    )
+                                    or 0
+                                ),
+
+                            "estado":
+                                (
+                                    acuerdo.get(
+                                        "estado"
+                                    )
+                                    or ""
+                                ),
+                        }
+                    )
+
+
+                ui.tabla(
+                    filas_acuerdos,
+                    {
+                        "acuerdo":
+                            "Acuerdo",
+
+                        "caso":
+                            "Caso",
+
+                        "fecha":
+                            "Fecha",
+
+                        "monto":
+                            "Monto acordado",
+
+                        "cuotas":
+                            "N.º cuotas",
+
+                        "estado":
+                            "Estado",
+                    },
+                    vacio=(
+                        "Este cliente no tiene "
+                        "acuerdos de pago."
+                    )
+                )
+
+
+                # =============================================
+                # CUOTAS
+                # =============================================
+
+                st.markdown(
+                    "**Detalle de cuotas**"
+                )
+
+
+                filas_cuotas = []
+
+
+                for cuota in cuotas_cliente:
+
+                    filas_cuotas.append(
+                        {
+                            "acuerdo":
+                                (
+                                    cuota.get(
+                                        "id_acuerdo"
+                                    )
+                                    or ""
+                                ),
+
+                            "numero":
+                                (
+                                    cuota.get(
+                                        "numero_cuota"
+                                    )
+                                    or ""
+                                ),
+
+                            "vencimiento":
+                                (
+                                    ui.fecha_corta(
+                                        cuota.get(
+                                            "fecha_vencimiento"
+                                        )
+                                    )
+                                    if cuota.get(
+                                        "fecha_vencimiento"
+                                    )
+                                    else ""
+                                ),
+
+                            "monto":
+                                ui.clp(
+                                    cuota.get(
+                                        "monto_cuota"
+                                    )
+                                    or 0
+                                ),
+
+                            "pagado":
+                                ui.clp(
+                                    cuota.get(
+                                        "monto_pagado"
+                                    )
+                                    or 0
+                                ),
+
+                            "saldo":
+                                ui.clp(
+                                    cuota.get(
+                                        "saldo_cuota"
+                                    )
+                                    or 0
+                                ),
+
+                            "estado":
+                                (
+                                    cuota.get(
+                                        "estado_calculado"
+                                    )
+                                    or ""
+                                ),
+                        }
+                    )
+
+
+                ui.tabla(
+                    filas_cuotas,
+                    {
+                        "acuerdo":
+                            "Acuerdo",
+
+                        "numero":
+                            "Cuota",
+
+                        "vencimiento":
+                            "Vencimiento",
+
+                        "monto":
+                            "Monto",
+
+                        "pagado":
+                            "Pagado",
+
+                        "saldo":
+                            "Saldo",
+
+                        "estado":
+                            "Estado",
+                    },
+                    vacio=(
+                        "Este cliente no tiene "
+                        "cuotas registradas."
+                    )
+                )
+
+
+            # =================================================
             # PAGOS
             # =================================================
+
             with f_pagos:
 
                 pagos = db.leer(
@@ -1505,13 +1818,13 @@ with t_lista:
 
                 total_pagado = sum(
                     (
-                        p.get(
+                        pago.get(
                             "monto"
                         )
                         or 0
                     )
 
-                    for p in pagos
+                    for pago in pagos
                 )
 
 
@@ -1526,34 +1839,43 @@ with t_lista:
                 ui.tabla(
                     [
                         {
-                            **p,
+                            **pago,
 
-                            "fecha_ingreso": (
+                            "fecha_ingreso":
                                 ui.fecha_corta(
-                                    p[
+                                    pago[
                                         "fecha_ingreso"
                                     ]
-                                )
-                            ),
+                                ),
 
-                            "monto": (
+                            "monto":
                                 ui.clp(
-                                    p[
+                                    pago[
                                         "monto"
                                     ]
-                                )
-                            ),
+                                ),
                         }
 
-                        for p in pagos
+                        for pago in pagos
                     ],
                     {
-                        "fecha_ingreso": "Fecha",
-                        "concepto": "Concepto",
-                        "materia": "Materia",
-                        "monto": "Monto",
-                        "medio_pago": "Medio de pago",
-                        "observaciones": "Observaciones",
+                        "fecha_ingreso":
+                            "Fecha",
+
+                        "concepto":
+                            "Concepto",
+
+                        "materia":
+                            "Materia",
+
+                        "monto":
+                            "Monto",
+
+                        "medio_pago":
+                            "Medio de pago",
+
+                        "observaciones":
+                            "Observaciones",
                     },
                     vacio=(
                         "Sin pagos registrados."
@@ -1564,6 +1886,7 @@ with t_lista:
 # ============================================================
 # REGISTRAR CLIENTE
 # ============================================================
+
 with t_nuevo:
 
     with st.container(
@@ -1598,7 +1921,9 @@ with t_nuevo:
 
             rut = c1.text_input(
                 "RUT *",
-                placeholder="12345678-9"
+                placeholder=(
+                    "12345678-9"
+                )
             )
 
 
@@ -1620,10 +1945,8 @@ with t_nuevo:
             )
 
 
-            direccion = (
-                st.text_input(
-                    "Dirección (opcional)"
-                )
+            direccion = st.text_input(
+                "Dirección (opcional)"
             )
 
 
@@ -1642,44 +1965,44 @@ with t_nuevo:
 
         if guardar_cliente:
 
-            d = {
-                "rut": normalizar_rut(
-                    rut
-                ),
+            datos_nuevo = {
+                "rut":
+                    normalizar_rut(
+                        rut
+                    ),
 
-                "nombre_completo": (
-                    nombre.strip()
-                ),
+                "nombre_completo":
+                    nombre.strip(),
 
-                "telefono": (
-                    tel.strip()
-                ),
+                "telefono":
+                    tel.strip(),
 
-                "email": (
-                    email.strip()
-                ),
+                "email":
+                    email.strip(),
 
-                "direccion": (
-                    direccion.strip()
-                    or None
-                ),
+                "direccion":
+                    (
+                        direccion.strip()
+                        or None
+                    ),
 
-                "motivo_inicial": (
-                    motivo.strip()
-                    or None
-                ),
+                "motivo_inicial":
+                    (
+                        motivo.strip()
+                        or None
+                    ),
             }
 
 
-            errs = validar_cliente(
-                d
+            errores = validar_cliente(
+                datos_nuevo
             )
 
 
-            if errs:
+            if errores:
 
                 ui.errores(
-                    errs
+                    errores
                 )
 
             else:
@@ -1688,17 +2011,18 @@ with t_nuevo:
 
                     db.insertar(
                         "cliente",
-                        d
+                        datos_nuevo
                     )
 
 
                     st.success(
                         (
                             f"Cliente "
-                            f"{d['nombre_completo']} "
+                            f"{datos_nuevo['nombre_completo']} "
                             f"registrado correctamente."
                         )
                     )
+
 
                 except Exception as e:
 
