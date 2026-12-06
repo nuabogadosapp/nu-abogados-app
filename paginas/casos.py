@@ -30,6 +30,17 @@ mensaje_caso = st.session_state.pop(
 
 
 # ============================================================
+# ESTADO DE EDICIÓN / ELIMINACIÓN
+# ============================================================
+
+if "caso_editar_id" not in st.session_state:
+    st.session_state.caso_editar_id = None
+
+if "caso_eliminar_id" not in st.session_state:
+    st.session_state.caso_eliminar_id = None
+
+
+# ============================================================
 # ESTILOS
 # ============================================================
 
@@ -141,7 +152,9 @@ section[data-testid="stSidebar"] a:hover {
    ========================================================= */
 
 .st-key-card_casos,
-.st-key-card_estado_caso,
+.st-key-card_acciones_caso,
+.st-key-card_editar_caso,
+.st-key-card_eliminar_caso,
 .st-key-card_nuevo_caso {
     background: #FFFFFF;
     border: 1px solid #E4E7EC;
@@ -258,6 +271,10 @@ div[data-testid="stFormSubmitButton"] button {
 div[data-testid="stFormSubmitButton"] button:hover {
     background: #1A385C !important;
     color: #FFFFFF !important;
+}
+
+div[data-testid="stButton"] button {
+    border-radius: 10px !important;
 }
 
 
@@ -745,23 +762,23 @@ with t_lista:
 
 
     # ========================================================
-    # ACTUALIZAR ESTADO
+    # ACCIONES DEL CASO
     # ========================================================
 
     if visibles:
 
         with st.container(
-            key="card_estado_caso"
+            key="card_acciones_caso"
         ):
 
             st.markdown(
                 """
                 <div class="card-title">
-                    Actualizar caso
+                    Acciones del caso
                 </div>
 
                 <div class="card-subtitle">
-                    Cambia el estado de una causa registrada.
+                    Seleccione un caso para editarlo o eliminarlo.
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -800,35 +817,156 @@ with t_lista:
                 ] = caso
 
 
-            with st.form(
-                "actualizar_caso_form"
+            seleccion = st.selectbox(
+                "Caso",
+                list(
+                    etiquetas
+                ),
+                key="caso_accion_selector",
+            )
+
+
+            caso_accion = (
+                etiquetas[
+                    seleccion
+                ]
+            )
+
+
+            col_editar, col_eliminar, espacio = st.columns(
+                [
+                    1,
+                    1,
+                    8,
+                ]
+            )
+
+
+            with col_editar:
+
+                if st.button(
+                    "✏️",
+                    key="editar_caso_icono",
+                    help="Editar caso",
+                    use_container_width=True,
+                ):
+
+                    st.session_state.caso_editar_id = (
+                        caso_accion[
+                            "id_caso"
+                        ]
+                    )
+
+                    st.session_state.caso_eliminar_id = None
+
+                    st.rerun()
+
+
+            with col_eliminar:
+
+                if st.button(
+                    "🗑️",
+                    key="eliminar_caso_icono",
+                    help="Eliminar caso",
+                    use_container_width=True,
+                ):
+
+                    st.session_state.caso_eliminar_id = (
+                        caso_accion[
+                            "id_caso"
+                        ]
+                    )
+
+                    st.session_state.caso_editar_id = None
+
+                    st.rerun()
+
+
+    # ========================================================
+    # EDITAR CASO
+    # ========================================================
+
+    if st.session_state.caso_editar_id:
+
+        caso_editar = next(
+            (
+                caso
+                for caso in casos
+                if caso.get(
+                    "id_caso"
+                )
+                == st.session_state.caso_editar_id
+            ),
+            None
+        )
+
+
+        if caso_editar:
+
+            with st.container(
+                key="card_editar_caso"
             ):
 
-                c1, c2 = st.columns(
-                    [
-                        3,
-                        1,
-                    ]
+                st.markdown(
+                    """
+                    <div class="card-title">
+                        Editar caso
+                    </div>
+
+                    <div class="card-subtitle">
+                        Modifique los antecedentes de la causa seleccionada.
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
                 )
 
 
-                seleccion = c1.selectbox(
-                    "Caso",
-                    list(
-                        etiquetas
-                    ),
+                roles_existentes_edicion = {
+                    str(
+                        caso.get(
+                            "rol_causa",
+                            ""
+                        )
+                    )
+                    .strip()
+                    .upper()
+
+                    for caso in casos
+
+                    if (
+                        caso.get(
+                            "rol_causa"
+                        )
+                        and caso.get(
+                            "id_caso"
+                        )
+                        != caso_editar.get(
+                            "id_caso"
+                        )
+                    )
+                }
+
+
+                materia_actual = (
+                    caso_editar.get(
+                        "materia"
+                    )
+                    or MATERIAS[0]
                 )
 
 
-                caso_actual = (
-                    etiquetas[
-                        seleccion
-                    ]
+                indice_materia = (
+                    MATERIAS.index(
+                        materia_actual
+                    )
+                    if materia_actual
+                    in MATERIAS
+                    else 0
                 )
 
 
                 estado_actual = str(
-                    caso_actual.get(
+                    caso_editar.get(
                         "estado"
                     )
                     or "activo"
@@ -845,59 +983,465 @@ with t_lista:
                 )
 
 
-                nuevo_estado = c2.selectbox(
-                    "Nuevo estado",
-                    ESTADOS_CASO,
-                    index=indice_estado,
-                    format_func=lambda e: (
-                        e.capitalize()
-                    ),
-                )
+                with st.form(
+                    "editar_caso_form"
+                ):
 
-
-                guardar_estado = (
-                    st.form_submit_button(
-                        "Guardar estado",
-                        type="primary",
-                    )
-                )
-
-
-            if guardar_estado:
-
-                try:
-
-                    db.actualizar(
-                        "caso",
-                        "id_caso",
-                        caso_actual[
-                            "id_caso"
-                        ],
-                        {
-                            "estado":
-                                nuevo_estado
-                        },
+                    cliente_data = (
+                        caso_editar.get(
+                            "cliente"
+                        )
+                        or {}
                     )
 
 
-                    st.session_state.mensaje_caso = (
-                        f"Caso "
-                        f"{caso_actual['rol_causa']} "
-                        "actualizado correctamente a estado "
-                        f"{nuevo_estado.capitalize()}."
+                    st.text_input(
+                        "Cliente",
+                        cliente_data.get(
+                            "nombre_completo"
+                        )
+                        or "",
+                        disabled=True,
                     )
 
+
+                    c1, c2 = st.columns(
+                        2
+                    )
+
+
+                    rol_editar = c1.text_input(
+                        "Rol de causa *",
+                        caso_editar.get(
+                            "rol_causa"
+                        )
+                        or "",
+                    )
+
+
+                    materia_editar = c2.selectbox(
+                        "Materia *",
+                        MATERIAS,
+                        index=indice_materia,
+                    )
+
+
+                    tribunal_editar = st.text_input(
+                        "Tribunal",
+                        caso_editar.get(
+                            "tribunal"
+                        )
+                        or "",
+                    )
+
+
+                    c3, c4 = st.columns(
+                        2
+                    )
+
+
+                    fecha_inicio_editar = (
+                        c3.date_input(
+                            "Fecha de inicio *",
+                            ui.a_date(
+                                caso_editar[
+                                    "fecha_inicio"
+                                ]
+                            ),
+                            format="DD-MM-YYYY",
+                        )
+                    )
+
+
+                    estado_editar = c4.selectbox(
+                        "Estado *",
+                        ESTADOS_CASO,
+                        index=indice_estado,
+                        format_func=lambda e: (
+                            e.capitalize()
+                        ),
+                    )
+
+
+                    descripcion_editar = (
+                        st.text_area(
+                            "Descripción",
+                            caso_editar.get(
+                                "descripcion"
+                            )
+                            or "",
+                            height=110,
+                        )
+                    )
+
+
+                    c_guardar, c_cancelar = st.columns(
+                        [
+                            2,
+                            1,
+                        ]
+                    )
+
+
+                    guardar_edicion = (
+                        c_guardar.form_submit_button(
+                            "Guardar cambios",
+                            type="primary",
+                            use_container_width=True,
+                        )
+                    )
+
+
+                    cancelar_edicion = (
+                        c_cancelar.form_submit_button(
+                            "Cancelar",
+                            use_container_width=True,
+                        )
+                    )
+
+
+                if cancelar_edicion:
+
+                    st.session_state.caso_editar_id = None
 
                     st.rerun()
 
 
-                except Exception as e:
+                if guardar_edicion:
 
-                    st.error(
-                        db.mensaje_error(
-                            e
+                    rol_limpio = (
+                        rol_editar
+                        .strip()
+                        .upper()
+                    )
+
+
+                    datos_edicion = {
+                        "id_cliente":
+                            caso_editar[
+                                "id_cliente"
+                            ],
+
+                        "rol_causa":
+                            rol_limpio,
+
+                        "materia":
+                            materia_editar,
+
+                        "tribunal":
+                            (
+                                tribunal_editar.strip()
+                                or None
+                            ),
+
+                        "fecha_inicio":
+                            fecha_inicio_editar,
+
+                        "estado":
+                            estado_editar,
+
+                        "descripcion":
+                            (
+                                descripcion_editar.strip()
+                                or None
+                            ),
+                    }
+
+
+                    errores = validar_caso(
+                        datos_edicion,
+                        roles_existentes_edicion,
+                    )
+
+
+                    if errores:
+
+                        ui.errores(
+                            errores
+                        )
+
+                    else:
+
+                        try:
+
+                            db.actualizar(
+                                "caso",
+                                "id_caso",
+                                caso_editar[
+                                    "id_caso"
+                                ],
+                                datos_edicion,
+                            )
+
+
+                            st.session_state.mensaje_caso = (
+                                f"Caso {rol_limpio} "
+                                "actualizado correctamente."
+                            )
+
+
+                            st.session_state.caso_editar_id = None
+
+                            st.rerun()
+
+
+                        except Exception as e:
+
+                            st.error(
+                                db.mensaje_error(
+                                    e
+                                )
+                            )
+
+
+    # ========================================================
+    # ELIMINAR CASO
+    # ========================================================
+
+    if st.session_state.caso_eliminar_id:
+
+        caso_eliminar = next(
+            (
+                caso
+                for caso in casos
+                if caso.get(
+                    "id_caso"
+                )
+                == st.session_state.caso_eliminar_id
+            ),
+            None
+        )
+
+
+        if caso_eliminar:
+
+            id_caso_eliminar = (
+                caso_eliminar[
+                    "id_caso"
+                ]
+            )
+
+
+            eventos_relacionados = db.leer(
+                "evento_legal",
+                "id_evento",
+                id_caso=id_caso_eliminar,
+            )
+
+
+            seguimientos_relacionados = db.leer(
+                "seguimiento",
+                "id_seguimiento",
+                id_caso=id_caso_eliminar,
+            )
+
+
+            acuerdos_relacionados = db.leer(
+                "acuerdo_pago",
+                "id_acuerdo",
+                id_caso=id_caso_eliminar,
+            )
+
+
+            ingresos_relacionados = db.leer(
+                "ingreso",
+                "id_ingreso",
+                id_caso=id_caso_eliminar,
+            )
+
+
+            tiene_relaciones = any(
+                [
+                    eventos_relacionados,
+                    seguimientos_relacionados,
+                    acuerdos_relacionados,
+                    ingresos_relacionados,
+                ]
+            )
+
+
+            with st.container(
+                key="card_eliminar_caso"
+            ):
+
+                st.markdown(
+                    """
+                    <div class="card-title">
+                        Eliminar caso
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+
+                st.warning(
+                    (
+                        f"Está a punto de eliminar el caso "
+                        f"{caso_eliminar['rol_causa']}."
+                    )
+                )
+
+
+                if tiene_relaciones:
+
+                    st.info(
+                        (
+                            "Este caso tiene información asociada "
+                            "y no puede eliminarse sin afectar "
+                            "la trazabilidad del expediente. "
+                            "Puede cerrarlo en su lugar."
                         )
                     )
+
+
+                    c_cerrar, c_cancelar = st.columns(
+                        [
+                            2,
+                            1,
+                        ]
+                    )
+
+
+                    if c_cerrar.button(
+                        "Cerrar caso",
+                        type="primary",
+                        key="cerrar_caso_relacionado",
+                        use_container_width=True,
+                    ):
+
+                        try:
+
+                            db.actualizar(
+                                "caso",
+                                "id_caso",
+                                id_caso_eliminar,
+                                {
+                                    "estado":
+                                        "cerrado"
+                                },
+                            )
+
+
+                            st.session_state.mensaje_caso = (
+                                f"Caso "
+                                f"{caso_eliminar['rol_causa']} "
+                                "cerrado correctamente."
+                            )
+
+
+                            st.session_state.caso_eliminar_id = None
+
+                            st.rerun()
+
+
+                        except Exception as e:
+
+                            st.error(
+                                db.mensaje_error(
+                                    e
+                                )
+                            )
+
+
+                    if c_cancelar.button(
+                        "Cancelar",
+                        key="cancelar_eliminar_caso_relacionado",
+                        use_container_width=True,
+                    ):
+
+                        st.session_state.caso_eliminar_id = None
+
+                        st.rerun()
+
+
+                else:
+
+                    confirmar_eliminacion = st.checkbox(
+                        (
+                            "Confirmo que deseo eliminar "
+                            "definitivamente este caso."
+                        ),
+                        key="confirmar_eliminar_caso",
+                    )
+
+
+                    c_eliminar, c_cancelar = st.columns(
+                        [
+                            2,
+                            1,
+                        ]
+                    )
+
+
+                    if c_eliminar.button(
+                        "🗑️ Eliminar definitivamente",
+                        type="primary",
+                        disabled=(
+                            not confirmar_eliminacion
+                        ),
+                        key="confirmar_borrado_caso",
+                        use_container_width=True,
+                    ):
+
+                        try:
+
+                            respuesta = (
+                                db.sb()
+                                .table(
+                                    "caso"
+                                )
+                                .delete()
+                                .eq(
+                                    "id_caso",
+                                    id_caso_eliminar
+                                )
+                                .execute()
+                            )
+
+
+                            if respuesta.data:
+
+                                st.session_state.mensaje_caso = (
+                                    f"Caso "
+                                    f"{caso_eliminar['rol_causa']} "
+                                    "eliminado correctamente."
+                                )
+
+
+                                st.session_state.caso_eliminar_id = None
+
+                                st.rerun()
+
+                            else:
+
+                                st.error(
+                                    (
+                                        "No se pudo eliminar el caso. "
+                                        "No se encontró el registro "
+                                        "o no tiene permisos."
+                                    )
+                                )
+
+
+                        except Exception as e:
+
+                            st.error(
+                                (
+                                    "No se pudo eliminar el caso: "
+                                    f"{db.mensaje_error(e)}"
+                                )
+                            )
+
+
+                    if c_cancelar.button(
+                        "Cancelar",
+                        key="cancelar_eliminar_caso",
+                        use_container_width=True,
+                    ):
+
+                        st.session_state.caso_eliminar_id = None
+
+                        st.rerun()
 
 
 # ============================================================
