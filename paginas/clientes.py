@@ -22,6 +22,22 @@ u = ui.requiere_abogado()
 
 
 # ============================================================
+# ESTADO DE EDICIÓN / ELIMINACIÓN Y MENSAJE
+# ============================================================
+
+if "cliente_editar_id" not in st.session_state:
+    st.session_state.cliente_editar_id = None
+
+if "cliente_eliminar_id" not in st.session_state:
+    st.session_state.cliente_eliminar_id = None
+
+mensaje_cliente = st.session_state.pop(
+    "mensaje_cliente",
+    None
+)
+
+
+# ============================================================
 # COPIAR MENSAJES PARA EL CLIENTE
 # ============================================================
 
@@ -636,6 +652,12 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
+
+
+if mensaje_cliente:
+    st.success(
+        mensaje_cliente
+    )
 
 
 # ============================================================
@@ -1290,6 +1312,51 @@ with t_lista:
 
 
             # =================================================
+            # ACCIONES DEL CLIENTE
+            # =================================================
+
+            accion_info, accion_editar, accion_eliminar = st.columns(
+                [10, 1, 1],
+                vertical_alignment="center"
+            )
+
+
+            with accion_info:
+
+                st.caption(
+                    "Acciones de la ficha del cliente"
+                )
+
+
+            if accion_editar.button(
+                "",
+                key=f"editar_cliente_icono_{idc}",
+                help="Editar cliente",
+                icon=":material/edit:",
+                type="tertiary",
+                use_container_width=True
+            ):
+
+                st.session_state.cliente_editar_id = idc
+                st.session_state.cliente_eliminar_id = None
+                st.rerun()
+
+
+            if accion_eliminar.button(
+                "",
+                key=f"eliminar_cliente_icono_{idc}",
+                help="Eliminar cliente",
+                icon=":material/delete:",
+                type="tertiary",
+                use_container_width=True
+            ):
+
+                st.session_state.cliente_eliminar_id = idc
+                st.session_state.cliente_editar_id = None
+                st.rerun()
+
+
+            # =================================================
             # DATOS DEL CLIENTE
             # =================================================
 
@@ -1298,135 +1365,403 @@ with t_lista:
                 expanded=True
             ):
 
-                with st.form(
-                    "editar_cliente"
-                ):
+                if st.session_state.cliente_editar_id == idc:
 
-                    c1, c2 = st.columns(
-                        2
-                    )
+                    with st.form(
+                        "editar_cliente"
+                    ):
 
-
-                    c1.text_input(
-                        "RUT",
-                        c[
-                            "rut"
-                        ],
-                        disabled=True,
-                        help=(
-                            "El RUT no se modifica"
+                        c1, c2 = st.columns(
+                            2
                         )
-                    )
 
 
-                    nombre = c2.text_input(
-                        "Nombre completo *",
-                        c[
-                            "nombre_completo"
-                        ]
-                    )
+                        rut_editado = c1.text_input(
+                            "RUT *",
+                            c.get(
+                                "rut"
+                            )
+                            or "",
+                            help=(
+                                "Puede corregir el RUT si fue ingresado "
+                                "incorrectamente. Se validará antes de guardar."
+                            )
+                        )
 
 
-                    tel = c1.text_input(
-                        "Teléfono *",
-                        c[
-                            "telefono"
-                        ]
-                    )
+                        nombre = c2.text_input(
+                            "Nombre completo *",
+                            c.get(
+                                "nombre_completo"
+                            )
+                            or ""
+                        )
 
 
-                    email = c2.text_input(
-                        "Correo *",
-                        c[
-                            "email"
-                        ]
-                    )
+                        tel = c1.text_input(
+                            "Teléfono *",
+                            c.get(
+                                "telefono"
+                            )
+                            or ""
+                        )
 
 
-                    direccion = st.text_input(
-                        "Dirección",
-                        (
+                        email = c2.text_input(
+                            "Correo *",
+                            c.get(
+                                "email"
+                            )
+                            or ""
+                        )
+
+
+                        direccion = st.text_input(
+                            "Dirección",
                             c.get(
                                 "direccion"
                             )
                             or ""
                         )
-                    )
 
 
-                    guardar_datos = (
-                        st.form_submit_button(
+                        motivo = st.text_input(
+                            "Motivo inicial",
+                            c.get(
+                                "motivo_inicial"
+                            )
+                            or ""
+                        )
+
+
+                        b_guardar, b_cancelar = st.columns(
+                            2
+                        )
+
+
+                        guardar_datos = b_guardar.form_submit_button(
                             "Guardar cambios",
-                            type="primary"
+                            type="primary",
+                            use_container_width=True
+                        )
+
+
+                        cancelar_edicion = b_cancelar.form_submit_button(
+                            "Cancelar",
+                            use_container_width=True
+                        )
+
+
+                    if cancelar_edicion:
+
+                        st.session_state.cliente_editar_id = None
+                        st.rerun()
+
+
+                    if guardar_datos:
+
+                        rut_normalizado = normalizar_rut(
+                            rut_editado
+                        )
+
+
+                        datos_cliente = {
+                            "rut":
+                                rut_normalizado,
+
+                            "nombre_completo":
+                                nombre.strip(),
+
+                            "telefono":
+                                tel.strip(),
+
+                            "email":
+                                email.strip(),
+
+                            "direccion":
+                                (
+                                    direccion.strip()
+                                    or None
+                                ),
+
+                            "motivo_inicial":
+                                (
+                                    motivo.strip()
+                                    or None
+                                ),
+                        }
+
+
+                        errores = validar_cliente(
+                            datos_cliente
+                        )
+
+
+                        rut_duplicado = any(
+                            normalizar_rut(
+                                otro.get(
+                                    "rut"
+                                )
+                                or ""
+                            )
+                            == rut_normalizado
+                            and otro.get(
+                                "id_cliente"
+                            )
+                            != idc
+
+                            for otro in clientes_todos
+                        )
+
+
+                        if rut_duplicado:
+
+                            errores.append(
+                                (
+                                    "RUT",
+                                    (
+                                        "Ya existe otro cliente registrado "
+                                        "con este RUT"
+                                    )
+                                )
+                            )
+
+
+                        if errores:
+
+                            ui.errores(
+                                errores
+                            )
+
+
+                        else:
+
+                            try:
+
+                                db.actualizar(
+                                    "cliente",
+                                    "id_cliente",
+                                    idc,
+                                    datos_cliente
+                                )
+
+
+                                st.session_state.cliente_editar_id = None
+
+                                st.session_state.mensaje_cliente = (
+                                    f"Datos de {datos_cliente['nombre_completo']} "
+                                    "actualizados correctamente."
+                                )
+
+                                st.rerun()
+
+
+                            except Exception as e:
+
+                                st.error(
+                                    db.mensaje_error(
+                                        e
+                                    )
+                                )
+
+
+                else:
+
+                    d1, d2 = st.columns(
+                        2
+                    )
+
+                    d1.markdown(
+                        f"**RUT:** {c.get('rut') or '—'}"
+                    )
+
+                    d2.markdown(
+                        f"**Nombre completo:** {c.get('nombre_completo') or '—'}"
+                    )
+
+                    d1.markdown(
+                        f"**Teléfono:** {c.get('telefono') or '—'}"
+                    )
+
+                    d2.markdown(
+                        f"**Correo:** {c.get('email') or '—'}"
+                    )
+
+                    st.markdown(
+                        f"**Dirección:** {c.get('direccion') or '—'}"
+                    )
+
+                    st.markdown(
+                        f"**Motivo inicial:** {c.get('motivo_inicial') or '—'}"
+                    )
+
+
+            # =================================================
+            # ELIMINAR CLIENTE
+            # =================================================
+
+            if st.session_state.cliente_eliminar_id == idc:
+
+                st.warning(
+                    (
+                        "Está a punto de eliminar al cliente "
+                        f"{c.get('nombre_completo') or ''}."
+                    )
+                )
+
+
+                relaciones_cliente = {
+                    "Casos": len(
+                        casos
+                    ),
+                    "Citas": len(
+                        reuniones
+                    ),
+                    "Audiencias / fechas": len(
+                        eventos_cliente
+                    ),
+                    "Acuerdos": len(
+                        acuerdos
+                    ),
+                    "Pagos": len(
+                        pagos
+                    ),
+                    "Seguimientos": len(
+                        seguimientos
+                    ),
+                    "Tareas": len(
+                        tareas
+                    ),
+                }
+
+
+                relaciones_existentes = {
+                    nombre_relacion:
+                        cantidad_relacion
+
+                    for nombre_relacion, cantidad_relacion
+                    in relaciones_cliente.items()
+
+                    if cantidad_relacion > 0
+                }
+
+
+                if relaciones_existentes:
+
+                    detalle_relaciones = " · ".join(
+                        f"{nombre}: {cantidad}"
+                        for nombre, cantidad
+                        in relaciones_existentes.items()
+                    )
+
+
+                    st.info(
+                        (
+                            "Este cliente tiene información asociada y no puede "
+                            "eliminarse porque se perdería la trazabilidad. "
+                            f"{detalle_relaciones}."
                         )
                     )
 
 
-                if guardar_datos:
+                    if st.button(
+                        "Cancelar",
+                        key=f"cancelar_eliminar_cliente_relacionado_{idc}"
+                    ):
 
-                    datos_cliente = {
-                        "rut":
-                            c[
-                                "rut"
-                            ],
-
-                        "nombre_completo":
-                            nombre.strip(),
-
-                        "telefono":
-                            tel.strip(),
-
-                        "email":
-                            email.strip(),
-                    }
+                        st.session_state.cliente_eliminar_id = None
+                        st.rerun()
 
 
-                    errores = validar_cliente(
-                        datos_cliente
+                else:
+
+                    confirmar_eliminacion = st.checkbox(
+                        (
+                            "Confirmo que deseo eliminar definitivamente "
+                            "este cliente."
+                        ),
+                        key=f"confirmar_eliminar_cliente_{idc}"
                     )
 
 
-                    if errores:
+                    e1, e2 = st.columns(
+                        2
+                    )
 
-                        ui.errores(
-                            errores
-                        )
 
-                    else:
+                    if e1.button(
+                        "Eliminar definitivamente",
+                        key=f"confirmar_borrado_cliente_{idc}",
+                        help="Eliminar cliente",
+                        icon=":material/delete:",
+                        type="primary",
+                        disabled=not confirmar_eliminacion,
+                        use_container_width=True
+                    ):
 
                         try:
 
-                            db.actualizar(
-                                "cliente",
-                                "id_cliente",
-                                idc,
-                                {
-                                    **datos_cliente,
-
-                                    "direccion":
-                                        (
-                                            direccion.strip()
-                                            or None
-                                        ),
-                                }
+                            respuesta = (
+                                db.sb()
+                                .table(
+                                    "cliente"
+                                )
+                                .delete()
+                                .eq(
+                                    "id_cliente",
+                                    idc
+                                )
+                                .execute()
                             )
 
 
-                            st.success(
-                                "Datos actualizados."
-                            )
+                            if respuesta.data:
+
+                                nombre_eliminado = (
+                                    c.get(
+                                        "nombre_completo"
+                                    )
+                                    or "Cliente"
+                                )
+
+                                st.session_state.cliente_eliminar_id = None
+                                st.session_state.cliente_editar_id = None
+
+                                st.session_state.mensaje_cliente = (
+                                    f"{nombre_eliminado} eliminado correctamente."
+                                )
+
+                                st.rerun()
 
 
-                            st.rerun()
+                            else:
+
+                                st.error(
+                                    (
+                                        "No se pudo eliminar el cliente. "
+                                        "No se encontró el registro o no tiene permisos."
+                                    )
+                                )
 
 
                         except Exception as e:
 
                             st.error(
-                                db.mensaje_error(
-                                    e
+                                (
+                                    "No se pudo eliminar el cliente: "
+                                    f"{db.mensaje_error(e)}"
                                 )
                             )
+
+
+                    if e2.button(
+                        "Cancelar",
+                        key=f"cancelar_eliminar_cliente_{idc}",
+                        use_container_width=True
+                    ):
+
+                        st.session_state.cliente_eliminar_id = None
+                        st.rerun()
 
 
             # =================================================
