@@ -1,7 +1,7 @@
 import calendar
 import json
 import re
-from datetime import date, timedelta
+from datetime import date, timedelta, time
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -45,6 +45,13 @@ if "evento_mes" not in st.session_state:
 
 if "evento_dia" not in st.session_state:
     st.session_state.evento_dia = hoy
+
+
+if "evento_editar_id" not in st.session_state:
+    st.session_state.evento_editar_id = None
+
+if "evento_eliminar_id" not in st.session_state:
+    st.session_state.evento_eliminar_id = None
 
 
 # ============================================================
@@ -100,6 +107,60 @@ def evento_cancelado(
         "cancelado",
         "cancelada",
     }
+
+
+def hora_a_time(valor):
+
+    if valor is None:
+        return None
+
+    if isinstance(valor, time):
+        return valor
+
+    texto = str(valor).strip()
+
+    if not texto:
+        return None
+
+    try:
+
+        partes = texto.split(":")
+
+        hora = int(
+            partes[0]
+        )
+
+        minuto = (
+            int(
+                partes[1]
+            )
+            if len(
+                partes
+            ) > 1
+            else 0
+        )
+
+        segundo = (
+            int(
+                float(
+                    partes[2]
+                )
+            )
+            if len(
+                partes
+            ) > 2
+            else 0
+        )
+
+        return time(
+            hour=hora,
+            minute=minuto,
+            second=segundo
+        )
+
+    except Exception:
+
+        return None
 
 
 # ============================================================
@@ -1666,8 +1727,8 @@ with t_calendario:
                 </div>
 
                 <div class="card-subtitle">
-                    Selecciona un evento del día
-                    y actualiza su estado.
+                    Selecciona un evento del día y utiliza los
+                    iconos para editarlo o eliminarlo.
                 </div>
                 """,
                 unsafe_allow_html=True
@@ -1690,102 +1751,629 @@ with t_calendario:
                 }
 
 
-                with st.form(
-                    "estado_evento"
+                c_sel, c_edit, c_del = st.columns(
+                    [
+                        8,
+                        1,
+                        1,
+                    ],
+                    vertical_alignment="bottom"
+                )
+
+
+                sel = c_sel.selectbox(
+                    "Evento",
+                    list(
+                        etiquetas
+                    ),
+                    key="evento_acciones_selector"
+                )
+
+
+                evento_actual = (
+                    etiquetas[
+                        sel
+                    ]
+                )
+
+
+                if c_edit.button(
+                    "",
+                    key="editar_evento_icono",
+                    help="Editar evento",
+                    icon=":material/edit:",
+                    type="tertiary",
+                    use_container_width=True
                 ):
 
-                    sel = (
-                        st.selectbox(
-                            "Evento",
-                            list(
-                                etiquetas
+                    st.session_state.evento_editar_id = (
+                        evento_actual[
+                            "id_evento"
+                        ]
+                    )
+
+                    st.session_state.evento_eliminar_id = None
+
+                    st.rerun()
+
+
+                if c_del.button(
+                    "",
+                    key="eliminar_evento_icono",
+                    help="Eliminar evento",
+                    icon=":material/delete:",
+                    type="tertiary",
+                    use_container_width=True
+                ):
+
+                    st.session_state.evento_eliminar_id = (
+                        evento_actual[
+                            "id_evento"
+                        ]
+                    )
+
+                    st.session_state.evento_editar_id = None
+
+                    st.rerun()
+
+
+                estado_actual = (
+                    evento_actual.get(
+                        "estado"
+                    )
+                )
+
+
+                st.caption(
+                    (
+                        "Estado actual: "
+                        f"{estado_actual or 'Sin estado'}"
+                    )
+                )
+
+
+                # =============================================
+                # EDITAR EVENTO
+                # =============================================
+
+                evento_editar = next(
+                    (
+                        e
+                        for e in eventos
+                        if e.get(
+                            "id_evento"
+                        )
+                        == st.session_state.get(
+                            "evento_editar_id"
+                        )
+                    ),
+                    None
+                )
+
+
+                if evento_editar:
+
+                    st.divider()
+
+                    st.markdown(
+                        "**Editar evento**"
+                    )
+
+
+                    casos_edicion = db.leer(
+                        "caso",
+                        (
+                            "id_caso,"
+                            "rol_causa,"
+                            "estado,"
+                            "cliente(nombre_completo)"
+                        ),
+                        orden="rol_causa"
+                    )
+
+
+                    opciones_casos_edicion = {}
+
+
+                    for caso_ed in casos_edicion:
+
+                        cliente_ed = (
+                            caso_ed.get(
+                                "cliente"
                             )
+                            or {}
+                        )
+
+
+                        etiqueta_caso = (
+                            f"{caso_ed.get('rol_causa') or 'Sin rol'}"
+                            f" · "
+                            f"{cliente_ed.get('nombre_completo') or 'Sin cliente'}"
+                        )
+
+
+                        opciones_casos_edicion[
+                            etiqueta_caso
+                        ] = caso_ed.get(
+                            "id_caso"
+                        )
+
+
+                    id_caso_actual = (
+                        evento_editar.get(
+                            "id_caso"
                         )
                     )
 
 
-                    evento_actual = (
-                        etiquetas[
-                            sel
-                        ]
+                    if not id_caso_actual:
+
+                        id_caso_actual = (
+                            evento_editar.get(
+                                "caso"
+                            )
+                            or {}
+                        ).get(
+                            "id_caso"
+                        )
+
+
+                    etiquetas_casos = list(
+                        opciones_casos_edicion
                     )
 
 
-                    estado_actual = (
-                        evento_actual.get(
+                    indice_caso = 0
+
+
+                    for indice, etiqueta_caso in enumerate(
+                        etiquetas_casos
+                    ):
+
+                        if (
+                            opciones_casos_edicion[
+                                etiqueta_caso
+                            ]
+                            == id_caso_actual
+                        ):
+
+                            indice_caso = indice
+                            break
+
+
+                    tipo_actual = str(
+                        evento_editar.get(
+                            "tipo_evento"
+                        )
+                        or TIPOS_EVENTO[0]
+                    )
+
+
+                    indice_tipo = (
+                        TIPOS_EVENTO.index(
+                            tipo_actual
+                        )
+                        if tipo_actual
+                        in TIPOS_EVENTO
+                        else 0
+                    )
+
+
+                    modalidad_actual = (
+                        evento_editar.get(
+                            "modalidad"
+                        )
+                    )
+
+
+                    opciones_modalidad = [
+                        None
+                    ] + MODALIDADES
+
+
+                    indice_modalidad = (
+                        opciones_modalidad.index(
+                            modalidad_actual
+                        )
+                        if modalidad_actual
+                        in opciones_modalidad
+                        else 0
+                    )
+
+
+                    estado_edicion_actual = (
+                        evento_editar.get(
                             "estado"
                         )
                     )
 
 
-                    st.caption(
-                        (
-                            "Estado actual: "
-                            f"{estado_actual or 'Sin estado'}"
+                    indice_estado = (
+                        ESTADOS_EVENTO.index(
+                            estado_edicion_actual
                         )
+                        if estado_edicion_actual
+                        in ESTADOS_EVENTO
+                        else 0
                     )
 
 
-                    nuevo = (
-                        st.selectbox(
-                            "Nuevo estado",
-                            ESTADOS_EVENTO,
-                            index=(
-                                ESTADOS_EVENTO.index(
-                                    estado_actual
-                                )
-                                if estado_actual
-                                in ESTADOS_EVENTO
-                                else 0
+                    with st.form(
+                        "editar_evento_form"
+                    ):
+
+                        tipo_editado = st.selectbox(
+                            "Tipo de evento *",
+                            TIPOS_EVENTO,
+                            index=indice_tipo,
+                            format_func=lambda t: (
+                                t.replace(
+                                    "_",
+                                    " "
+                                ).capitalize()
                             )
                         )
-                    )
 
 
-                    actualizar = (
-                        st.form_submit_button(
-                            "Guardar estado",
-                            type="primary",
-                            use_container_width=True
-                        )
-                    )
-
-
-                if actualizar:
-
-                    try:
-
-                        db.actualizar(
-                            "evento_legal",
-                            "id_evento",
-                            etiquetas[
-                                sel
-                            ][
-                                "id_evento"
-                            ],
-                            {
-                                "estado":
-                                    nuevo
-                            }
+                        caso_editado = st.selectbox(
+                            "Caso *",
+                            etiquetas_casos,
+                            index=indice_caso
                         )
 
 
-                        st.session_state.mensaje_evento = (
-                            "Estado del evento "
-                            "actualizado correctamente."
+                        e1, e2 = st.columns(
+                            2
                         )
 
+
+                        fecha_editada = e1.date_input(
+                            "Fecha *",
+                            ui.a_date(
+                                evento_editar.get(
+                                    "fecha"
+                                )
+                            ),
+                            format="DD-MM-YYYY"
+                        )
+
+
+                        hora_editada = e2.time_input(
+                            (
+                                "Hora *"
+                                if tipo_editado
+                                == "audiencia"
+                                else "Hora"
+                            ),
+                            value=hora_a_time(
+                                evento_editar.get(
+                                    "hora"
+                                )
+                            ),
+                            step=900
+                        )
+
+
+                        modalidad_editada = st.selectbox(
+                            "Modalidad",
+                            opciones_modalidad,
+                            index=indice_modalidad,
+                            format_func=lambda m: (
+                                "No aplica"
+                                if m is None
+                                else m.capitalize()
+                            )
+                        )
+
+
+                        lugar_editado = st.text_input(
+                            (
+                                "Lugar (tribunal y sala) *"
+                                if modalidad_editada
+                                == "presencial"
+                                else "Lugar (tribunal y sala)"
+                            ),
+                            value=(
+                                evento_editar.get(
+                                    "lugar"
+                                )
+                                or ""
+                            )
+                        )
+
+
+                        enlace_editado = st.text_area(
+                            (
+                                "Acceso online "
+                                "(enlace, ID, código o instrucciones) *"
+                                if modalidad_editada
+                                == "online"
+                                else "Acceso online"
+                            ),
+                            value=(
+                                evento_editar.get(
+                                    "enlace"
+                                )
+                                or ""
+                            ),
+                            height=95,
+                            disabled=(
+                                modalidad_editada
+                                != "online"
+                            )
+                        )
+
+
+                        descripcion_editada = st.text_area(
+                            "Descripción",
+                            value=(
+                                evento_editar.get(
+                                    "descripcion"
+                                )
+                                or ""
+                            )
+                        )
+
+
+                        estado_editado = st.selectbox(
+                            "Estado",
+                            ESTADOS_EVENTO,
+                            index=indice_estado
+                        )
+
+
+                        b1, b2 = st.columns(
+                            2
+                        )
+
+
+                        guardar_edicion = (
+                            b1.form_submit_button(
+                                "Guardar cambios",
+                                type="primary",
+                                use_container_width=True
+                            )
+                        )
+
+
+                        cancelar_edicion = (
+                            b2.form_submit_button(
+                                "Cancelar",
+                                use_container_width=True
+                            )
+                        )
+
+
+                    if cancelar_edicion:
+
+                        st.session_state.evento_editar_id = None
 
                         st.rerun()
 
 
-                    except Exception as e:
+                    if guardar_edicion:
 
-                        st.error(
-                            db.mensaje_error(
-                                e
-                            )
+                        datos_editados = {
+                            "id_caso":
+                                opciones_casos_edicion.get(
+                                    caso_editado
+                                ),
+
+                            "tipo_evento":
+                                tipo_editado,
+
+                            "fecha":
+                                fecha_editada,
+
+                            "hora":
+                                hora_editada,
+
+                            "modalidad":
+                                modalidad_editada,
+
+                            "lugar":
+                                (
+                                    lugar_editado.strip()
+                                    or None
+                                ),
+
+                            "enlace":
+                                (
+                                    (
+                                        enlace_editado.strip()
+                                        or None
+                                    )
+                                    if modalidad_editada
+                                    == "online"
+                                    else None
+                                ),
+
+                            "descripcion":
+                                (
+                                    descripcion_editada.strip()
+                                    or None
+                                ),
+                        }
+
+
+                        errores_edicion = validar_evento(
+                            datos_editados
                         )
+
+
+                        if errores_edicion:
+
+                            ui.errores(
+                                errores_edicion
+                            )
+
+
+                        else:
+
+                            try:
+
+                                db.actualizar(
+                                    "evento_legal",
+                                    "id_evento",
+                                    evento_editar[
+                                        "id_evento"
+                                    ],
+                                    {
+                                        **datos_editados,
+                                        "estado":
+                                            estado_editado,
+                                    }
+                                )
+
+
+                                st.session_state.evento_editar_id = None
+
+                                st.session_state.mensaje_evento = (
+                                    "Evento actualizado correctamente."
+                                )
+
+
+                                st.session_state.evento_mes = (
+                                    fecha_editada.replace(
+                                        day=1
+                                    )
+                                )
+
+
+                                st.session_state.evento_dia = (
+                                    fecha_editada
+                                )
+
+
+                                st.rerun()
+
+
+                            except Exception as e:
+
+                                st.error(
+                                    db.mensaje_error(
+                                        e
+                                    )
+                                )
+
+
+                # =============================================
+                # ELIMINAR EVENTO
+                # =============================================
+
+                evento_eliminar = next(
+                    (
+                        e
+                        for e in eventos
+                        if e.get(
+                            "id_evento"
+                        )
+                        == st.session_state.get(
+                            "evento_eliminar_id"
+                        )
+                    ),
+                    None
+                )
+
+
+                if evento_eliminar:
+
+                    st.divider()
+
+                    st.warning(
+                        (
+                            "Está a punto de eliminar "
+                            f"{str(evento_eliminar.get('tipo_evento') or 'evento').replace('_', ' ')} "
+                            f"del {ui.fecha_corta(evento_eliminar.get('fecha'))}."
+                        )
+                    )
+
+
+                    confirmar_eliminacion = st.checkbox(
+                        (
+                            "Confirmo que deseo eliminar "
+                            "definitivamente este evento."
+                        ),
+                        key="confirmar_eliminar_evento"
+                    )
+
+
+                    b1, b2 = st.columns(
+                        2
+                    )
+
+
+                    if b1.button(
+                        "Eliminar definitivamente",
+                        key="eliminar_evento_confirmado",
+                        help="Eliminar evento",
+                        icon=":material/delete:",
+                        type="primary",
+                        disabled=(
+                            not confirmar_eliminacion
+                        ),
+                        use_container_width=True
+                    ):
+
+                        try:
+
+                            respuesta = (
+                                db.sb()
+                                .table(
+                                    "evento_legal"
+                                )
+                                .delete()
+                                .eq(
+                                    "id_evento",
+                                    evento_eliminar[
+                                        "id_evento"
+                                    ]
+                                )
+                                .execute()
+                            )
+
+
+                            if respuesta.data:
+
+                                st.session_state.evento_eliminar_id = None
+
+                                st.session_state.mensaje_evento = (
+                                    "Evento eliminado correctamente."
+                                )
+
+                                st.rerun()
+
+
+                            else:
+
+                                st.error(
+                                    (
+                                        "No se pudo eliminar el evento. "
+                                        "No se encontró el registro "
+                                        "o no tiene permisos."
+                                    )
+                                )
+
+
+                        except Exception as e:
+
+                            st.error(
+                                (
+                                    "No se pudo eliminar el evento: "
+                                    f"{db.mensaje_error(e)}"
+                                )
+                            )
+
+
+                    if b2.button(
+                        "Cancelar",
+                        key="cancelar_eliminar_evento",
+                        use_container_width=True
+                    ):
+
+                        st.session_state.evento_eliminar_id = None
+
+                        st.rerun()
 
 
             else:
@@ -1793,7 +2381,7 @@ with t_calendario:
                 st.info(
                     (
                         "Selecciona un día con eventos "
-                        "para gestionar su estado."
+                        "para gestionarlos."
                     )
                 )
 
