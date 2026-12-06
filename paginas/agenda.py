@@ -4,7 +4,12 @@ from datetime import date, time, timedelta
 import streamlit as st
 
 from lib import db, ui
-from lib.validaciones import ESTADOS_REUNION, validar_bloqueo
+from lib.validaciones import (
+    ESTADOS_REUNION,
+    normalizar_rut,
+    validar_bloqueo,
+    validar_cliente,
+)
 
 
 # ============================================================
@@ -24,6 +29,11 @@ if "agenda_mes" not in st.session_state:
 
 if "agenda_dia" not in st.session_state:
     st.session_state.agenda_dia = hoy
+
+mensaje_cita_manual = st.session_state.pop(
+    "mensaje_cita_manual",
+    None
+)
 
 
 def mes_anterior(fecha):
@@ -55,6 +65,25 @@ def mes_siguiente(fecha):
         fecha.year,
         fecha.month + 1,
         1
+    )
+
+
+def a_time(valor):
+
+    if isinstance(valor, time):
+        return valor
+
+    texto = str(valor or "")[:8]
+
+    if not texto:
+        return None
+
+    partes = texto.split(":")
+
+    return time(
+        int(partes[0]),
+        int(partes[1]),
+        int(partes[2]) if len(partes) > 2 else 0
     )
 
 
@@ -164,6 +193,7 @@ section[data-testid="stSidebar"] a:hover {
    TARJETAS
    ========================================================= */
 
+.st-key-card_cita_manual,
 .st-key-card_calendario,
 .st-key-card_detalle,
 .st-key-card_estado,
@@ -376,6 +406,12 @@ st.markdown(
 )
 
 
+if mensaje_cita_manual:
+    st.success(
+        mensaje_cita_manual
+    )
+
+
 # ============================================================
 # DATOS
 # ============================================================
@@ -431,6 +467,604 @@ t_citas, t_bloqueos, t_bloques = st.tabs(
 # ============================================================
 
 with t_citas:
+
+    # ========================================================
+    # AGENDAR CITA MANUALMENTE
+    # ========================================================
+
+    with st.container(
+        key="card_cita_manual"
+    ):
+
+        st.markdown(
+            """
+            <div class="card-title">
+                Agendar cita manualmente
+            </div>
+
+            <div class="card-subtitle">
+                Registra una cita directamente desde la agenda interna.
+                No es necesario que el horario esté publicado para clientes.
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+        tipo_cliente_manual = st.radio(
+            "Cliente",
+            [
+                "Cliente existente",
+                "Nuevo cliente",
+            ],
+            horizontal=True,
+            key="tipo_cliente_cita_manual"
+        )
+
+        clientes_manual = db.leer(
+            "cliente",
+            (
+                "id_cliente,"
+                "rut,"
+                "nombre_completo,"
+                "telefono,"
+                "email"
+            ),
+            orden="nombre_completo"
+        )
+
+        cliente_manual = None
+
+        if tipo_cliente_manual == "Cliente existente":
+
+            if clientes_manual:
+
+                opciones_clientes_manual = {
+                    (
+                        f"{cliente.get('nombre_completo') or ''} "
+                        f"· {cliente.get('rut') or ''}"
+                    ):
+                        cliente
+                    for cliente in clientes_manual
+                }
+
+                etiqueta_cliente_manual = st.selectbox(
+                    "Cliente *",
+                    list(
+                        opciones_clientes_manual
+                    ),
+                    key="cliente_cita_manual"
+                )
+
+                cliente_manual = opciones_clientes_manual[
+                    etiqueta_cliente_manual
+                ]
+
+            else:
+
+                st.info(
+                    (
+                        "No hay clientes registrados. "
+                        "Seleccione «Nuevo cliente» para crear uno."
+                    )
+                )
+
+        with st.form(
+            "form_cita_manual",
+            clear_on_submit=False
+        ):
+
+            if tipo_cliente_manual == "Nuevo cliente":
+
+                nc1, nc2 = st.columns(
+                    2
+                )
+
+                rut_nuevo = nc1.text_input(
+                    "RUT *",
+                    placeholder="12345678-9"
+                )
+
+                nombre_nuevo = nc2.text_input(
+                    "Nombre completo *"
+                )
+
+                telefono_nuevo = nc1.text_input(
+                    "Teléfono *",
+                    placeholder="+56 9 1234 5678"
+                )
+
+                email_nuevo = nc2.text_input(
+                    "Correo *"
+                )
+
+            f1, f2 = st.columns(
+                2
+            )
+
+            fecha_manual = f1.date_input(
+                "Fecha *",
+                hoy,
+                min_value=hoy,
+                format="DD-MM-YYYY",
+                key="fecha_cita_manual"
+            )
+
+            horas_manual = [
+                time(h, 0)
+                for h in range(9, 16)
+            ]
+
+            hora_manual = f2.selectbox(
+                "Hora *",
+                horas_manual,
+                format_func=lambda valor: valor.strftime("%H:%M"),
+                key="hora_cita_manual"
+            )
+
+            f3, f4 = st.columns(
+                2
+            )
+
+            modalidad_manual = f3.selectbox(
+                "Modalidad *",
+                [
+                    "presencial",
+                    "online",
+                ],
+                format_func=lambda valor: valor.capitalize(),
+                key="modalidad_cita_manual"
+            )
+
+            f4.text_input(
+                "Estado inicial",
+                "Agendada",
+                disabled=True
+            )
+
+            motivo_manual = st.text_area(
+                "Motivo *",
+                max_chars=500,
+                key="motivo_cita_manual"
+            )
+
+            guardar_cita_manual = st.form_submit_button(
+                "Agendar cita",
+                type="primary",
+                use_container_width=True
+            )
+
+        if guardar_cita_manual:
+
+            errores_manual = []
+
+            if fecha_manual.weekday() >= 5:
+
+                errores_manual.append(
+                    (
+                        "Fecha",
+                        "Las citas se registran de lunes a viernes"
+                    )
+                )
+
+            if not motivo_manual.strip():
+
+                errores_manual.append(
+                    (
+                        "Motivo",
+                        "Ingrese el motivo de la cita"
+                    )
+                )
+
+            id_cliente_manual = None
+            datos_cliente_nuevo = None
+
+            if tipo_cliente_manual == "Cliente existente":
+
+                if cliente_manual:
+
+                    id_cliente_manual = cliente_manual[
+                        "id_cliente"
+                    ]
+
+                else:
+
+                    errores_manual.append(
+                        (
+                            "Cliente",
+                            "Seleccione un cliente"
+                        )
+                    )
+
+            else:
+
+                datos_cliente_nuevo = {
+                    "rut":
+                        normalizar_rut(
+                            rut_nuevo
+                        ),
+
+                    "nombre_completo":
+                        nombre_nuevo.strip(),
+
+                    "telefono":
+                        telefono_nuevo.strip(),
+
+                    "email":
+                        email_nuevo.strip(),
+                }
+
+                errores_cliente = validar_cliente(
+                    datos_cliente_nuevo
+                )
+
+                errores_manual.extend(
+                    errores_cliente
+                )
+
+                if not errores_cliente:
+
+                    rut_duplicado = next(
+                        (
+                            cliente
+                            for cliente in clientes_manual
+                            if normalizar_rut(
+                                cliente.get(
+                                    "rut"
+                                )
+                                or ""
+                            )
+                            == datos_cliente_nuevo["rut"]
+                        ),
+                        None
+                    )
+
+                    if rut_duplicado:
+
+                        errores_manual.append(
+                            (
+                                "RUT",
+                                (
+                                    "Ya existe un cliente con este RUT. "
+                                    "Seleccione «Cliente existente»."
+                                )
+                            )
+                        )
+
+            hora_fin_manual = time(
+                hora_manual.hour + 1,
+                0
+            )
+
+            bloqueos_manual = db.leer(
+                "bloqueo_agenda",
+                "*"
+            )
+
+            bloqueo_encontrado = None
+
+            for bloqueo in bloqueos_manual:
+
+                fecha_inicio_bloqueo = ui.a_date(
+                    bloqueo.get(
+                        "fecha_inicio"
+                    )
+                )
+
+                fecha_fin_bloqueo = ui.a_date(
+                    bloqueo.get(
+                        "fecha_fin"
+                    )
+                )
+
+                if not (
+                    fecha_inicio_bloqueo
+                    <= fecha_manual
+                    <= fecha_fin_bloqueo
+                ):
+                    continue
+
+                hi_bloqueo = a_time(
+                    bloqueo.get(
+                        "hora_inicio"
+                    )
+                )
+
+                hf_bloqueo = a_time(
+                    bloqueo.get(
+                        "hora_fin"
+                    )
+                )
+
+                if (
+                    hi_bloqueo is None
+                    or hf_bloqueo is None
+                    or (
+                        hora_manual < hf_bloqueo
+                        and hora_fin_manual > hi_bloqueo
+                    )
+                ):
+
+                    bloqueo_encontrado = bloqueo
+                    break
+
+            if bloqueo_encontrado:
+
+                errores_manual.append(
+                    (
+                        "Horario",
+                        (
+                            "Este horario está bloqueado en la agenda. "
+                            "Quite el bloqueo o seleccione otra hora."
+                        )
+                    )
+                )
+
+            if errores_manual:
+
+                ui.errores(
+                    errores_manual
+                )
+
+            else:
+
+                bloque_creado = False
+                bloque_reservado_previamente = False
+                id_bloque_manual = None
+
+                try:
+
+                    if tipo_cliente_manual == "Nuevo cliente":
+
+                        respuesta_cliente = (
+                            db.sb()
+                            .table(
+                                "cliente"
+                            )
+                            .insert(
+                                datos_cliente_nuevo
+                            )
+                            .execute()
+                        )
+
+                        if not respuesta_cliente.data:
+
+                            raise RuntimeError(
+                                "No se pudo crear el cliente."
+                            )
+
+                        id_cliente_manual = (
+                            respuesta_cliente.data[0][
+                                "id_cliente"
+                            ]
+                        )
+
+                    respuesta_bloque = (
+                        db.sb()
+                        .table(
+                            "bloque_horario"
+                        )
+                        .select(
+                            "*"
+                        )
+                        .eq(
+                            "fecha",
+                            fecha_manual.isoformat()
+                        )
+                        .eq(
+                            "hora_inicio",
+                            hora_manual.strftime("%H:%M:%S")
+                        )
+                        .execute()
+                    )
+
+                    bloque_existente = (
+                        respuesta_bloque.data[0]
+                        if respuesta_bloque.data
+                        else None
+                    )
+
+                    if bloque_existente:
+
+                        id_bloque_manual = bloque_existente[
+                            "id_bloque"
+                        ]
+
+                        if (
+                            bloque_existente.get(
+                                "estado"
+                            )
+                            == "reservado"
+                        ):
+
+                            raise RuntimeError(
+                                (
+                                    "Ese horario ya está reservado. "
+                                    "Seleccione otra hora."
+                                )
+                            )
+
+                        (
+                            db.sb()
+                            .table(
+                                "bloque_horario"
+                            )
+                            .update(
+                                {
+                                    "estado":
+                                        "reservado"
+                                }
+                            )
+                            .eq(
+                                "id_bloque",
+                                id_bloque_manual
+                            )
+                            .execute()
+                        )
+
+                        bloque_reservado_previamente = True
+
+                    else:
+
+                        respuesta_nuevo_bloque = (
+                            db.sb()
+                            .table(
+                                "bloque_horario"
+                            )
+                            .insert(
+                                {
+                                    "id_usuario":
+                                        u["id"],
+
+                                    "fecha":
+                                        fecha_manual.isoformat(),
+
+                                    "hora_inicio":
+                                        hora_manual.strftime(
+                                            "%H:%M:%S"
+                                        ),
+
+                                    "hora_fin":
+                                        hora_fin_manual.strftime(
+                                            "%H:%M:%S"
+                                        ),
+
+                                    "estado":
+                                        "reservado",
+                                }
+                            )
+                            .execute()
+                        )
+
+                        if not respuesta_nuevo_bloque.data:
+
+                            raise RuntimeError(
+                                (
+                                    "No se pudo crear el bloque "
+                                    "para la cita."
+                                )
+                            )
+
+                        id_bloque_manual = (
+                            respuesta_nuevo_bloque.data[0][
+                                "id_bloque"
+                            ]
+                        )
+
+                        bloque_creado = True
+
+                    respuesta_reunion = (
+                        db.sb()
+                        .table(
+                            "reunion"
+                        )
+                        .insert(
+                            {
+                                "id_cliente":
+                                    id_cliente_manual,
+
+                                "id_bloque":
+                                    id_bloque_manual,
+
+                                "modalidad":
+                                    modalidad_manual,
+
+                                "motivo":
+                                    motivo_manual.strip(),
+
+                                "estado":
+                                    "agendada",
+                            }
+                        )
+                        .execute()
+                    )
+
+                    if not respuesta_reunion.data:
+
+                        raise RuntimeError(
+                            "No se pudo registrar la cita."
+                        )
+
+                    st.session_state.agenda_mes = (
+                        fecha_manual.replace(
+                            day=1
+                        )
+                    )
+
+                    st.session_state.agenda_dia = (
+                        fecha_manual
+                    )
+
+                    st.session_state.mensaje_cita_manual = (
+                        (
+                            "Cita agendada correctamente para "
+                            f"{ui.fecha_corta(fecha_manual)} "
+                            f"a las {hora_manual.strftime('%H:%M')} hrs."
+                        )
+                    )
+
+                    st.rerun()
+
+                except Exception as e:
+
+                    if (
+                        id_bloque_manual
+                        and bloque_creado
+                    ):
+
+                        try:
+
+                            (
+                                db.sb()
+                                .table(
+                                    "bloque_horario"
+                                )
+                                .delete()
+                                .eq(
+                                    "id_bloque",
+                                    id_bloque_manual
+                                )
+                                .execute()
+                            )
+
+                        except Exception:
+
+                            pass
+
+                    elif (
+                        id_bloque_manual
+                        and bloque_reservado_previamente
+                    ):
+
+                        try:
+
+                            (
+                                db.sb()
+                                .table(
+                                    "bloque_horario"
+                                )
+                                .update(
+                                    {
+                                        "estado":
+                                            "disponible"
+                                    }
+                                )
+                                .eq(
+                                    "id_bloque",
+                                    id_bloque_manual
+                                )
+                                .execute()
+                            )
+
+                        except Exception:
+
+                            pass
+
+                    st.error(
+                        db.mensaje_error(
+                            e
+                        )
+                    )
+
 
     # ========================================================
     # RESUMEN
