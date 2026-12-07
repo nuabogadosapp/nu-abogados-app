@@ -1,10 +1,13 @@
 from datetime import date
+import hashlib
+import hmac
 import json
 import re
 
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
+from cryptography.fernet import Fernet, InvalidToken
 
 from lib import db, ui
 from lib.validaciones import (
@@ -19,6 +22,93 @@ from lib.validaciones import (
 # ============================================================
 
 u = ui.requiere_abogado()
+
+
+# ============================================================
+# SEGURIDAD CLAVEÚNICA
+# ============================================================
+
+def obtener_secreto_seguridad(nombre: str) -> str:
+    """Obtiene un valor de [seguridad] en Streamlit Secrets."""
+
+    try:
+        return str(
+            st.secrets["seguridad"][nombre]
+        ).strip()
+
+    except Exception:
+        return ""
+
+
+def seguridad_clave_unica_configurada() -> bool:
+    """Indica si existen los secretos necesarios para cifrar y revelar."""
+
+    return bool(
+        obtener_secreto_seguridad("clave_cifrado")
+        and obtener_secreto_seguridad("hash_clave_maestra")
+    )
+
+
+def cifrar_clave_unica(clave_unica: str) -> str:
+    """Cifra la ClaveÚnica antes de enviarla a Supabase."""
+
+    clave_cifrado = obtener_secreto_seguridad(
+        "clave_cifrado"
+    )
+
+    if not clave_cifrado:
+        raise ValueError(
+            "No está configurada la clave de cifrado en Streamlit Secrets."
+        )
+
+    fernet = Fernet(
+        clave_cifrado.encode("utf-8")
+    )
+
+    return fernet.encrypt(
+        clave_unica.encode("utf-8")
+    ).decode("utf-8")
+
+
+def descifrar_clave_unica(valor_cifrado: str) -> str:
+    """Descifra temporalmente la ClaveÚnica para mostrarla al abogado."""
+
+    clave_cifrado = obtener_secreto_seguridad(
+        "clave_cifrado"
+    )
+
+    if not clave_cifrado:
+        raise ValueError(
+            "No está configurada la clave de cifrado en Streamlit Secrets."
+        )
+
+    fernet = Fernet(
+        clave_cifrado.encode("utf-8")
+    )
+
+    return fernet.decrypt(
+        valor_cifrado.encode("utf-8")
+    ).decode("utf-8")
+
+
+def validar_clave_maestra(clave_maestra: str) -> bool:
+    """Valida la contraseña maestra sin almacenar la contraseña en texto plano."""
+
+    hash_esperado = obtener_secreto_seguridad(
+        "hash_clave_maestra"
+    ).lower()
+
+    if not hash_esperado:
+        return False
+
+    hash_ingresado = hashlib.sha256(
+        clave_maestra.encode("utf-8")
+    ).hexdigest()
+
+    return hmac.compare_digest(
+        hash_ingresado,
+        hash_esperado
+    )
 
 
 # ============================================================
@@ -1434,6 +1524,45 @@ with t_lista:
                         )
 
 
+                        st.markdown("**ClaveÚnica**")
+
+                        tiene_clave_guardada = bool(
+                            c.get(
+                                "clave_unica_cifrada"
+                            )
+                        )
+
+                        if tiene_clave_guardada:
+                            st.caption(
+                                "Este cliente ya tiene una ClaveÚnica almacenada de forma cifrada."
+                            )
+
+                        clave_unica_nueva = st.text_input(
+                            (
+                                "Nueva ClaveÚnica"
+                                if tiene_clave_guardada
+                                else "ClaveÚnica"
+                            ),
+                            type="password",
+                            help=(
+                                "Déjelo vacío para mantener la ClaveÚnica actual. "
+                                "Si ingresa una nueva, reemplazará la anterior."
+                                if tiene_clave_guardada
+                                else
+                                "La credencial se cifrará antes de guardarse."
+                            )
+                        )
+
+
+                        eliminar_clave_unica = False
+
+                        if tiene_clave_guardada:
+
+                            eliminar_clave_unica = st.checkbox(
+                                "Eliminar la ClaveÚnica almacenada"
+                            )
+
+
                         b_guardar, b_cancelar = st.columns(
                             2
                         )
@@ -1527,6 +1656,22 @@ with t_lista:
                             )
 
 
+                        if (
+                            clave_unica_nueva.strip()
+                            or eliminar_clave_unica
+                        ) and not seguridad_clave_unica_configurada():
+
+                            errores.append(
+                                (
+                                    "ClaveÚnica",
+                                    (
+                                        "La seguridad de ClaveÚnica aún no está "
+                                        "configurada en Streamlit Secrets."
+                                    )
+                                )
+                            )
+
+
                         if errores:
 
                             ui.errores(
@@ -1537,6 +1682,21 @@ with t_lista:
                         else:
 
                             try:
+
+                                if eliminar_clave_unica:
+
+                                    datos_cliente[
+                                        "clave_unica_cifrada"
+                                    ] = None
+
+                                elif clave_unica_nueva.strip():
+
+                                    datos_cliente[
+                                        "clave_unica_cifrada"
+                                    ] = cifrar_clave_unica(
+                                        clave_unica_nueva.strip()
+                                    )
+
 
                                 db.actualizar(
                                     "cliente",
@@ -1594,6 +1754,101 @@ with t_lista:
                     st.markdown(
                         f"**Motivo inicial:** {c.get('motivo_inicial') or '—'}"
                     )
+
+
+                    st.divider()
+
+                    st.markdown(
+                        "**ClaveÚnica**"
+                    )
+
+
+                    valor_cifrado = c.get(
+                        "clave_unica_cifrada"
+                    )
+
+
+                    if valor_cifrado:
+
+                        st.markdown(
+                            "`••••••••••••`"
+                        )
+
+                        st.caption(
+                            "La credencial está cifrada. Para verla, ingrese la contraseña maestra del estudio."
+                        )
+
+
+                        if not seguridad_clave_unica_configurada():
+
+                            st.warning(
+                                "La configuración de seguridad aún no está completa."
+                            )
+
+                        else:
+
+                            clave_maestra = st.text_input(
+                                "Contraseña maestra",
+                                type="password",
+                                key=f"clave_maestra_cliente_{idc}"
+                            )
+
+
+                            if st.button(
+                                "Ver ClaveÚnica",
+                                key=f"ver_clave_unica_{idc}",
+                                icon=":material/visibility:"
+                            ):
+
+                                if not clave_maestra:
+
+                                    st.warning(
+                                        "Ingrese la contraseña maestra."
+                                    )
+
+                                elif not validar_clave_maestra(
+                                    clave_maestra
+                                ):
+
+                                    st.error(
+                                        "Contraseña maestra incorrecta."
+                                    )
+
+                                else:
+
+                                    try:
+
+                                        clave_visible = descifrar_clave_unica(
+                                            valor_cifrado
+                                        )
+
+                                        st.success(
+                                            "Acceso autorizado."
+                                        )
+
+                                        st.code(
+                                            clave_visible,
+                                            language=None
+                                        )
+
+
+                                    except InvalidToken:
+
+                                        st.error(
+                                            "No fue posible descifrar la credencial. Revise la clave de cifrado configurada."
+                                        )
+
+                                    except Exception as e:
+
+                                        st.error(
+                                            str(e)
+                                        )
+
+                    else:
+
+                        st.caption(
+                            "Este cliente no tiene una ClaveÚnica almacenada."
+                        )
 
 
             # =================================================
@@ -3050,6 +3305,16 @@ with t_nuevo:
             )
 
 
+            clave_unica = st.text_input(
+                "ClaveÚnica (opcional)",
+                type="password",
+                help=(
+                    "La credencial se cifra antes de guardarse. "
+                    "No se almacena en texto plano."
+                )
+            )
+
+
             guardar_cliente = (
                 st.form_submit_button(
                     "Guardar cliente",
@@ -3094,6 +3359,22 @@ with t_nuevo:
             )
 
 
+            if (
+                clave_unica.strip()
+                and not seguridad_clave_unica_configurada()
+            ):
+
+                errores.append(
+                    (
+                        "ClaveÚnica",
+                        (
+                            "La seguridad de ClaveÚnica aún no está "
+                            "configurada en Streamlit Secrets."
+                        )
+                    )
+                )
+
+
             if errores:
 
                 ui.errores(
@@ -3103,6 +3384,15 @@ with t_nuevo:
             else:
 
                 try:
+
+                    if clave_unica.strip():
+
+                        datos_nuevo[
+                            "clave_unica_cifrada"
+                        ] = cifrar_clave_unica(
+                            clave_unica.strip()
+                        )
+
 
                     db.insertar(
                         "cliente",
