@@ -626,6 +626,84 @@ for cuota in cuotas:
 
 
 # ============================================================
+# PAGOS REALES POR ACUERDO
+# ============================================================
+
+# Relaciona cada cuota con su acuerdo para sumar el monto REAL
+# de los ingresos, incluso cuando un pago supera el valor
+# de una cuota individual.
+
+acuerdo_por_cuota = {}
+
+
+for cuota in cuotas:
+
+    id_cuota = str(
+        cuota.get(
+            "id_cuota"
+        )
+        or ""
+    ).strip()
+
+    id_acuerdo = str(
+        cuota.get(
+            "id_acuerdo"
+        )
+        or ""
+    ).strip().upper()
+
+
+    if id_cuota and id_acuerdo:
+
+        acuerdo_por_cuota[
+            id_cuota
+        ] = id_acuerdo
+
+
+pagado_real_por_acuerdo = {}
+
+
+for ingreso in ingresos:
+
+    id_cuota = str(
+        ingreso.get(
+            "id_cuota"
+        )
+        or ""
+    ).strip()
+
+
+    if not id_cuota:
+
+        continue
+
+
+    id_acuerdo = acuerdo_por_cuota.get(
+        id_cuota
+    )
+
+
+    if not id_acuerdo:
+
+        continue
+
+
+    pagado_real_por_acuerdo[
+        id_acuerdo
+    ] = (
+        pagado_real_por_acuerdo.get(
+            id_acuerdo,
+            0
+        )
+        + a_entero(
+            ingreso.get(
+                "monto"
+            )
+        )
+    )
+
+
+# ============================================================
 # PERÍODOS DISPONIBLES
 # ============================================================
 
@@ -1085,7 +1163,14 @@ for acuerdo in acuerdos_filtrados:
     )
 
 
-    pagado = 0
+    pagado = min(
+        pagado_real_por_acuerdo.get(
+            id_acuerdo,
+            0
+        ),
+        monto_acordado
+    )
+
 
     cuotas_pagadas = 0
 
@@ -1108,15 +1193,6 @@ for acuerdo in acuerdos_filtrados:
                 "monto_pagado"
             )
         )
-
-
-        pagado_cuota = min(
-            monto_pagado,
-            monto_cuota
-        )
-
-
-        pagado += pagado_cuota
 
 
         saldo_cuota = max(
@@ -1172,12 +1248,6 @@ for acuerdo in acuerdos_filtrados:
                     proximos_vencimientos.append(
                         fecha_vencimiento
                     )
-
-
-    pagado = min(
-        pagado,
-        monto_acordado
-    )
 
 
     saldo = max(
