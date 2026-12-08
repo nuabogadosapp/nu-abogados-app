@@ -1,7 +1,9 @@
 import calendar
+import json
 from datetime import date, time, timedelta
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from lib import db, ui
 from lib.validaciones import (
@@ -1772,6 +1774,128 @@ with t_citas:
                             f"{estado_actual}"
                         )
                     )
+
+
+                    if str(estado_actual).lower() == "agendada":
+
+                        cliente_recordatorio = (
+                            r_actual.get("cliente") or {}
+                        )
+
+                        bloque_recordatorio = (
+                            r_actual.get("bloque_horario") or {}
+                        )
+
+                        nombre_recordatorio = (
+                            cliente_recordatorio.get(
+                                "nombre_completo"
+                            )
+                            or "cliente"
+                        )
+
+                        fecha_recordatorio = (
+                            ui.fecha_corta(
+                                bloque_recordatorio.get(
+                                    "fecha"
+                                )
+                            )
+                        )
+
+                        hora_recordatorio = (
+                            ui.hora(
+                                bloque_recordatorio.get(
+                                    "hora_inicio"
+                                )
+                            )
+                        )
+
+                        modalidad_recordatorio = (
+                            str(
+                                r_actual.get(
+                                    "modalidad",
+                                    ""
+                                )
+                                or ""
+                            ).capitalize()
+                        )
+
+                        mensaje_recordatorio = (
+                            f"Hola, {nombre_recordatorio}. "
+                            "Le recordamos que tiene una cita "
+                            "agendada con NU Abogados para el día "
+                            f"{fecha_recordatorio} a las "
+                            f"{hora_recordatorio} hrs., "
+                            f"en modalidad {modalidad_recordatorio}.\n\n"
+                            "Si tiene algún inconveniente para asistir, "
+                            "por favor avísenos con anticipación.\n\n"
+                            "Saludos,\nNU Abogados"
+                        )
+
+                        mensaje_js = json.dumps(
+                            mensaje_recordatorio
+                        )
+
+                        components.html(
+                            f"""
+                            <div style="display:flex;justify-content:flex-end;">
+                                <button
+                                    id="copiar-recordatorio"
+                                    title="Copiar recordatorio de cita"
+                                    aria-label="Copiar recordatorio de cita"
+                                    style="
+                                        width:38px;
+                                        height:38px;
+                                        border:1px solid #D0D5DD;
+                                        border-radius:9px;
+                                        background:#FFFFFF;
+                                        cursor:pointer;
+                                        font-size:18px;
+                                    "
+                                    onclick='copiarRecordatorio()'
+                                >
+                                    📋
+                                </button>
+                            </div>
+
+                            <script>
+                            const mensaje = {mensaje_js};
+
+                            async function copiarRecordatorio() {{
+                                const boton = document.getElementById(
+                                    "copiar-recordatorio"
+                                );
+
+                                try {{
+                                    await navigator.clipboard.writeText(
+                                        mensaje
+                                    );
+                                }} catch (error) {{
+                                    const area = document.createElement(
+                                        "textarea"
+                                    );
+                                    area.value = mensaje;
+                                    area.style.position = "fixed";
+                                    area.style.opacity = "0";
+                                    document.body.appendChild(area);
+                                    area.focus();
+                                    area.select();
+                                    document.execCommand("copy");
+                                    document.body.removeChild(area);
+                                }}
+
+                                boton.textContent = "✓";
+                                boton.title = "Mensaje copiado";
+
+                                setTimeout(() => {{
+                                    boton.textContent = "📋";
+                                    boton.title =
+                                        "Copiar recordatorio de cita";
+                                }}, 1800);
+                            }}
+                            </script>
+                            """,
+                            height=46,
+                        )
 
 
                     nuevo = (
