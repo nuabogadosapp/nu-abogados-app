@@ -426,7 +426,7 @@ with st.container(key="login_card"):
 
             email = st.text_input(
                 "Correo electrónico",
-                placeholder="nuabogados.app@gmail.com"
+                placeholder="correo@ejemplo.cl"
             )
 
             clave = st.text_input(
@@ -516,7 +516,7 @@ with st.container(key="login_card"):
             email = st.text_input(
                 "Correo electrónico",
                 value=st.session_state.correo_recuperacion,
-                placeholder="nuabogados.app@gmail.com"
+                placeholder="correo@ejemplo.cl"
             )
 
             enviar = st.form_submit_button(
