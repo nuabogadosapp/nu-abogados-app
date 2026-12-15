@@ -15,7 +15,13 @@ from datetime import date, datetime, timedelta
 import streamlit as st
 
 from lib import db, ui
-from lib.validaciones import MODALIDADES, normalizar_rut, validar_reserva
+from lib.validaciones import (
+    MODALIDADES,
+    es_feriado_chile,
+    fecha_hora_pasada,
+    normalizar_rut,
+    validar_reserva,
+)
 
 
 # ============================================================
@@ -126,11 +132,6 @@ body,
     font-family: 'Manrope', sans-serif;
 }
 
-
-/* =========================================================
-   GENERAL
-   ========================================================= */
-
 .stApp {
     background:
         radial-gradient(
@@ -141,21 +142,13 @@ body,
         #F7F8FA;
 }
 
-
 section[data-testid="stSidebar"] {
     display: none;
 }
 
-
 [data-testid="stSidebarCollapsedControl"] {
     display: none;
 }
-
-
-/* =========================================================
-   IMPORTANTE:
-   ELIMINA LA BARRA SUPERIOR DE STREAMLIT
-   ========================================================= */
 
 header[data-testid="stHeader"] {
     display: none !important;
@@ -169,7 +162,6 @@ header[data-testid="stHeader"] {
     display: none !important;
 }
 
-
 .block-container {
     max-width: 1380px;
     padding-top: 22px;
@@ -177,11 +169,6 @@ header[data-testid="stHeader"] {
     padding-left: 38px;
     padding-right: 38px;
 }
-
-
-/* =========================================================
-   CABECERA
-   ========================================================= */
 
 .agenda-brand {
     font-size: 21px;
@@ -216,11 +203,6 @@ header[data-testid="stHeader"] {
     margin-bottom: 30px;
 }
 
-
-/* =========================================================
-   VOLVER AL INICIO
-   ========================================================= */
-
 .st-key-volver_inicio_top div[data-testid="stPageLink"] a {
     font-family: 'Manrope', sans-serif !important;
     background: #FFFFFF !important;
@@ -239,11 +221,6 @@ header[data-testid="stHeader"] {
     color: #A9823B !important;
     transform: translateY(-1px);
 }
-
-
-/* =========================================================
-   TÍTULOS
-   ========================================================= */
 
 .section-kicker {
     color: #B68C45;
@@ -266,11 +243,6 @@ header[data-testid="stHeader"] {
     line-height: 1.7;
     margin-bottom: 21px;
 }
-
-
-/* =========================================================
-   CALENDARIO
-   ========================================================= */
 
 .calendar-month {
     color: #12263F;
@@ -304,11 +276,6 @@ header[data-testid="stHeader"] {
     margin-bottom: 10px;
 }
 
-
-/* =========================================================
-   BOTONES
-   ========================================================= */
-
 div.stButton > button {
     border-radius: 10px !important;
     min-height: 42px;
@@ -339,7 +306,6 @@ div.stButton > button[kind="primary"] {
             #B78C45 0%,
             #D4AF6A 100%
         ) !important;
-
     background-color: #C59B52 !important;
     border: 1px solid #C59B52 !important;
     color: #FFFFFF !important;
@@ -352,7 +318,6 @@ div.stButton > button[kind="primary"]:hover {
             #A97F3B 0%,
             #C59B52 100%
         ) !important;
-
     border-color: #B78C45 !important;
     color: #FFFFFF !important;
 }
@@ -364,11 +329,6 @@ div.stButton > button:disabled {
     opacity: 1 !important;
 }
 
-
-/* =========================================================
-   FORM PANEL
-   ========================================================= */
-
 .form-panel {
     background:
         linear-gradient(
@@ -376,7 +336,6 @@ div.stButton > button:disabled {
             #12263F 0%,
             #183B5D 100%
         );
-
     border-radius: 18px;
     padding: 22px 24px;
     margin-bottom: 18px;
@@ -403,11 +362,6 @@ div.stButton > button:disabled {
     margin-top: 5px;
 }
 
-
-/* =========================================================
-   SELECCIONADO
-   ========================================================= */
-
 .selected-box {
     background: #FFF9EC;
     border: 1px solid #E9D6A8;
@@ -429,11 +383,6 @@ div.stButton > button:disabled {
     font-size: 13px;
     font-weight: 800;
 }
-
-
-/* =========================================================
-   FORM
-   ========================================================= */
 
 div[data-testid="stForm"] {
     background: #FFFFFF;
@@ -460,11 +409,6 @@ textarea:focus {
     box-shadow: 0 0 0 1px #C59B52 !important;
 }
 
-
-/* =========================================================
-   RADIO
-   ========================================================= */
-
 div[data-testid="stRadio"] input[type="radio"] {
     accent-color: #C59B52 !important;
 }
@@ -479,11 +423,6 @@ input:checked + div {
     background-color: #C59B52 !important;
     border-color: #C59B52 !important;
 }
-
-
-/* =========================================================
-   PRECIO
-   ========================================================= */
 
 .price-box {
     background: #FFF9EC !important;
@@ -506,11 +445,6 @@ input:checked + div {
     margin-top: 3px;
 }
 
-
-/* =========================================================
-   CONFIRMAR
-   ========================================================= */
-
 div[data-testid="stFormSubmitButton"] {
     width: 100%;
 }
@@ -519,14 +453,12 @@ div[data-testid="stFormSubmitButton"] button {
     width: 100% !important;
     min-height: 46px !important;
     border-radius: 10px !important;
-
     background:
         linear-gradient(
             115deg,
             #B78C45 0%,
             #D4AF6A 100%
         ) !important;
-
     border: 1px solid #C59B52 !important;
     color: #FFFFFF !important;
     font-weight: 800 !important;
@@ -540,14 +472,8 @@ div[data-testid="stFormSubmitButton"] button:hover {
             #A97F3B 0%,
             #C59B52 100%
         ) !important;
-
     border-color: #B78C45 !important;
 }
-
-
-/* =========================================================
-   CONFIRMACIÓN
-   ========================================================= */
 
 .success-card {
     background:
@@ -557,7 +483,6 @@ div[data-testid="stFormSubmitButton"] button:hover {
             #122E4D 55%,
             #173C60 100%
         );
-
     border-radius: 22px;
     padding: 36px;
     color: white;
@@ -635,11 +560,6 @@ div[data-testid="stFormSubmitButton"] button:hover {
     font-weight: 800;
     text-align: right;
 }
-
-
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
 
 @media(max-width:900px) {
 
@@ -894,7 +814,41 @@ bloques = bloques or []
 
 
 # ============================================================
-# AGRUPAR
+# AUDIENCIAS ACTIVAS
+# ============================================================
+
+try:
+
+    ocupados_eventos = db.rpc(
+        "horarios_ocupados_publicos",
+        {
+            "p_desde": hoy,
+            "p_hasta": hasta,
+        },
+    ) or []
+
+except Exception:
+
+    ocupados_eventos = []
+
+
+ocupados = {
+    (
+        str(
+            o.get("fecha")
+        )[:10],
+        str(
+            o.get("hora")
+        )[:5],
+    )
+    for o in ocupados_eventos
+    if o.get("fecha")
+    and o.get("hora")
+}
+
+
+# ============================================================
+# AGRUPAR DISPONIBILIDAD
 # ============================================================
 
 por_fecha = {}
@@ -905,6 +859,72 @@ for bloque_db in bloques:
     fecha = convertir_fecha(
         bloque_db["fecha"]
     )
+
+    try:
+
+        partes_hora = str(
+            bloque_db.get(
+                "hora_inicio"
+            )
+            or ""
+        ).split(":")
+
+        hora_bloque = datetime.strptime(
+            f"{int(partes_hora[0]):02d}:"
+            f"{int(partes_hora[1]):02d}",
+            "%H:%M",
+        ).time()
+
+    except Exception:
+
+        hora_bloque = None
+
+
+    # --------------------------------------------------------
+    # NO FINES DE SEMANA
+    # --------------------------------------------------------
+
+    if fecha.weekday() >= 5:
+        continue
+
+
+    # --------------------------------------------------------
+    # NO FERIADOS
+    # --------------------------------------------------------
+
+    if es_feriado_chile(
+        fecha
+    ):
+        continue
+
+
+    # --------------------------------------------------------
+    # NO HORAS PASADAS
+    # --------------------------------------------------------
+
+    if fecha_hora_pasada(
+        fecha,
+        hora_bloque,
+    ):
+        continue
+
+
+    # --------------------------------------------------------
+    # NO HORAS CON AUDIENCIA
+    # --------------------------------------------------------
+
+    if (
+        hora_bloque
+        and (
+            fecha.isoformat(),
+            hora_bloque.strftime(
+                "%H:%M"
+            ),
+        )
+        in ocupados
+    ):
+        continue
+
 
     por_fecha.setdefault(
         fecha,
@@ -938,7 +958,7 @@ mes_maximo = primer_dia_mes(
 
 if "mes_calendario" not in st.session_state:
 
-    if bloques:
+    if por_fecha:
 
         primera_fecha = min(
             por_fecha.keys()
@@ -977,11 +997,12 @@ fechas_del_mes = sorted(
     [
         fecha
         for fecha in por_fecha
-
         if (
-            fecha.year == mes_actual.year
+            fecha.year
+            == mes_actual.year
             and
-            fecha.month == mes_actual.month
+            fecha.month
+            == mes_actual.month
         )
     ]
 )
@@ -989,9 +1010,12 @@ fechas_del_mes = sorted(
 
 if (
     fecha_seleccionada is None
-    or fecha_seleccionada not in por_fecha
-    or fecha_seleccionada.year != mes_actual.year
-    or fecha_seleccionada.month != mes_actual.month
+    or fecha_seleccionada
+    not in por_fecha
+    or fecha_seleccionada.year
+    != mes_actual.year
+    or fecha_seleccionada.month
+    != mes_actual.month
 ):
 
     if fechas_del_mes:
@@ -1118,7 +1142,9 @@ with col_calendario:
                 st.rerun()
 
 
-        encabezados = st.columns(7)
+        encabezados = st.columns(
+            7
+        )
 
 
         for i, nombre in enumerate(
@@ -1142,7 +1168,8 @@ with col_calendario:
 
 
         semanas = (
-            calendario.monthdayscalendar(
+            calendario
+            .monthdayscalendar(
                 mes_actual.year,
                 mes_actual.month,
             )
@@ -1151,7 +1178,9 @@ with col_calendario:
 
         for semana in semanas:
 
-            columnas = st.columns(7)
+            columnas = st.columns(
+                7
+            )
 
 
             for indice, numero_dia in enumerate(
@@ -1162,7 +1191,9 @@ with col_calendario:
 
                     if numero_dia == 0:
 
-                        st.write("")
+                        st.write(
+                            ""
+                        )
 
                         continue
 
@@ -1183,7 +1214,9 @@ with col_calendario:
 
 
                     disponible = (
-                        len(bloques_dia)
+                        len(
+                            bloques_dia
+                        )
                         > 0
                     )
 
@@ -1197,7 +1230,9 @@ with col_calendario:
                     if disponible:
 
                         if st.button(
-                            str(numero_dia),
+                            str(
+                                numero_dia
+                            ),
                             key=(
                                 f"dia_"
                                 f"{fecha_dia.isoformat()}"
@@ -1236,7 +1271,9 @@ with col_calendario:
                     else:
 
                         st.button(
-                            str(numero_dia),
+                            str(
+                                numero_dia
+                            ),
                             key=(
                                 "no_disponible_"
                                 f"{fecha_dia.isoformat()}"
@@ -1264,7 +1301,9 @@ with col_calendario:
                 f"""
                 <div class="hours-heading">
                     Horarios disponibles ·
-                    {ui.fecha_larga(fecha_seleccionada)}
+                    {ui.fecha_larga(
+                        fecha_seleccionada
+                    )}
                 </div>
                 """
             )
@@ -1281,7 +1320,9 @@ with col_calendario:
             if bloques_dia:
 
                 columnas_horas = (
-                    st.columns(2)
+                    st.columns(
+                        2
+                    )
                 )
 
 
@@ -1300,21 +1341,29 @@ with col_calendario:
                         str(
                             st.session_state[
                                 "bloque_seleccionado"
-                            ]["id_bloque"]
+                            ][
+                                "id_bloque"
+                            ]
                         )
 
                         ==
 
                         str(
-                            b["id_bloque"]
+                            b[
+                                "id_bloque"
+                            ]
                         )
                     )
 
 
                     texto_hora = (
-                        f"{ui.hora(b['hora_inicio'])}"
+                        f"{ui.hora(
+                            b['hora_inicio']
+                        )}"
                         f" – "
-                        f"{ui.hora(b['hora_fin'])}"
+                        f"{ui.hora(
+                            b['hora_fin']
+                        )}"
                     )
 
 
@@ -1343,7 +1392,7 @@ with col_calendario:
                             st.rerun()
 
 
-        elif not bloques:
+        elif not por_fecha:
 
             st.info(
                 "Actualmente no hay horarios "
@@ -1414,11 +1463,17 @@ with col_formulario:
                 </div>
 
                 <div class="selected-value">
-                    {ui.fecha_larga(bloque["fecha"])}
+                    {ui.fecha_larga(
+                        bloque["fecha"]
+                    )}
                     ·
-                    {ui.hora(bloque["hora_inicio"])}
+                    {ui.hora(
+                        bloque["hora_inicio"]
+                    )}
                     a
-                    {ui.hora(bloque["hora_fin"])}
+                    {ui.hora(
+                        bloque["hora_fin"]
+                    )}
                 </div>
 
             </div>
@@ -1433,7 +1488,9 @@ with col_formulario:
 
             rut = st.text_input(
                 "RUT *",
-                placeholder="12345678-9",
+                placeholder=(
+                    "12345678-9"
+                ),
                 help=(
                     "Ingrese su RUT sin puntos "
                     "y con guion."
@@ -1449,22 +1506,28 @@ with col_formulario:
             )
 
 
-            c1, c2 = st.columns(2)
-
-
-            telefono = c1.text_input(
-                "Teléfono *",
-                placeholder=(
-                    "+56 9 1234 5678"
-                ),
+            c1, c2 = st.columns(
+                2
             )
 
 
-            email = c2.text_input(
-                "Correo *",
-                placeholder=(
-                    "nombre@correo.cl"
-                ),
+            telefono = (
+                c1.text_input(
+                    "Teléfono *",
+                    placeholder=(
+                        "+56 9 1234 5678"
+                    ),
+                )
+            )
+
+
+            email = (
+                c2.text_input(
+                    "Correo *",
+                    placeholder=(
+                        "nombre@correo.cl"
+                    ),
+                )
             )
 
 
@@ -1527,10 +1590,14 @@ with col_formulario:
             datos = {
 
                 "id_bloque":
-                    bloque["id_bloque"],
+                    bloque[
+                        "id_bloque"
+                    ],
 
                 "rut":
-                    normalizar_rut(rut),
+                    normalizar_rut(
+                        rut
+                    ),
 
                 "nombre_completo":
                     nombre.strip(),
@@ -1549,8 +1616,10 @@ with col_formulario:
             }
 
 
-            errs = validar_reserva(
-                datos
+            errs = (
+                validar_reserva(
+                    datos
+                )
             )
 
 
