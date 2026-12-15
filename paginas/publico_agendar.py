@@ -306,6 +306,7 @@ div.stButton > button[kind="primary"] {
             #B78C45 0%,
             #D4AF6A 100%
         ) !important;
+
     background-color: #C59B52 !important;
     border: 1px solid #C59B52 !important;
     color: #FFFFFF !important;
@@ -318,6 +319,7 @@ div.stButton > button[kind="primary"]:hover {
             #A97F3B 0%,
             #C59B52 100%
         ) !important;
+
     border-color: #B78C45 !important;
     color: #FFFFFF !important;
 }
@@ -336,6 +338,7 @@ div.stButton > button:disabled {
             #12263F 0%,
             #183B5D 100%
         );
+
     border-radius: 18px;
     padding: 22px 24px;
     margin-bottom: 18px;
@@ -453,12 +456,14 @@ div[data-testid="stFormSubmitButton"] button {
     width: 100% !important;
     min-height: 46px !important;
     border-radius: 10px !important;
+
     background:
         linear-gradient(
             115deg,
             #B78C45 0%,
             #D4AF6A 100%
         ) !important;
+
     border: 1px solid #C59B52 !important;
     color: #FFFFFF !important;
     font-weight: 800 !important;
@@ -472,6 +477,7 @@ div[data-testid="stFormSubmitButton"] button:hover {
             #A97F3B 0%,
             #C59B52 100%
         ) !important;
+
     border-color: #B78C45 !important;
 }
 
@@ -483,6 +489,7 @@ div[data-testid="stFormSubmitButton"] button:hover {
             #122E4D 55%,
             #173C60 100%
         );
+
     border-radius: 22px;
     padding: 36px;
     color: white;
@@ -910,19 +917,97 @@ for bloque_db in bloques:
 
 
     # --------------------------------------------------------
-    # NO HORAS CON AUDIENCIA
+    # NO MOSTRAR BLOQUES QUE SE CRUCEN CON UNA AUDIENCIA
+    # Se considera una duración mínima de 1 hora.
     # --------------------------------------------------------
+
+    hora_fin_bloque = None
+
+    try:
+
+        partes_fin = str(
+            bloque_db.get(
+                "hora_fin"
+            )
+            or ""
+        ).split(":")
+
+        hora_fin_bloque = datetime.strptime(
+            f"{int(partes_fin[0]):02d}:"
+            f"{int(partes_fin[1]):02d}",
+            "%H:%M",
+        ).time()
+
+    except Exception:
+
+        hora_fin_bloque = None
+
+
+    hay_conflicto_audiencia = False
+
 
     if (
         hora_bloque
-        and (
-            fecha.isoformat(),
-            hora_bloque.strftime(
-                "%H:%M"
-            ),
-        )
-        in ocupados
+        and hora_fin_bloque
     ):
+
+        inicio_bloque_dt = datetime.combine(
+            fecha,
+            hora_bloque,
+        )
+
+        fin_bloque_dt = datetime.combine(
+            fecha,
+            hora_fin_bloque,
+        )
+
+
+        for fecha_evento, hora_evento_txt in ocupados:
+
+            if (
+                fecha_evento
+                != fecha.isoformat()
+            ):
+                continue
+
+            try:
+
+                hora_evento = datetime.strptime(
+                    hora_evento_txt,
+                    "%H:%M",
+                ).time()
+
+            except Exception:
+
+                continue
+
+
+            inicio_audiencia_dt = datetime.combine(
+                fecha,
+                hora_evento,
+            )
+
+            fin_audiencia_dt = (
+                inicio_audiencia_dt
+                + timedelta(
+                    hours=1
+                )
+            )
+
+
+            if (
+                inicio_bloque_dt
+                < fin_audiencia_dt
+                and
+                fin_bloque_dt
+                > inicio_audiencia_dt
+            ):
+
+                hay_conflicto_audiencia = True
+                break
+
+
+    if hay_conflicto_audiencia:
         continue
 
 
@@ -997,12 +1082,11 @@ fechas_del_mes = sorted(
     [
         fecha
         for fecha in por_fecha
+
         if (
-            fecha.year
-            == mes_actual.year
+            fecha.year == mes_actual.year
             and
-            fecha.month
-            == mes_actual.month
+            fecha.month == mes_actual.month
         )
     ]
 )
@@ -1010,12 +1094,9 @@ fechas_del_mes = sorted(
 
 if (
     fecha_seleccionada is None
-    or fecha_seleccionada
-    not in por_fecha
-    or fecha_seleccionada.year
-    != mes_actual.year
-    or fecha_seleccionada.month
-    != mes_actual.month
+    or fecha_seleccionada not in por_fecha
+    or fecha_seleccionada.year != mes_actual.year
+    or fecha_seleccionada.month != mes_actual.month
 ):
 
     if fechas_del_mes:
