@@ -1,7 +1,7 @@
 import calendar
 import json
 import re
-from datetime import date, timedelta, time
+from datetime import date, datetime, timedelta, time
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -161,6 +161,195 @@ def hora_a_time(valor):
     except Exception:
 
         return None
+
+
+# ============================================================
+# VALIDACIÓN DE CHOQUES DE AGENDA
+# ============================================================
+
+def hay_conflicto_agenda(
+    fecha_evento,
+    hora_evento,
+    excluir_evento_id=None,
+):
+    """
+    Detecta cruces de una audiencia con otras audiencias o citas.
+
+    Regla operativa:
+    - Cada audiencia ocupa 1 hora desde su hora de inicio.
+    - Las reuniones usan hora_inicio y hora_fin del bloque horario.
+    - Eventos/reuniones cancelados no bloquean agenda.
+    """
+
+    if not fecha_evento or not hora_evento:
+        return False, None
+
+    fecha_obj = ui.a_date(fecha_evento)
+    hora_obj = hora_a_time(hora_evento)
+
+    if not fecha_obj or not hora_obj:
+        return False, None
+
+    inicio_nuevo = datetime.combine(
+        fecha_obj,
+        hora_obj,
+    )
+
+    fin_nuevo = (
+        inicio_nuevo
+        + timedelta(hours=1)
+    )
+
+    # --------------------------------------------------------
+    # OTRAS AUDIENCIAS
+    # --------------------------------------------------------
+
+    try:
+        audiencias = db.leer(
+            "evento_legal",
+            "id_evento,tipo_evento,fecha,hora,estado",
+        )
+    except Exception:
+        audiencias = []
+
+    for evento in audiencias:
+
+        if (
+            excluir_evento_id
+            and str(evento.get("id_evento"))
+            == str(excluir_evento_id)
+        ):
+            continue
+
+        if (
+            str(evento.get("tipo_evento") or "")
+            .strip()
+            .lower()
+            != "audiencia"
+        ):
+            continue
+
+        if evento_cancelado(evento):
+            continue
+
+        fecha_existente = ui.a_date(
+            evento.get("fecha")
+        )
+
+        hora_existente = hora_a_time(
+            evento.get("hora")
+        )
+
+        if (
+            fecha_existente != fecha_obj
+            or hora_existente is None
+        ):
+            continue
+
+        inicio_existente = datetime.combine(
+            fecha_existente,
+            hora_existente,
+        )
+
+        fin_existente = (
+            inicio_existente
+            + timedelta(hours=1)
+        )
+
+        if (
+            inicio_nuevo < fin_existente
+            and fin_nuevo > inicio_existente
+        ):
+            return (
+                True,
+                (
+                    "Existe otra audiencia que se cruza con este horario "
+                    f"({ui.hora(evento.get('hora'))} hrs.). "
+                    "Seleccione otra hora."
+                ),
+            )
+
+    # --------------------------------------------------------
+    # CITAS / REUNIONES
+    # --------------------------------------------------------
+
+    try:
+        reuniones = db.leer(
+            "reunion",
+            (
+                "id_reunion,estado,"
+                "bloque_horario(fecha,hora_inicio,hora_fin)"
+            ),
+        )
+    except Exception:
+        reuniones = []
+
+    for reunion in reuniones:
+
+        estado = str(
+            reunion.get("estado")
+            or ""
+        ).strip().lower()
+
+        if estado in {
+            "cancelada",
+            "cancelado",
+        }:
+            continue
+
+        bloque = (
+            reunion.get("bloque_horario")
+            or {}
+        )
+
+        fecha_reunion = ui.a_date(
+            bloque.get("fecha")
+        )
+
+        if fecha_reunion != fecha_obj:
+            continue
+
+        hora_inicio = hora_a_time(
+            bloque.get("hora_inicio")
+        )
+
+        hora_fin = hora_a_time(
+            bloque.get("hora_fin")
+        )
+
+        if hora_inicio is None:
+            continue
+
+        inicio_reunion = datetime.combine(
+            fecha_reunion,
+            hora_inicio,
+        )
+
+        if hora_fin is not None:
+            fin_reunion = datetime.combine(
+                fecha_reunion,
+                hora_fin,
+            )
+        else:
+            fin_reunion = (
+                inicio_reunion
+                + timedelta(hours=1)
+            )
+
+        if (
+            inicio_nuevo < fin_reunion
+            and fin_nuevo > inicio_reunion
+        ):
+            return (
+                True,
+                (
+                    "Existe una cita agendada que se cruza con este horario "
+                    f"({ui.hora(bloque.get('hora_inicio'))}"
+                    " hrs.). Seleccione otra hora."
+                ),
+            )
+
+    return False, None
 
 
 # ============================================================
@@ -2201,6 +2390,30 @@ with t_calendario:
                         )
 
 
+                        if (
+                            not errores_edicion
+                            and tipo_editado == "audiencia"
+                        ):
+
+                            conflicto, mensaje_conflicto = (
+                                hay_conflicto_agenda(
+                                    fecha_editada,
+                                    hora_editada,
+                                    excluir_evento_id=(
+                                        evento_editar.get("id_evento")
+                                    ),
+                                )
+                            )
+
+                            if conflicto:
+                                errores_edicion.append(
+                                    (
+                                        "Agenda",
+                                        mensaje_conflicto,
+                                    )
+                                )
+
+
                         if errores_edicion:
 
                             ui.errores(
@@ -2775,6 +2988,27 @@ with t_nuevo:
                             )
                         )
                     )
+
+
+                if (
+                    not errs
+                    and tipo == "audiencia"
+                ):
+
+                    conflicto, mensaje_conflicto = (
+                        hay_conflicto_agenda(
+                            fecha,
+                            hora,
+                        )
+                    )
+
+                    if conflicto:
+                        errs.append(
+                            (
+                                "Agenda",
+                                mensaje_conflicto,
+                            )
+                        )
 
 
                 if errs:
