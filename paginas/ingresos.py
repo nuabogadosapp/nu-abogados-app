@@ -599,6 +599,115 @@ def datos_ingreso_bd(
 
 
 # ============================================================
+# VALIDAR FECHA DEL PAGO RESPECTO DEL ACUERDO / CASO
+# ============================================================
+
+def validar_fecha_pago_acuerdo(
+    fila: dict,
+) -> str | None:
+
+    id_acuerdo = str(
+        fila.get(
+            "_id_acuerdo",
+        )
+        or fila.get(
+            "id_acuerdo",
+        )
+        or ""
+    ).strip().upper()
+
+    if not id_acuerdo:
+
+        return None
+
+    acuerdos_encontrados = db.leer(
+        "acuerdo_pago",
+        (
+            "id_acuerdo,"
+            "fecha_acuerdo,"
+            "id_caso,"
+            "caso(fecha_inicio)"
+        ),
+        id_acuerdo=id_acuerdo,
+    )
+
+    if not acuerdos_encontrados:
+
+        return None
+
+    acuerdo_encontrado = acuerdos_encontrados[
+        0
+    ]
+
+    fecha_ingreso = ui.a_date(
+        fila.get(
+            "fecha_ingreso",
+        )
+    )
+
+    fecha_acuerdo_valor = (
+        acuerdo_encontrado.get(
+            "fecha_acuerdo",
+        )
+    )
+
+    fecha_acuerdo = (
+        ui.a_date(
+            fecha_acuerdo_valor,
+        )
+        if fecha_acuerdo_valor
+        else None
+    )
+
+    if (
+        fecha_acuerdo
+        and fecha_ingreso
+        and fecha_ingreso < fecha_acuerdo
+    ):
+
+        return (
+            "La fecha del pago no puede ser anterior "
+            "a la fecha del acuerdo "
+            f"({ui.fecha_corta(fecha_acuerdo)})."
+        )
+
+    caso_acuerdo = (
+        acuerdo_encontrado.get(
+            "caso",
+        )
+        or {}
+    )
+
+    fecha_inicio_valor = (
+        caso_acuerdo.get(
+            "fecha_inicio",
+        )
+    )
+
+    fecha_inicio_caso = (
+        ui.a_date(
+            fecha_inicio_valor,
+        )
+        if fecha_inicio_valor
+        else None
+    )
+
+    if (
+        fecha_inicio_caso
+        and fecha_ingreso
+        and fecha_ingreso < fecha_inicio_caso
+    ):
+
+        return (
+            "La fecha del pago no puede ser anterior "
+            "al inicio del caso "
+            f"({ui.fecha_corta(fecha_inicio_caso)})."
+        )
+
+    return None
+
+
+# ============================================================
 # PREPARAR INGRESOS
 # ============================================================
 
@@ -610,6 +719,16 @@ def preparar_ingresos_planilla(
     ids_cuota = []
 
     for fila in validas:
+
+        problema_fecha = validar_fecha_pago_acuerdo(
+            fila,
+        )
+
+        if problema_fecha:
+
+            raise RuntimeError(
+                problema_fecha
+            )
 
         id_cuota = fila.get(
             "id_cuota",
@@ -813,10 +932,6 @@ with t_carga:
 
                 ref = db.referencias_planilla()
 
-                # ============================================
-                # CLIENTES ACTUALES
-                # ============================================
-
                 clientes_supabase = db.leer(
                     "cliente",
                     (
@@ -870,10 +985,6 @@ with t_carga:
                     )
                 }
 
-                # ============================================
-                # VALIDAR
-                # ============================================
-
                 (
                     validas,
                     errores,
@@ -883,10 +994,6 @@ with t_carga:
                     ref,
                     hoy,
                 )
-
-                # ============================================
-                # AGREGAR NOMBRE DEL CLIENTE
-                # ============================================
 
                 for fila in resumen:
 
@@ -929,10 +1036,6 @@ with t_carga:
             {},
         )
 
-        # ====================================================
-        # ERROR DEL ARCHIVO
-        # ====================================================
-
         if "problema" in carga:
 
             st.error(
@@ -940,10 +1043,6 @@ with t_carga:
                     "problema"
                 ]
             )
-
-        # ====================================================
-        # PLANILLA VACÍA
-        # ====================================================
 
         elif not carga.get(
             "resumen",
@@ -955,10 +1054,6 @@ with t_carga:
                     "filas con información."
                 )
             )
-
-        # ====================================================
-        # RESULTADOS
-        # ====================================================
 
         else:
 
@@ -1003,10 +1098,6 @@ with t_carga:
                 for fila in validas
             )
 
-            # =================================================
-            # KPI - CORREGIDOS
-            # =================================================
-
             c1, c2, c3, c4 = st.columns(
                 4,
             )
@@ -1040,10 +1131,6 @@ with t_carga:
                     label="CON ERROR",
                     value=total_errores,
                 )
-
-            # =================================================
-            # VISTA PREVIA
-            # =================================================
 
             with st.container(
                 key="card_preview_ingresos",
@@ -1096,10 +1183,6 @@ with t_carga:
                     )
                 )
 
-                # =============================================
-                # DETALLE NO SE MUESTRA
-                # =============================================
-
                 tabla_vista = vista[
                     [
                         "fila",
@@ -1137,10 +1220,6 @@ with t_carga:
                     width="stretch",
                 )
 
-            # =================================================
-            # REPORTE DE ERRORES
-            # =================================================
-
             if errores:
 
                 with st.container(
@@ -1164,10 +1243,6 @@ with t_carga:
                     reporte = pd.DataFrame(
                         errores,
                     )
-
-                    # =========================================
-                    # NOMBRES AMIGABLES
-                    # =========================================
 
                     reporte[
                         "columna"
@@ -1219,10 +1294,6 @@ with t_carga:
                         icon=":material/download:",
                     )
 
-            # =================================================
-            # CARGA YA REALIZADA
-            # =================================================
-
             if st.session_state.get(
                 "carga_guardada",
                 False,
@@ -1238,10 +1309,6 @@ with t_carga:
                     ),
                     icon=":material/check_circle:",
                 )
-
-            # =================================================
-            # HAY INGRESOS NUEVOS
-            # =================================================
 
             elif validas:
 
@@ -1268,18 +1335,10 @@ with t_carga:
                             validas,
                         )
 
-                        # =====================================
-                        # GUARDAR INGRESOS
-                        # =====================================
-
                         db.insertar(
                             "ingreso",
                             ingresos_bd,
                         )
-
-                        # =====================================
-                        # ACTUALIZAR ESTADOS DE CUOTAS
-                        # =====================================
 
                         if ids_cuota:
 
@@ -1340,10 +1399,6 @@ with t_carga:
 
                         st.rerun()
 
-            # =================================================
-            # TODO YA ESTÁ REGISTRADO
-            # =================================================
-
             elif (
                 total_registradas > 0
                 and total_errores == 0
@@ -1359,10 +1414,6 @@ with t_carga:
                     icon=":material/check_circle:",
                 )
 
-            # =================================================
-            # REGISTRADOS + ERRORES
-            # =================================================
-
             elif (
                 total_registradas > 0
                 and total_errores > 0
@@ -1376,10 +1427,6 @@ with t_carga:
                     ),
                     icon=":material/warning:",
                 )
-
-            # =================================================
-            # SOLO ERRORES
-            # =================================================
 
             elif total_errores > 0:
 
@@ -1596,8 +1643,38 @@ with t_manual:
             )
 
             # ================================================
-            # ERROR REAL
+            # VALIDAR FECHA DEL PAGO
             # ================================================
+
+            if validas:
+
+                problema_fecha_manual = (
+                    validar_fecha_pago_acuerdo(
+                        validas[
+                            0
+                        ]
+                    )
+                )
+
+                if problema_fecha_manual:
+
+                    errores.append(
+                        {
+                            "fila":
+                                1,
+
+                            "columna":
+                                "fecha_ingreso",
+
+                            "valor":
+                                fecha,
+
+                            "mensaje":
+                                problema_fecha_manual,
+                        }
+                    )
+
+                    validas = []
 
             if errores:
 
@@ -1621,10 +1698,6 @@ with t_manual:
                     ]
                 )
 
-            # ================================================
-            # YA REGISTRADO
-            # ================================================
-
             elif not validas:
 
                 st.info(
@@ -1634,10 +1707,6 @@ with t_manual:
                     ),
                     icon=":material/info:",
                 )
-
-            # ================================================
-            # NUEVO
-            # ================================================
 
             else:
 
